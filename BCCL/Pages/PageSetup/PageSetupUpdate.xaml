@@ -18,6 +18,7 @@
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="28" />
+                            <RowDefinition Height="40" />
                             <RowDefinition Height="12" />
                             <RowDefinition Height="28" />
                             <RowDefinition Height="0" />
@@ -29,35 +30,35 @@
                                           SelectionChanged="ComboSystemUpdateSource_SelectionChanged">
                             <local:MyComboBoxItem Content="GitCode 更新" ToolTip="https://gitcode.com/BoatMinecraft/BoatChrisCraftLauncher" />
                             <local:MyComboBoxItem Content="GitHub 更新" ToolTip="https://github.com/123ugbu1312u/Boat-Chris-Craft-Launcher" />
+                            <local:MyComboBoxItem Content="BCCL官网更新" ToolTip="https://bccl.dpdns.org/downloads/" />
                         </local:MyComboBox>
-                        <local:MyComboBox Visibility="Collapsed" x:Name="ComboSystemUpdateChannel" Tag="SystemUpdateChannel" Grid.Column="1"
-                                          Grid.ColumnSpan="3" Grid.Row="0"
-                                          SelectionChanged="ComboSystemUpdateBranch_SelectionChanged">
-                            <local:MyComboBoxItem Content="{DynamicResource Setup.Update.Channel.Release}"
-                                                  ToolTip="{DynamicResource Setup.Update.Channel.Release.ToolTip}" />
-                            <local:MyComboBoxItem Content="{DynamicResource Setup.Update.Channel.Beta}"
-                                                  ToolTip="{DynamicResource Setup.Update.Channel.Beta.ToolTip}" />
-                            <local:MyComboBoxItem Content="{DynamicResource Setup.Update.Channel.Dev}"
-                                                  ToolTip="{DynamicResource Setup.Update.Channel.Dev.ToolTip}"
-                                                  Visibility="Collapsed" />
+                        <TextBlock x:Name="TextUpdateChannel" Text="更新渠道" Grid.Row="1" Margin="0,12,25,0"
+                                   VerticalAlignment="Center" />
+                        <local:MyComboBox x:Name="ComboSystemUpdateChannel" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
+                                          Height="28" Margin="0,12,0,0"
+                                          AutomationProperties.LabeledBy="{Binding ElementName=TextUpdateChannel}"
+                                          SelectionChanged="ComboSystemUpdateChannel_SelectionChanged"
+                                          PreviewKeyDown="ComboSystemUpdateChannel_PreviewKeyDown">
+                            <local:MyComboBoxItem Content="正式版更新" PreviewMouseLeftButtonUp="UpdateChannelItem_PreviewMouseLeftButtonUp" />
+                            <local:MyComboBoxItem Content="测试版更新" PreviewMouseLeftButtonUp="UpdateChannelItem_PreviewMouseLeftButtonUp" />
                         </local:MyComboBox>
-                        <TextBlock Text="{DynamicResource Setup.Update.Auto.Title}" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Left"
+                        <TextBlock Text="{DynamicResource Setup.Update.Auto.Title}" Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Margin="0,0,25,0" />
                         <local:MyComboBox x:Name="ComboSystemUpdateMode" Tag="SystemUpdateMode" Grid.Column="1"
-                                          Grid.ColumnSpan="3" Grid.Row="2"
+                                          Grid.ColumnSpan="3" Grid.Row="3"
                                           SelectionChanged="ComboSystemUpdateMode_SelectionChanged">
                             <local:MyComboBoxItem Content="{DynamicResource Setup.Update.Auto.DownloadAndInstall}" ToolTip="{DynamicResource Setup.Update.Auto.DownloadAndInstall.ToolTip}" />
                             <local:MyComboBoxItem Content="{DynamicResource Setup.Update.Auto.DownloadAndNotify}" ToolTip="{DynamicResource Setup.Update.Auto.DownloadAndNotify.ToolTip}" />
                             <local:MyComboBoxItem Content="{DynamicResource Setup.Update.Auto.NotifyOnly}" ToolTip="{DynamicResource Setup.Update.Auto.NotifyOnly.ToolTip}" />
                             <local:MyComboBoxItem Content="{DynamicResource Setup.Update.Auto.Disabled}" ToolTip="{DynamicResource Setup.Update.Auto.Disabled.ToolTip}" />
                         </local:MyComboBox>
-                        <TextBlock Visibility="Collapsed" Text="{DynamicResource Setup.Update.MirrorChyanCdk.Label}" Grid.Row="4" VerticalAlignment="Center"
+                        <TextBlock Visibility="Collapsed" Text="{DynamicResource Setup.Update.MirrorChyanCdk.Label}" Grid.Row="5" VerticalAlignment="Center"
                                    HorizontalAlignment="Left" Margin="0,0,25,0" />
                         <PasswordBox Visibility="Collapsed" x:Name="TextMirrorCDK"
                                       ToolTip="{DynamicResource Setup.Update.MirrorChyanCdk.ToolTip}"
-                                     Grid.Row="4" Grid.Column="1"
+                                     Grid.Row="5" Grid.Column="1"
                                      PasswordChanged="TextMirrorCDK_PasswordChanged" />
-                        <local:MyButton Visibility="Collapsed" x:Name="BtnGetMirrorCDK" Text="{DynamicResource Setup.Update.MirrorChyanCdk.Get}" Grid.Column="3" Grid.Row="4"
+                        <local:MyButton Visibility="Collapsed" x:Name="BtnGetMirrorCDK" Text="{DynamicResource Setup.Update.MirrorChyanCdk.Get}" Grid.Column="3" Grid.Row="5"
                                         ColorType="Highlight" Click="BtnGetMirrorCDK_Click" />
                     </Grid>
                 </StackPanel>
@@ -114,15 +115,15 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="29" />
                             <RowDefinition Height="1" />
-                            <RowDefinition Height="20" />
+                            <RowDefinition Height="Auto" MinHeight="20" />
                         </Grid.RowDefinitions>
                         <Image RenderOptions.BitmapScalingMode="HighQuality" Source="/BCCL;component/Images/icon-rounded.png" Grid.Column="0" Grid.Row="0"
                                Grid.RowSpan="3" Height="50" Width="50" HorizontalAlignment="Left"
                                VerticalAlignment="Center" />
-                        <TextBlock x:Name="TextCurrentVersion" Text="BCCL Alpha 0.2.2" FontWeight="Bold" FontSize="20"
+                        <TextBlock x:Name="TextCurrentVersion" FontWeight="Bold" FontSize="20"
                                    Grid.Row="0" Grid.Column="2" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
                         <TextBlock x:Name="TextCurrentDesc" Text="{DynamicResource Setup.Update.Latest}" FontSize="14" Grid.Row="2" Grid.Column="2"
-                                   HorizontalAlignment="Left" VerticalAlignment="Top" />
+                                   HorizontalAlignment="Left" VerticalAlignment="Top" TextWrapping="Wrap" />
                         <local:MyButton x:Name="BtnCheckAgain" Text="{DynamicResource Setup.Update.CheckAgain}" ColorType="Highlight" Grid.Row="0"
                                         Grid.RowSpan="2" Grid.Column="3" HorizontalAlignment="Stretch"
                                         VerticalAlignment="Stretch" Click="BtnCheckAgain_OnClick" />

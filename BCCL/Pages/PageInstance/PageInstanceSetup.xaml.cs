@@ -159,7 +159,7 @@ public partial class PageInstanceSetup
             ModBase.Log(
                 ex,
                 "重载实例独立设置时出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Setup.Error.OperationFailed"));
         }
     }
@@ -824,7 +824,7 @@ public partial class PageInstanceSetup
             ModBase.Log(
                 ex,
                 "更新实例设置 Java 下拉框失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Setup.Error.OperationFailed"));
             ComboArgumentJava.Items.Clear();
             ComboArgumentJava.Items.Add(new MyComboBoxItem

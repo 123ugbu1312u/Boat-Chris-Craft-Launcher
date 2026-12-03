@@ -87,7 +87,7 @@ public partial class PageLogLeft
             ModBase.Log(
                 ex,
                 "构建游戏实时日志 UI 出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("LogPage.Error.OperationFailed"));
         }
     }

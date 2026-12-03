@@ -9,6 +9,7 @@
 
     <sys:String x:Key="Meta.Code">zh-CN</sys:String>
     <sys:String x:Key="Meta.Name">简体中文（中国大陆）</sys:String>
+    <sys:String x:Key="Main.Startup.InstanceAlreadyRunning">BCCL 已在运行，请从任务栏切换到已有窗口。若要以普通权限启动，请先关闭 BCCL，再双击打开。</sys:String>
 
     <!-- Application -->
 
@@ -107,6 +108,7 @@
     <sys:String x:Key="Config.Error.LoadFailed.Title">配置初始化失败</sys:String>
     <sys:String x:Key="Config.Error.SaveFailed.Message">无法保存配置文件。&#xA;&#xA;路径：{0}</sys:String>
     <sys:String x:Key="Config.Error.SaveFailed.Title">保存配置文件失败</sys:String>
+    <sys:String x:Key="Config.Error.SaveFailed.RetryHint">未能保存配置 {0}。启动器将在后台重试。</sys:String>
 
     <!-- Crash -->
 
@@ -680,6 +682,9 @@
     <sys:String x:Key="Download.Version.LiteLoader.Intro.Title">LiteLoader 简介</sys:String>
     <sys:String x:Key="Download.Version.LiteLoader.LoadingList">正在获取 LiteLoader 列表</sys:String>
     <sys:String x:Key="Download.Version.LoadingList">正在获取版本列表</sys:String>
+    <sys:String x:Key="Download.Comp.Detail.LoadingMoreVersions">正在加载更多版本…</sys:String>
+    <sys:String x:Key="Download.Comp.Detail.MoreVersionsFailed">部分版本暂未加载，已获取的版本可以下载。</sys:String>
+    <sys:String x:Key="Download.Comp.Detail.VersionListFailed">版本列表加载失败，点击重试</sys:String>
     <sys:String x:Key="Download.Version.NeoForge.Intro.Description">NeoForge 是 Minecraft 1.20.1+ 的模组加载器，你需要先安装它才能安装各种 NeoForge 模组，它也兼容一些 Forge 模组。&#xA;本页面提供 NeoForge 安装器下载，在下载后你需要手动打开安装器进行安装。</sys:String>
     <sys:String x:Key="Download.Version.NeoForge.Intro.Title">NeoForge 简介</sys:String>
     <sys:String x:Key="Download.Version.NeoForge.LoadingList">正在获取 NeoForge 列表</sys:String>
@@ -1446,11 +1451,6 @@
     <sys:String x:Key="Launch.Error.ExportScriptTitle">导出启动脚本失败</sys:String>
     <sys:String x:Key="Launch.Error.OperationFailed">启动页操作失败。请查看错误详情。</sys:String>
     <sys:String x:Key="Launch.Error.Title">启动失败</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.HidePrompt">若要永久隐藏此提示，请输入正确的 BCCL 开发组织名称。</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.InputTitle">输入 BCCL 开发组织名称</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.Message">你正在使用 BCCL（BCCL 社区版）！此版本为独立开发和维护，与原版维护路线不同，体验有所出入。&#xA;&#xA;如果你是意外下载到了 BCCL ，我们十分建议您下载原版 BCCL 长期使用，此发行版本对新手用户体验可能不友好。&#xA;此外， BCCL 的问题请向 BCCL 的仓库提交 Issue，不要向官方仓库反馈 BCCL 的问题哦！</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.Title">BCCL 提示</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.WrongInput">不太对哦……</sys:String>
     <sys:String x:Key="Launch.Right.Log.Title">启动日志</sys:String>
 
     <!-- Launch.Account -->
@@ -1743,8 +1743,8 @@
 
     <!-- Link.Lobby -->
 
-    <sys:String x:Key="Link.Lobby.CreateLobbyFailed">创建大厅失败，请检查日志或向开发者反馈。</sys:String>
-    <sys:String x:Key="Link.Lobby.CreateRoomFailed">在创建房间的时候遇到了问题，请查看日志并将此问题反馈给开发者！</sys:String>
+    <sys:String x:Key="Link.Lobby.CreateLobbyFailed">创建大厅失败，请检查日志。</sys:String>
+    <sys:String x:Key="Link.Lobby.CreateRoomFailed">在创建房间的时候遇到了问题，请查看日志。</sys:String>
     <sys:String x:Key="Link.Lobby.InitFailed">大厅服务初始化失败，请检查网络连接。</sys:String>
     <sys:String x:Key="Link.Lobby.InvalidCodeFormat">大厅编号格式不正确，请检查后再试！</sys:String>
     <sys:String x:Key="Link.Lobby.JoinFailed">加入大厅失败，可能是大厅不存在或已被解散</sys:String>
@@ -2305,6 +2305,7 @@
     <!-- Select.Folder -->
 
     <sys:String x:Key="Select.Folder.AccessDenied">添加文件夹失败：BCCL 没有访问该文件夹的权限！</sys:String>
+    <sys:String x:Key="Select.Folder.WriteAccessDenied">无法写入游戏文件夹 {0}。请在有写入权限的环境中重新打开启动器。</sys:String>
     <sys:String x:Key="Select.Folder.AddExisting.Title">添加已有文件夹</sys:String>
     <sys:String x:Key="Select.Folder.AddExisting.ToolTip">将一个已有的 Minecraft 文件夹添加到列表</sys:String>
     <sys:String x:Key="Select.Folder.AddOrImport">添加或导入</sys:String>
@@ -2419,13 +2420,13 @@
     <sys:String x:Key="Select.Instance.Description.NeedInherit">需要安装 {0} 作为前置实例</sys:String>
     <sys:String x:Key="Select.Instance.Description.NoPermission">BCCL 没有对该文件夹的访问权限，请右键以管理员身份运行 BCCL</sys:String>
     <sys:String x:Key="Select.Instance.Description.NotFound">未找到实例 {0}</sys:String>
-    <sys:String x:Key="Select.Instance.Description.NotLoaded">该实例未被加载，请向开发者反馈此问题</sys:String>
+    <sys:String x:Key="Select.Instance.Description.NotLoaded">该实例未被加载。</sys:String>
     <sys:String x:Key="Select.Instance.Description.Old">远古版本</sys:String>
     <sys:String x:Key="Select.Instance.Description.PreRelease">预发布版 {0}</sys:String>
     <sys:String x:Key="Select.Instance.Description.Release">正式版 {0}</sys:String>
     <sys:String x:Key="Select.Instance.Description.Release.Unknown">正式版</sys:String>
     <sys:String x:Key="Select.Instance.Description.ReleaseCandidate">发布候选 {0}</sys:String>
-    <sys:String x:Key="Select.Instance.Description.ReportUnknownError">发生了未知错误，请向作者反馈此问题</sys:String>
+    <sys:String x:Key="Select.Instance.Description.ReportUnknownError">发生了未知错误。</sys:String>
     <sys:String x:Key="Select.Instance.Description.Snapshot">快照版 {0}</sys:String>
     <sys:String x:Key="Select.Instance.Description.Snapshot.Unknown">快照版</sys:String>
     <sys:String x:Key="Select.Instance.Description.UnknownError">未知错误</sys:String>
@@ -2519,40 +2520,9 @@
     <sys:String x:Key="Setup.About.SpecialThanks.SponsorMirror">赞助镜像源</sys:String>
     <sys:String x:Key="Setup.About.SpecialThanks.Title">特别鸣谢</sys:String>
 
-    <!-- Setup.Feedback -->
 
-    <sys:String x:Key="Setup.Feedback.ErrorPrompt.Submit.Action">反馈</sys:String>
-    <sys:String x:Key="Setup.Feedback.ErrorPrompt.Submit.Message">{0}&#xA;&#xA;是否反馈此问题？如果不反馈，这个问题可能永远无法得到解决！</sys:String>
-    <sys:String x:Key="Setup.Feedback.ErrorPrompt.Update.Message">{0}&#xA;&#xA;将 BCCL 更新至最新版或许可以解决这个问题。</sys:String>
-    <sys:String x:Key="Setup.Feedback.Item.Submitter">提交者：{0}（{1}）</sys:String>
-    <sys:String x:Key="Setup.Feedback.Item.Type">类型：{0}</sys:String>
-    <sys:String x:Key="Setup.Feedback.Item.ViewDetail">查看详情</sys:String>
-    <sys:String x:Key="Setup.Feedback.LoadFailed">无法获取到内容</sys:String>
-    <sys:String x:Key="Setup.Feedback.Loading">正在获取反馈列表</sys:String>
-    <sys:String x:Key="Setup.Feedback.Reminder.Message">若要汇报 Bug，请点击“打开文件夹”并上传 Launch-{0}-[一串数字].log 中包含错误信息的文件。&#xA;&#xA;游戏崩溃一般与启动器无关，请不要因为游戏崩溃而提交启动器反馈。</sys:String>
-    <sys:String x:Key="Setup.Feedback.Reminder.NotNeeded">不需要</sys:String>
-    <sys:String x:Key="Setup.Feedback.Reminder.Title">反馈提交提醒</sys:String>
-    <sys:String x:Key="Setup.Feedback.Submit.Description">在提交反馈之前，先查找一下是否存在重复反馈，如果有重复反馈，那么请不要再次提交反馈，这样会加剧维护者的负担……&#xA;注意：此页面未展示所有的反馈，如需查看更多反馈，请前往 GitHub。</sys:String>
-    <sys:String x:Key="Setup.Feedback.Submit.Open">前往反馈</sys:String>
-    <sys:String x:Key="Setup.Feedback.Submit.Title">提交反馈</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.CheckFailed.Action">重新检查更新</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.CheckFailed.Message">检查更新失败，因此无法提交反馈。&#xA;请连接互联网，检查更新后确认该问题在最新版中依然存在，再提交反馈。</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.NotLatest.Action">更新</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.NotLatest.Message">当前 BCCL 不是最新版，因此无法提交反馈。&#xA;请更新后确认该问题在最新版中依然存在，再提交反馈。</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.Title">无法提交反馈</sys:String>
-    <sys:String x:Key="Setup.Feedback.Uncategorized">未分类</sys:String>
 
-    <!-- Setup.Feedback.Status -->
 
-    <sys:String x:Key="Setup.Feedback.Status.Completed">已完成</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Declined">已拒绝</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Duplicate">重复</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Ignored">已忽略</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Paused">暂停</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Processing">正在处理</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.UpNext">在即</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Waiting">等待</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.WaitingProcess">等待处理</sys:String>
 
     <!-- Setup.GameManage -->
 
@@ -2684,6 +2654,9 @@
     <sys:String x:Key="Setup.Launch.Advanced.DisableCrashAnalysis">禁用自动崩溃分析</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableCrashAnalysis.ToolTip">启用后，游戏崩溃时将不再自动弹出崩溃分析页面。</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableJlw">禁用 Java Launch Wrapper</sys:String>
+    <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Checking">Vulkan：检测中…</sys:String>
+    <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Supported">Vulkan：支持</sys:String>
+    <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Unsupported">Vulkan：不支持</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableJlw.Arm64Notice">在启动游戏时不使用 Java Wrapper 进行包装。&#xA;由于系统为 ARM64 架构，Java Wrapper 已被强制禁用。</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableJlw.Arm64ToolTip">在启动游戏时不使用 Java Wrapper 进行包装。&#xA;由于系统为 ARM64 架构，Java Wrapper 已被强制禁用。</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableJlw.ToolTip">BCCL 会使用 Java Launch Wrapper 来修复老版本 Java 在中文路径下无法启动的问题。&#xA;如果这被反作弊拦截，或遇到其他问题，也可以将其关闭。</sys:String>
@@ -2795,10 +2768,6 @@
     <sys:String x:Key="Setup.Left.Category.About">关于</sys:String>
     <sys:String x:Key="Setup.Left.Category.Game">游戏</sys:String>
     <sys:String x:Key="Setup.Left.Category.Launcher">启动器</sys:String>
-    <sys:String x:Key="Setup.Left.Feedback.Message">在提交新反馈前，建议先搜索反馈列表，以避免重复提交。&#xA;如果无法打开该网页，请尝试使用加速器或 VPN。</sys:String>
-    <sys:String x:Key="Setup.Left.Feedback.SubmitNew">提交新反馈</sys:String>
-    <sys:String x:Key="Setup.Left.Feedback.Title">反馈</sys:String>
-    <sys:String x:Key="Setup.Left.Feedback.ViewList">查看反馈列表</sys:String>
     <sys:String x:Key="Setup.Left.Refreshing">正在刷新……</sys:String>
     <sys:String x:Key="Setup.Left.Reset.GameManage.Message">是否要初始化 游戏-管理 页面的所有设置？该操作不可撤销。</sys:String>
     <sys:String x:Key="Setup.Left.Reset.Language.Message">是否要初始化 启动器-语言 页面的所有设置？该操作不可撤销。</sys:String>
@@ -2810,7 +2779,6 @@
     <!-- Setup.Left.Item -->
 
     <sys:String x:Key="Setup.Left.Item.About">软件信息</sys:String>
-    <sys:String x:Key="Setup.Left.Item.Feedback">反馈</sys:String>
     <sys:String x:Key="Setup.Left.Item.GameManage">管理</sys:String>
     <sys:String x:Key="Setup.Left.Item.Java">Java</sys:String>
     <sys:String x:Key="Setup.Left.Item.Launch">启动</sys:String>
@@ -3004,7 +2972,6 @@
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.Export">导出</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.FeatureHide">功能隐藏</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.FeatureHide.ToolTip">仅隐藏本选项卡，设置的禁用内容依然有效。&#xA;可以在保留个性化设置页面的情况下避免隐藏设置被修改。</sys:String>
-    <sys:String x:Key="Setup.Ui.FeatureHide.Item.Feedback">反馈</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.GameManage">管理</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.InstanceSelect">实例管理</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.InstanceSelect.ToolTip">隐藏启动按钮下方的实例选择与实例设置入口。</sys:String>
@@ -3188,7 +3155,7 @@
 
     <sys:String x:Key="SystemDialog.Browser.OpenFailed.Message">BCCL 无法打开此网页。网址已复制到剪贴板，可手动粘贴访问。&#xA;&#xA;网址：{0}</sys:String>
     <sys:String x:Key="SystemDialog.Browser.OpenFailed.Title">无法打开网页</sys:String>
-    <sys:String x:Key="SystemDialog.Fatal.Message.WithFeedbackGuidance">{0}&#xA;&#xA;如果你认为这是启动器的问题，请提交反馈，以便开发者调查。&#xA;导出日志：设置 → 查看日志 → 导出全部日志</sys:String>
+    <sys:String x:Key="SystemDialog.Fatal.Message.WithLogExportGuidance">{0}&#xA;&#xA;导出日志：设置 → 查看日志 → 导出全部日志</sys:String>
     <sys:String x:Key="SystemDialog.Fatal.Title">致命错误</sys:String>
     <sys:String x:Key="SystemDialog.File.AllFilesFilter">所有文件|*.*</sys:String>
     <sys:String x:Key="SystemDialog.File.OpenFailed.Message">无法打开文件或程序。&#xA;&#xA;路径：{0}</sys:String>
@@ -3229,7 +3196,7 @@
     <sys:String x:Key="Tools.Daily.Server.Title">服务器推荐</sys:String>
     <sys:String x:Key="Tools.Daily.Server.OnlinePlayers">当前在线人数</sys:String>
     <sys:String x:Key="Tools.Daily.Server.Latency">本机测得的 Java 服务器状态响应延迟</sys:String>
-    <sys:String x:Key="Tools.Daily.Server.Accelerator">需要加速器才能流畅游玩</sys:String>
+    <sys:String x:Key="Tools.Daily.Server.Accelerator">可能需要游戏加速器</sys:String>
     <sys:String x:Key="Tools.Daily.Server.RegionSource">服务器地区按 IP 估算，数据来自 DB-IP.com</sys:String>
     <sys:String x:Key="Tools.Daily.Server.LastPlayers">上次查到的在线人数</sys:String>
     <sys:String x:Key="Tools.Daily.Server.DirectoryPlayers">推荐目录最近报告的在线人数</sys:String>
@@ -3381,6 +3348,7 @@
     <sys:String x:Key="Tools.Test.Dependency.Later">稍后</sys:String>
     <sys:String x:Key="Tools.Test.Dependency.MissingMessage">当前系统环境缺失软件运行所需依赖"{0}"&#xA;&#xA;点击确定打开微软应用商店安装</sys:String>
     <sys:String x:Key="Tools.Test.Dependency.Title">依赖检查</sys:String>
+    <sys:String x:Key="Tools.Test.Dependency.StoreUnavailable">当前环境无法打开 Microsoft Store。</sys:String>
     <sys:String x:Key="Tools.Test.Error.OperationFailed">测试工具操作失败。请查看错误详情。</sys:String>
     <sys:String x:Key="Tools.Test.LaunchCount.Message">BCCL 已经为你启动了 {0} 次游戏了。</sys:String>
     <sys:String x:Key="Tools.Test.LaunchCount.Title">查看启动计数</sys:String>
@@ -3485,9 +3453,6 @@
     <sys:String x:Key="Update.Action">更新</sys:String>
     <sys:String x:Key="Update.Available">启动器有新版本可用（{0} -&gt; {1}）&#xA;是否立即更新？</sys:String>
     <sys:String x:Key="Update.Check.Failed">无法获取最新版本信息，请检查网络连接</sys:String>
-    <sys:String x:Key="Update.CommunityNotice.Body">你正在使用来自 BCCL-Community 的 BCCL，遇到问题请不要向原版仓库反馈！&#xA;BCCL-Community 及其成员与龙腾猫跃无从属关系，且均不会为您的使用做担保。&#xA;&#xA;如果你是意外下载的 BCCL，建议下载原版 BCCL 使用。&#xA;如果你是意外下载的 BCCL，建议下载原版 BCCL 使用。&#xA;如果你是意外下载的 BCCL，建议下载原版 BCCL 使用。&#xA;&#xA;该版本与原版的特性区别：&#xA;- 主题切换：仅部分固定蓝色系主题，没有计划新增其它主题。&#xA;- 百宝箱：缺失部分原版中的内容（回声洞、千万别点）。&#xA;&#xA;此提示会在启动器更新后展示一次。</sys:String>
-    <sys:String x:Key="Update.CommunityNotice.Confirm">我知道了</sys:String>
-    <sys:String x:Key="Update.CommunityNotice.Title">BCCL 版本说明</sys:String>
     <sys:String x:Key="Update.Error.FetchFailed">获取启动器更新失败，请检查网络连接</sys:String>
     <sys:String x:Key="Update.Error.FileNotFound">找不到更新文件</sys:String>
     <sys:String x:Key="Update.Error.OperationFailed">更新操作失败。请查看错误详情。</sys:String>
@@ -3547,7 +3512,7 @@
 
 
     <sys:String x:Key="Setup.Ui.Basic.LiquidGlass">Liquid Glass液态玻璃</sys:String>
-    <sys:String x:Key="Setup.Ui.Basic.LiquidGlass.ToolTip">清晰的文字中心、边缘光线折射、随鼠标移动的高光与点击光波。下方可调节透明效果，或开启智能调节。</sys:String>
+    <sys:String x:Key="Setup.Ui.Basic.LiquidGlass.ToolTip">让文字保持清晰，为边缘增加折射，并提供指针光影与点击反馈。可在下方调节透明度或开启自动调节。</sys:String>
     <sys:String x:Key="Tools.Test.Memory.Title">内存优化</sys:String>
     <sys:String x:Key="Tools.Test.Memory.ToolTip">整理系统物理内存，不仅限于 Minecraft；实际释放量取决于当前内存使用情况。&#10;使用机械硬盘时，可能出现短时严重卡顿。点击后可能需要管理员授权。&#10;以管理员身份使用 --memory 参数启动 BCCL，可以静默执行内存优化。</sys:String>
     <sys:String x:Key="Tools.Test.Memory.Busy">内存优化尚未结束，请稍等！</sys:String>
@@ -3592,7 +3557,7 @@
     <sys:String x:Key="Launch.Account.Microsoft.Settings.Description">请填写为 BCCL 注册的应用程序（客户端）ID，并启用个人账户和公共客户端流。无需输入账号密码或 client secret。配置后由本人在 Microsoft 网页上授权。</sys:String>
     <sys:String x:Key="Launch.Account.Microsoft.Settings.SaveFailed">无法保存正版登录设置，请检查应用 ID 格式与文件写入权限。</sys:String>
     <sys:String x:Key="Launch.Account.Microsoft.OfficialSessionHint">提示：官方启动器登录后不会自动同步到 BCCL，官方会话导入功能暂未提供。</sys:String>
-    <sys:String x:Key="Launch.Account.Microsoft.ClientIdHint">在“正版登录设置”中填写 Client ID，保存后点击“开始正版验证”，并在 Microsoft 网页完成授权。</sys:String>
+    <sys:String x:Key="Launch.Account.Microsoft.SignInHint">点击“开始正版验证”，按提示在 Microsoft 网页完成授权。</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Mint">薄荷青</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Emerald">翡翠绿</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Forest">森林绿</sys:String>
@@ -3619,4 +3584,89 @@
     <sys:String x:Key="Setup.Ui.Theme.Color.Charcoal">炭灰</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Lemon">柠檬黄</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Cobalt">钴蓝</sys:String>
+    <sys:String x:Key="Tools.Capture.Title">录制与分享</sys:String>
+    <sys:String x:Key="Tools.Skins.Title">皮肤库</sys:String>
+    <sys:String x:Key="Tools.Skins.OpenWebsite">打开BCCL皮肤库官网</sys:String>
+    <sys:String x:Key="Tools.Skins.Loading">正在加载 LittleSkin 皮肤…</sys:String>
+    <sys:String x:Key="Tools.Skins.LoadFailed">暂时无法加载 LittleSkin 皮肤。</sys:String>
+    <sys:String x:Key="Tools.Skins.Retry">重试</sys:String>
+    <sys:String x:Key="Tools.Skins.Empty">暂无公开皮肤。</sys:String>
+    <sys:String x:Key="Tools.Skins.End">已显示全部公开皮肤。</sys:String>
+    <sys:String x:Key="Tools.Skins.SaveOriginal">保存原始 PNG</sys:String>
+    <sys:String x:Key="Setup.Skins.LoadLimit">加载皮肤数量</sys:String>
+    <sys:String x:Key="Setup.Skins.More" xml:space="preserve">如果想查看更多皮肤，可以前往 </sys:String>
+    <sys:String x:Key="Tools.Capture.ScreenshotSettings">截图设置</sys:String>
+    <sys:String x:Key="Tools.Capture.RecordingSettings">录屏设置</sys:String>
+    <sys:String x:Key="Tools.Capture.TakeScreenshot">立即截屏</sys:String>
+    <sys:String x:Key="Tools.Capture.Start">开始录制</sys:String>
+    <sys:String x:Key="Tools.Capture.Stop">结束录制</sys:String>
+    <sys:String x:Key="Tools.Capture.Pause">暂停录制</sys:String>
+    <sys:String x:Key="Tools.Capture.Waiting">等待开始录制…</sys:String>
+    <sys:String x:Key="Tools.Capture.Recording">正在录制</sys:String>
+    <sys:String x:Key="Tools.Capture.Paused">录制已暂停</sys:String>
+    <sys:String x:Key="Tools.Capture.Finishing">正在保存录制…</sys:String>
+    <sys:String x:Key="Tools.Capture.Quality">画质</sys:String>
+    <sys:String x:Key="Tools.Capture.Quality8K">8K（谨慎使用）</sys:String>
+    <sys:String x:Key="Tools.Capture.CustomQuality">自定义画质</sys:String>
+    <sys:String x:Key="Tools.Capture.Width">宽度（像素）</sys:String>
+    <sys:String x:Key="Tools.Capture.Height">高度（像素）</sys:String>
+    <sys:String x:Key="Tools.Capture.FrameRate">帧率（FPS）</sys:String>
+    <sys:String x:Key="Tools.Capture.AdaptiveFps">自适应 FPS</sys:String>
+    <sys:String x:Key="Tools.Capture.Fps500">500 FPS（谨慎使用）</sys:String>
+    <sys:String x:Key="Tools.Capture.CustomFps">自定义 FPS</sys:String>
+    <sys:String x:Key="Tools.Capture.Area">捕获范围</sys:String>
+    <sys:String x:Key="Tools.Capture.Screen">全屏</sys:String>
+    <sys:String x:Key="Tools.Capture.Rectangle">矩形</sys:String>
+    <sys:String x:Key="Tools.Capture.Window">窗口</sys:String>
+    <sys:String x:Key="Tools.Capture.Polygon">多边形</sys:String>
+    <sys:String x:Key="Tools.Capture.Selected">已选择{0}！</sys:String>
+    <sys:String x:Key="Tools.Capture.Delay">延迟</sys:String>
+    <sys:String x:Key="Tools.Capture.DelayUnit">延迟时间单位</sys:String>
+    <sys:String x:Key="Tools.Capture.Milliseconds">毫秒</sys:String>
+    <sys:String x:Key="Tools.Capture.Seconds">秒</sys:String>
+    <sys:String x:Key="Tools.Capture.Minutes">分</sys:String>
+    <sys:String x:Key="Tools.Capture.SaveLocation">保存位置</sys:String>
+    <sys:String x:Key="Tools.Capture.Browse">浏览…</sys:String>
+    <sys:String x:Key="Tools.Capture.ResizePanels">调整截图和录屏面板的宽度</sys:String>
+    <sys:String x:Key="Tools.Capture.NumberRange">请输入 1 到 {0} 之间的整数。</sys:String>
+    <sys:String x:Key="Tools.Capture.SelectWindow">选择要捕获的窗口</sys:String>
+    <sys:String x:Key="Tools.Capture.NoWindow">没有可捕获的窗口。</sys:String>
+    <sys:String x:Key="Tools.Capture.PickRectangle">拖动选择矩形区域。按 Esc 取消。</sys:String>
+    <sys:String x:Key="Tools.Capture.PickPolygon">单击添加顶点，双击或按 Enter 完成。右键撤销顶点，Esc 取消。</sys:String>
+    <sys:String x:Key="Tools.Capture.InvalidDelay">等待时间过长，请输入较小的数字。</sys:String>
+    <sys:String x:Key="Tools.Capture.InvalidFolder">请输入完整的保存目录，或点击浏览选择。</sys:String>
+    <sys:String x:Key="Tools.Capture.EncoderUnavailable">当前录制规格需要可用的 FFmpeg（含 libx264），或请选择较低的分辨率和帧率。</sys:String>
+    <sys:String x:Key="Tools.Capture.TargetUnavailable">无法捕获选中的画面。请确认目标窗口仍然打开且未最小化。</sys:String>
+    <sys:String x:Key="Tools.Capture.Failed">捕获或保存失败，详情请查看启动器日志。</sys:String>
+    <sys:String x:Key="Tools.Capture.Saved">恭喜！您的 {0} 已经保存了！你可以：</sys:String>
+    <sys:String x:Key="Tools.Capture.SaveAs">另存为</sys:String>
+    <sys:String x:Key="Tools.Capture.ShareQQ">QQ 分享</sys:String>
+    <sys:String x:Key="Tools.Capture.ShareWeChat">微信分享</sys:String>
+    <sys:String x:Key="Tools.Capture.WeChat">微信</sys:String>
+    <sys:String x:Key="Tools.Capture.SavedCopy">已另存为 {0}。</sys:String>
+    <sys:String x:Key="Tools.Capture.Copied">文件已复制。请到 {0} 中粘贴。</sys:String>
+    <sys:String x:Key="Tools.Capture.CopyFailed">无法复制文件到剪贴板，请稍后重试。</sys:String>
+    <sys:String x:Key="Tools.Capture.FileMissing">文件已被移动或删除。</sys:String>
+    <sys:String x:Key="Tools.Capture.ChatUnavailable">文件已复制，但无法打开 {0}。</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Transparency">透明效果</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Automatic">智能调节</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Automatic.On">智能调节已开启</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Automatic.ToolTip">每 3 秒检查 CPU 和 GPU 占用。负载升高时减弱透明和折射，空闲后恢复。再次点击可切回手动设置。</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Disabled">液态玻璃已关闭</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Status.Automatic">自动调节 · 透明效果 {0}% · {1}</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Status.Manual">透明效果 {0}% · 文字保持清晰，边缘折射和光影随强度变化</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.Usage">CPU {0} · GPU {1}</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.Unavailable">不可用</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.GpuUnavailable">监测不可用，已降低效果</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.Sampling">正在采样 CPU 和 GPU…</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.Failed">暂时无法监测负载，已降低效果</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Preparing">正在准备联机界面…</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Label">快捷键</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Unset">未设置</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.ScreenshotTitle">设置截图快捷键</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.RecordTitle">设置录屏快捷键</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Help">按下组合键，确认后在启动器运行期间全局生效。录屏快捷键用于开始和结束，按退格键可清除。</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Invalid">请使用 Ctrl 或 Alt 组合键，或单独使用 F1–F11、F13–F24。</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Conflict">此快捷键已被占用或由系统保留，请换一个。</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Unavailable">{0}（不可用）</sys:String>
 </ResourceDictionary>

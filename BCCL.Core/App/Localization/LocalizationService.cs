@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Windows;
@@ -32,6 +33,19 @@ public sealed partial class LocalizationService
     public const string DefaultLanguageCode = "zh-CN";
 
     private const string AssemblyResourcePrefix = "/BCCL.Core;component/App/Localization/Languages/";
+
+    internal static string StartupText(string key, string fallback)
+    {
+        try
+        {
+            var language = ResolveLanguage(CultureInfo.CurrentUICulture.Name).Code;
+            return _LoadLanguageDictionary(language)[key] as string ?? fallback;
+        }
+        catch (Exception error) when (error is IOException or InvalidOperationException or System.Windows.Markup.XamlParseException)
+        {
+            return fallback;
+        }
+    }
 
     private static readonly LocalizationLanguage _DefaultLanguage = new(
         DefaultLanguageCode,

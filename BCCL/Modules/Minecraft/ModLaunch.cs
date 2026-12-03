@@ -261,6 +261,31 @@ public static class ModLaunch
             ModMain.frmLaunchLeft.RefreshPage(false);
         }
 
+        var instanceToLaunch = ModInstanceList.McMcInstanceSelected;
+        if (instanceToLaunch is not null)
+        {
+            var writePath = ModFolder.mcFolderSelected;
+            try
+            {
+                ModBase.CheckPermissionWithException(writePath);
+                writePath = instanceToLaunch.PathInstance;
+                ModBase.CheckPermissionWithException(writePath);
+                var instanceConfig = Path.Combine(writePath, "BCCL");
+                if (Directory.Exists(instanceConfig))
+                {
+                    writePath = instanceConfig;
+                    ModBase.CheckPermissionWithException(writePath);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                McLaunchLog($"无法写入游戏文件夹 {writePath}（0x{ex.HResult:X8}）");
+                HintService.Hint(Lang.Text("Select.Folder.WriteAccessDenied", writePath), HintType.Error);
+                isLaunching = false;
+                return false;
+            }
+        }
+
         ModMain.frmMain.AprilGiveup();
         // 禁止进入实例选择页面（否则就可以在启动中切换 McInstanceCurrent 了）
         ModMain.frmMain.pageStack =
@@ -621,7 +646,7 @@ public static class ModLaunch
             ModBase.Log(
                 ex,
                 Lang.Text("Minecraft.Launch.Login.Error.Input"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Launch.Login.Error.Input"));
         }
 
@@ -2323,7 +2348,7 @@ public static class ModLaunch
                     ModBase.Log(
                         exx,
                         "更新 launcher_profiles.json 失败",
-                        ModBase.LogLevel.Feedback,
+                        ModBase.LogLevel.ErrorDialog,
                         userSummary: Lang.Text("Minecraft.Launch.Error.UpdateProfilesFailed"));
                 }
             }
@@ -2642,7 +2667,7 @@ public static class ModLaunch
             ModBase.Log(
                 ex,
                 Lang.Text("Minecraft.Launch.Error.PrioritySet"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Launch.Error.PrioritySet"));
         }
         // Apply the toolbox policy after the user's ordinary launch-priority setting.

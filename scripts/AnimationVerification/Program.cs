@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -85,6 +86,7 @@ internal static class Program
         CheckLeftContentControls();
         DownloadSectionVerification.Run();
         CheckPageTransitions();
+        CheckCancelledPageAnimation();
         CheckPopupTransitions();
         CheckNavigationLayout();
         AppearanceVerification.Run();
@@ -320,6 +322,41 @@ internal static class Program
             foreach (var group in aniGroups.Values) group.startTick = 0;
             AniTimer(16);
         }
+    }
+
+    private static void CheckCancelledPageAnimation()
+    {
+        var originalGroups = aniGroups;
+        // Force both groups into the same bucket so the next entry can already be
+        // in the enumerator when the current callback cancels that entry.
+        aniGroups = new ConcurrentDictionary<string, AniGroupEntry>(new AnimationGroupComparer());
+        try
+        {
+            var page = new MyPageRight { Child = new TextBlock(), PageState = MyPageRight.PageStates.ContentStay };
+            page.PageOnExit();
+            var exitGroup = aniGroups["PageRight PageChange " + page.pageUuid];
+            var cancelledAnimationRan = false;
+            exitGroup.data.Insert(0, AaCode(() => cancelledAnimationRan = true));
+            exitGroup.startTick = 0;
+            aniGroups["page replacement"] = new AniGroupEntry { data = [AaCode(page.PageOnForceExit)], startTick = 0 };
+
+            AniTimer(200);
+
+            if (cancelledAnimationRan || page.PageState != MyPageRight.PageStates.Empty || !aniGroups.IsEmpty)
+                throw new Exception("A page exit animation continued after the page switch cancelled it.");
+            checks++;
+            Console.WriteLine("PASS: a page switch cancels pending exit actions within the same animation frame.");
+        }
+        finally
+        {
+            aniGroups = originalGroups;
+        }
+    }
+
+    private sealed class AnimationGroupComparer : IEqualityComparer<string>
+    {
+        public bool Equals(string? x, string? y) => StringComparer.Ordinal.Equals(x, y);
+        public int GetHashCode(string key) => 0;
     }
 
     private static void Add(AniData animation)

@@ -9,6 +9,7 @@
 
     <sys:String x:Key="Meta.Code">zh-TW</sys:String>
     <sys:String x:Key="Meta.Name">繁體中文（台灣）</sys:String>
+    <sys:String x:Key="Main.Startup.InstanceAlreadyRunning">BCCL 已在執行，請從工作列切換到現有視窗。若要以一般權限啟動，請先關閉 BCCL，再按兩下開啟。</sys:String>
 
     <!-- Application -->
 
@@ -107,6 +108,7 @@
     <sys:String x:Key="Config.Error.LoadFailed.Title">設定初始化失敗</sys:String>
     <sys:String x:Key="Config.Error.SaveFailed.Message">無法儲存設定檔。&#xA;&#xA;路徑：{0}</sys:String>
     <sys:String x:Key="Config.Error.SaveFailed.Title">儲存設定檔失敗</sys:String>
+    <sys:String x:Key="Config.Error.SaveFailed.RetryHint">未能儲存設定 {0}。啟動器將在背景重試。</sys:String>
 
     <!-- Crash -->
 
@@ -671,6 +673,9 @@
     <sys:String x:Key="Download.Version.LiteLoader.Intro.Title">LiteLoader 簡介</sys:String>
     <sys:String x:Key="Download.Version.LiteLoader.LoadingList">正在取得 LiteLoader 清單</sys:String>
     <sys:String x:Key="Download.Version.LoadingList">正在取得版本清單</sys:String>
+    <sys:String x:Key="Download.Comp.Detail.LoadingMoreVersions">正在載入更多版本…</sys:String>
+    <sys:String x:Key="Download.Comp.Detail.MoreVersionsFailed">部分版本暫未載入，已取得的版本可以下載。</sys:String>
+    <sys:String x:Key="Download.Comp.Detail.VersionListFailed">版本清單載入失敗，點擊重試</sys:String>
     <sys:String x:Key="Download.Version.NeoForge.Intro.Description">NeoForge 是 Minecraft 1.20.1+ 的模組載入器，你需要先安裝它才能安裝各種 NeoForge 模組，它也與一些 Forge 模組相容。&#xA;本頁面提供 NeoForge 安裝器下載，在下載後你需要手動開啟安裝器進行安裝。</sys:String>
     <sys:String x:Key="Download.Version.NeoForge.Intro.Title">NeoForge 簡介</sys:String>
     <sys:String x:Key="Download.Version.NeoForge.LoadingList">正在取得 NeoForge 清單</sys:String>
@@ -1402,11 +1407,6 @@
     <sys:String x:Key="Launch.Error.ExportScriptTitle">匯出啟動指令碼失敗</sys:String>
     <sys:String x:Key="Launch.Error.OperationFailed">啟動頁操作失敗。請檢視錯誤詳情。</sys:String>
     <sys:String x:Key="Launch.Error.Title">啟動失敗</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.HidePrompt">若要永久隱藏此提示，請輸入正確的 BCCL 開發組織名稱。</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.InputTitle">輸入 BCCL 開發組織名稱</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.Message">你正在使用 BCCL（BCCL 社群版）！此版本為獨立開發和維護，與原版維護路線不同，體驗有所出入。&#xA;&#xA;如果你是意外下載到了 BCCL ，我們十分建議您下載原版 BCCL 長期使用，此發行版本對新手使用者體驗可能不友好。&#xA;此外， BCCL 的問題請向 BCCL 的儲存庫提交 Issue，不要向官方儲存庫回饋 BCCL 的問題哦！</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.Title">BCCL 提示</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.WrongInput">不太對哦……</sys:String>
     <sys:String x:Key="Launch.Right.Log.Title">啟動日誌</sys:String>
 
     <!-- Launch.Account -->
@@ -1696,8 +1696,8 @@
 
     <!-- Link.Lobby -->
 
-    <sys:String x:Key="Link.Lobby.CreateLobbyFailed">建立大廳失敗，請檢查日誌或向開發者回饋。</sys:String>
-    <sys:String x:Key="Link.Lobby.CreateRoomFailed">在建立房間的時候遇到了問題，請檢視日誌並將此問題回饋給開發者！</sys:String>
+    <sys:String x:Key="Link.Lobby.CreateLobbyFailed">建立大廳失敗，請檢查日誌。</sys:String>
+    <sys:String x:Key="Link.Lobby.CreateRoomFailed">在建立房間的時候遇到了問題，請檢視日誌。</sys:String>
     <sys:String x:Key="Link.Lobby.InitFailed">大廳服務初始化失敗，請檢查網路連線。</sys:String>
     <sys:String x:Key="Link.Lobby.InvalidCodeFormat">大廳編號格式不正確，請檢查後再試！</sys:String>
     <sys:String x:Key="Link.Lobby.JoinFailed">加入大廳失敗，可能是大廳不存在或已被解散</sys:String>
@@ -2258,6 +2258,7 @@
     <!-- Select.Folder -->
 
     <sys:String x:Key="Select.Folder.AccessDenied">新增資料夾失敗：BCCL 沒有存取該資料夾的權限！</sys:String>
+    <sys:String x:Key="Select.Folder.WriteAccessDenied">無法寫入遊戲資料夾 {0}。請在具有寫入權限的環境重新開啟啟動器。</sys:String>
     <sys:String x:Key="Select.Folder.AddExisting.Title">新增已有資料夾</sys:String>
     <sys:String x:Key="Select.Folder.AddExisting.ToolTip">將一個已有的 Minecraft 資料夾新增到清單</sys:String>
     <sys:String x:Key="Select.Folder.AddOrImport">新增或匯入</sys:String>
@@ -2372,13 +2373,13 @@
     <sys:String x:Key="Select.Instance.Description.NeedInherit">需要安裝 {0} 作為前置實例</sys:String>
     <sys:String x:Key="Select.Instance.Description.NoPermission">BCCL 沒有對該資料夾的存取權限，請右鍵以系統管理員身分執行 BCCL</sys:String>
     <sys:String x:Key="Select.Instance.Description.NotFound">未找到實例 {0}</sys:String>
-    <sys:String x:Key="Select.Instance.Description.NotLoaded">該實例未被載入，請向開發者回饋此問題</sys:String>
+    <sys:String x:Key="Select.Instance.Description.NotLoaded">該實例未被載入。</sys:String>
     <sys:String x:Key="Select.Instance.Description.Old">遠古版本</sys:String>
     <sys:String x:Key="Select.Instance.Description.PreRelease">預釋出版 {0}</sys:String>
     <sys:String x:Key="Select.Instance.Description.Release">正式版 {0}</sys:String>
     <sys:String x:Key="Select.Instance.Description.Release.Unknown">正式版</sys:String>
     <sys:String x:Key="Select.Instance.Description.ReleaseCandidate">釋出候選 {0}</sys:String>
-    <sys:String x:Key="Select.Instance.Description.ReportUnknownError">發生了未知錯誤，請向作者回饋此問題</sys:String>
+    <sys:String x:Key="Select.Instance.Description.ReportUnknownError">發生了未知錯誤。</sys:String>
     <sys:String x:Key="Select.Instance.Description.Snapshot">快照版 {0}</sys:String>
     <sys:String x:Key="Select.Instance.Description.Snapshot.Unknown">快照</sys:String>
     <sys:String x:Key="Select.Instance.Description.UnknownError">未知錯誤</sys:String>
@@ -2472,40 +2473,9 @@
     <sys:String x:Key="Setup.About.SpecialThanks.SponsorMirror">贊助鏡像來源</sys:String>
     <sys:String x:Key="Setup.About.SpecialThanks.Title">特別鳴謝</sys:String>
 
-    <!-- Setup.Feedback -->
 
-    <sys:String x:Key="Setup.Feedback.ErrorPrompt.Submit.Action">回饋</sys:String>
-    <sys:String x:Key="Setup.Feedback.ErrorPrompt.Submit.Message">{0}&#xA;&#xA;是否回饋此問題？如果不回饋，這個問題可能永遠無法得到解決！</sys:String>
-    <sys:String x:Key="Setup.Feedback.ErrorPrompt.Update.Message">{0}&#xA;&#xA;將 BCCL 更新至最新版或許可以解決這個問題。</sys:String>
-    <sys:String x:Key="Setup.Feedback.Item.Submitter">提交者：{0}（{1}）</sys:String>
-    <sys:String x:Key="Setup.Feedback.Item.Type">型別：{0}</sys:String>
-    <sys:String x:Key="Setup.Feedback.Item.ViewDetail">檢視詳情</sys:String>
-    <sys:String x:Key="Setup.Feedback.LoadFailed">無法取得到內容</sys:String>
-    <sys:String x:Key="Setup.Feedback.Loading">正在取得回饋清單</sys:String>
-    <sys:String x:Key="Setup.Feedback.Reminder.Message">若要彙報 Bug，請點擊「開啟資料夾」並上傳 Launch-{0}-[一串數字].log 中包含錯誤資訊的檔案。&#xA;&#xA;遊戲崩潰一般與啟動器無關，請不要因為遊戲崩潰而提交啟動器回饋。</sys:String>
-    <sys:String x:Key="Setup.Feedback.Reminder.NotNeeded">不需要</sys:String>
-    <sys:String x:Key="Setup.Feedback.Reminder.Title">回饋提交提醒</sys:String>
-    <sys:String x:Key="Setup.Feedback.Submit.Description">在提交回饋之前，先查詢一下是否存在重複回饋，如果有重複回饋，那麼請不要再次提交回饋，這樣會加劇維護者的負擔……&#xA;注意：此頁面未展示所有的回饋，如需檢視更多回饋，請前往 GitHub。</sys:String>
-    <sys:String x:Key="Setup.Feedback.Submit.Open">前往回饋</sys:String>
-    <sys:String x:Key="Setup.Feedback.Submit.Title">提交回饋</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.CheckFailed.Action">重新檢查更新</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.CheckFailed.Message">檢查更新失敗，因此無法提交回饋。&#xA;請連線網際網路，檢查更新後確認該問題在最新版中依然存在，再提交回饋。</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.NotLatest.Action">更新</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.NotLatest.Message">目前 BCCL 不是最新版，因此無法提交回饋。&#xA;請更新後確認該問題在最新版中依然存在，再提交回饋。</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.Title">無法提交回饋</sys:String>
-    <sys:String x:Key="Setup.Feedback.Uncategorized">未分類</sys:String>
 
-    <!-- Setup.Feedback.Status -->
 
-    <sys:String x:Key="Setup.Feedback.Status.Completed">已完成</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Declined">已拒絕</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Duplicate">重複</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Ignored">已忽略</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Paused">暫停</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Processing">正在處理</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.UpNext">在即</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Waiting">等待</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.WaitingProcess">等待處理</sys:String>
 
     <!-- Setup.GameManage -->
 
@@ -2628,6 +2598,9 @@
     <sys:String x:Key="Setup.Launch.Advanced.DisableCrashAnalysis">停用自動崩潰分析</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableCrashAnalysis.ToolTip">啟用後，遊戲崩潰時將不再自動彈出崩潰分析頁面。</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableJlw">停用 Java Launch Wrapper</sys:String>
+    <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Checking">Vulkan：偵測中…</sys:String>
+    <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Supported">Vulkan：支援</sys:String>
+    <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Unsupported">Vulkan：不支援</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableJlw.Arm64Notice">在啟動遊戲時不使用 Java Wrapper 進行包裝。&#xA;由於系統為 ARM64 架構，Java Wrapper 已被強制停用。</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableJlw.Arm64ToolTip">在啟動遊戲時不使用 Java Wrapper 進行包裝。&#xA;由於系統為 ARM64 架構，Java Wrapper 已被強制停用。</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableJlw.ToolTip">BCCL 會使用 Java Launch Wrapper 來修復舊版本 Java 在中文路徑下無法啟動的問題。&#xA;如果這被反作弊攔截，或遇到其他問題，也可以將其關閉。</sys:String>
@@ -2739,10 +2712,6 @@
     <sys:String x:Key="Setup.Left.Category.About">關於</sys:String>
     <sys:String x:Key="Setup.Left.Category.Game">遊戲</sys:String>
     <sys:String x:Key="Setup.Left.Category.Launcher">啟動器</sys:String>
-    <sys:String x:Key="Setup.Left.Feedback.Message">在提交新回饋前，建議先搜尋回饋清單，以避免重複提交。&#xA;如果無法開啟該網頁，請嘗試使用加速器或 VPN。</sys:String>
-    <sys:String x:Key="Setup.Left.Feedback.SubmitNew">提交新回饋</sys:String>
-    <sys:String x:Key="Setup.Left.Feedback.Title">回饋</sys:String>
-    <sys:String x:Key="Setup.Left.Feedback.ViewList">檢視回饋清單</sys:String>
     <sys:String x:Key="Setup.Left.Refreshing">正在重新整理……</sys:String>
     <sys:String x:Key="Setup.Left.Reset.GameManage.Message">是否要初始化 遊戲-管理 頁面的所有設定？該操作不可復原。</sys:String>
     <sys:String x:Key="Setup.Left.Reset.Language.Message">是否要初始化 啟動器-語言 頁面的所有設定？該操作不可復原。</sys:String>
@@ -2754,7 +2723,6 @@
     <!-- Setup.Left.Item -->
 
     <sys:String x:Key="Setup.Left.Item.About">軟體資訊</sys:String>
-    <sys:String x:Key="Setup.Left.Item.Feedback">回饋</sys:String>
     <sys:String x:Key="Setup.Left.Item.GameManage">管理</sys:String>
     <sys:String x:Key="Setup.Left.Item.Java">Java</sys:String>
     <sys:String x:Key="Setup.Left.Item.Launch">啟動</sys:String>
@@ -2948,7 +2916,6 @@
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.Export">匯出</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.FeatureHide">功能隱藏</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.FeatureHide.ToolTip">僅隱藏本頁籤，設定的停用內容依然有效。&#xA;可以在保留個人化設定畫面的情況下避免隱藏設定被修改。</sys:String>
-    <sys:String x:Key="Setup.Ui.FeatureHide.Item.Feedback">回饋</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.GameManage">管理</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.InstanceSelect">實例管理</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.InstanceSelect.ToolTip">隱藏啟動按鈕下方的實例選擇與實例設定入口。</sys:String>
@@ -3132,7 +3099,7 @@
 
     <sys:String x:Key="SystemDialog.Browser.OpenFailed.Message">BCCL 無法開啟此網頁。網址已複製到剪貼簿，可手動貼上存取。&#xA;&#xA;網址：{0}</sys:String>
     <sys:String x:Key="SystemDialog.Browser.OpenFailed.Title">無法開啟網頁</sys:String>
-    <sys:String x:Key="SystemDialog.Fatal.Message.WithFeedbackGuidance">{0}&#xA;&#xA;如果你認為這是啟動器的問題，請提交回饋，以便開發者調查。&#xA;匯出日誌：設定 → 檢視日誌 → 匯出全部日誌</sys:String>
+    <sys:String x:Key="SystemDialog.Fatal.Message.WithLogExportGuidance">{0}&#xA;&#xA;匯出日誌：設定 → 檢視日誌 → 匯出全部日誌</sys:String>
     <sys:String x:Key="SystemDialog.Fatal.Title">致命錯誤</sys:String>
     <sys:String x:Key="SystemDialog.File.AllFilesFilter">所有檔案|*.*</sys:String>
     <sys:String x:Key="SystemDialog.File.OpenFailed.Message">無法開啟檔案或程式。&#xA;&#xA;路徑：{0}</sys:String>
@@ -3173,7 +3140,7 @@
     <sys:String x:Key="Tools.Daily.Server.Title">伺服器推薦</sys:String>
     <sys:String x:Key="Tools.Daily.Server.OnlinePlayers">目前線上人數</sys:String>
     <sys:String x:Key="Tools.Daily.Server.Latency">本機測得的 Java 伺服器狀態回應延遲</sys:String>
-    <sys:String x:Key="Tools.Daily.Server.Accelerator">需要加速器才能流暢遊玩</sys:String>
+    <sys:String x:Key="Tools.Daily.Server.Accelerator">可能需要遊戲加速器</sys:String>
     <sys:String x:Key="Tools.Daily.Server.RegionSource">伺服器地區依 IP 估算，資料來自 DB-IP.com</sys:String>
     <sys:String x:Key="Tools.Daily.Server.LastPlayers">上次查到的線上人數</sys:String>
     <sys:String x:Key="Tools.Daily.Server.DirectoryPlayers">推薦目錄最近回報的線上人數</sys:String>
@@ -3325,6 +3292,7 @@
     <sys:String x:Key="Tools.Test.Dependency.Later">稍後</sys:String>
     <sys:String x:Key="Tools.Test.Dependency.MissingMessage">目前系統環境缺失軟體執行所需依賴"{0}"&#xA;&#xA;點擊確定開啟微軟應用商店安裝</sys:String>
     <sys:String x:Key="Tools.Test.Dependency.Title">依賴檢查</sys:String>
+    <sys:String x:Key="Tools.Test.Dependency.StoreUnavailable">目前環境無法開啟 Microsoft Store。</sys:String>
     <sys:String x:Key="Tools.Test.Error.OperationFailed">測試工具操作失敗。請檢視錯誤詳情。</sys:String>
     <sys:String x:Key="Tools.Test.LaunchCount.Message">BCCL 已經為你啟動了 {0} 次遊戲了。</sys:String>
     <sys:String x:Key="Tools.Test.LaunchCount.Title">檢視啟動計數</sys:String>
@@ -3429,9 +3397,6 @@
     <sys:String x:Key="Update.Action">更新</sys:String>
     <sys:String x:Key="Update.Available">啟動器有新版本可用（{0} -&gt; {1}）&#xA;是否立即更新？</sys:String>
     <sys:String x:Key="Update.Check.Failed">無法取得最新版本資訊，請檢查網路連線</sys:String>
-    <sys:String x:Key="Update.CommunityNotice.Body">你正在使用來自 BCCL-Community 的 BCCL，遇到問題請不要向原版儲存庫回饋！&#xA;BCCL-Community 及其成員與龍騰貓躍無從屬關係，且均不會為您的使用做擔保。&#xA;&#xA;如果你是意外下載的 BCCL，建議下載原版 BCCL 使用。&#xA;如果你是意外下載的 BCCL，建議下載原版 BCCL 使用。&#xA;如果你是意外下載的 BCCL，建議下載原版 BCCL 使用。&#xA;&#xA;該版本與原版的特性區別：&#xA;- 主題切換：僅部分固定藍色系主題，沒有計劃新增其他主題。&#xA;- 百寶箱：缺失部分原版中的內容（回聲洞、千萬別點）。&#xA;&#xA;此提示會在啟動器更新後展示一次。</sys:String>
-    <sys:String x:Key="Update.CommunityNotice.Confirm">我知道了</sys:String>
-    <sys:String x:Key="Update.CommunityNotice.Title">BCCL 版本說明</sys:String>
     <sys:String x:Key="Update.Error.FetchFailed">取得啟動器更新失敗，請檢查網路連線</sys:String>
     <sys:String x:Key="Update.Error.FileNotFound">找不到更新檔案</sys:String>
     <sys:String x:Key="Update.Error.OperationFailed">更新操作失敗。請檢視錯誤詳情。</sys:String>
@@ -3490,7 +3455,7 @@
     <sys:String x:Key="Watcher.WindowMaximized">已最大化 Minecraft 視窗：{0}</sys:String>
 
     <sys:String x:Key="Setup.Ui.Basic.LiquidGlass">Liquid Glass</sys:String>
-    <sys:String x:Key="Setup.Ui.Basic.LiquidGlass.ToolTip">為導覽和卡片加入半透明、背景模糊與光影回饋。關閉後恢復一般外觀。</sys:String>
+    <sys:String x:Key="Setup.Ui.Basic.LiquidGlass.ToolTip">維持文字清晰，加入邊緣折射、指標光影與點擊回饋。可在下方調整透明度或開啟自動調節。</sys:String>
     <sys:String x:Key="Tools.Test.Memory.Title">記憶體最佳化</sys:String>
     <sys:String x:Key="Tools.Test.Memory.ToolTip">整理系統實體記憶體，不僅限於 Minecraft；實際釋放量取決於目前使用情況。&#10;使用機械硬碟時可能短暫嚴重卡頓，可能需要系統管理員授權。&#10;以系統管理員身分使用 --memory 參數啟動 BCCL，可靜默執行最佳化。</sys:String>
     <sys:String x:Key="Tools.Test.Memory.Busy">記憶體最佳化尚未完成，請稍候！</sys:String>
@@ -3503,7 +3468,7 @@
     <sys:String x:Key="Launch.Account.Microsoft.Settings.Description">Enter the application (client) ID registered for BCCL, with personal accounts and public client flows enabled. No password or client secret is needed. Complete authorization on the Microsoft website.</sys:String>
     <sys:String x:Key="Launch.Account.Microsoft.Settings.SaveFailed">Could not save login settings. Check the application ID and write permissions.</sys:String>
     <sys:String x:Key="Launch.Account.Microsoft.OfficialSessionHint">提示：官方啟動器登入後不會自動同步至 BCCL，目前尚未提供官方工作階段匯入功能。</sys:String>
-    <sys:String x:Key="Launch.Account.Microsoft.ClientIdHint">在「正版登入設定」中填寫 Client ID，儲存後開始驗證，並在 Microsoft 網頁完成授權。</sys:String>
+    <sys:String x:Key="Launch.Account.Microsoft.SignInHint">開始驗證後，請依提示在 Microsoft 網頁完成授權。</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Mint">薄荷青</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Emerald">翡翠綠</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Forest">森林綠</sys:String>
@@ -3530,4 +3495,95 @@
     <sys:String x:Key="Setup.Ui.Theme.Color.Charcoal">炭灰</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Lemon">檸檬黃</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Cobalt">鈷藍</sys:String>
+    <sys:String x:Key="Tools.Capture.Title">錄製與分享</sys:String>
+    <sys:String x:Key="Tools.Skins.Title">造型庫</sys:String>
+    <sys:String x:Key="Tools.Skins.OpenWebsite">開啟 BCCL 造型庫官網</sys:String>
+    <sys:String x:Key="Tools.Skins.Loading">正在載入 LittleSkin 造型…</sys:String>
+    <sys:String x:Key="Tools.Skins.LoadFailed">暫時無法載入 LittleSkin 造型。</sys:String>
+    <sys:String x:Key="Tools.Skins.Retry">重試</sys:String>
+    <sys:String x:Key="Tools.Skins.Empty">目前沒有公開造型。</sys:String>
+    <sys:String x:Key="Tools.Skins.End">已顯示全部公開造型。</sys:String>
+    <sys:String x:Key="Tools.Skins.SaveOriginal">儲存原始 PNG</sys:String>
+    <sys:String x:Key="Setup.Skins.LoadLimit">載入造型數量</sys:String>
+    <sys:String x:Key="Setup.Skins.More" xml:space="preserve">如果想查看更多造型，可以前往 </sys:String>
+    <sys:String x:Key="Tools.Capture.ScreenshotSettings">截圖設定</sys:String>
+    <sys:String x:Key="Tools.Capture.RecordingSettings">螢幕錄影設定</sys:String>
+    <sys:String x:Key="Tools.Capture.TakeScreenshot">立即截圖</sys:String>
+    <sys:String x:Key="Tools.Capture.Start">開始錄影</sys:String>
+    <sys:String x:Key="Tools.Capture.Stop">結束錄影</sys:String>
+    <sys:String x:Key="Tools.Capture.Pause">暫停錄影</sys:String>
+    <sys:String x:Key="Tools.Capture.Waiting">等待開始錄影…</sys:String>
+    <sys:String x:Key="Tools.Capture.Recording">正在錄影</sys:String>
+    <sys:String x:Key="Tools.Capture.Paused">錄影已暫停</sys:String>
+    <sys:String x:Key="Tools.Capture.Finishing">正在儲存錄影…</sys:String>
+    <sys:String x:Key="Tools.Capture.Quality">畫質</sys:String>
+    <sys:String x:Key="Tools.Capture.Quality8K">8K（請謹慎使用）</sys:String>
+    <sys:String x:Key="Tools.Capture.CustomQuality">自訂畫質</sys:String>
+    <sys:String x:Key="Tools.Capture.Width">寬度（像素）</sys:String>
+    <sys:String x:Key="Tools.Capture.Height">高度（像素）</sys:String>
+    <sys:String x:Key="Tools.Capture.FrameRate">影格率（FPS）</sys:String>
+    <sys:String x:Key="Tools.Capture.AdaptiveFps">自適應 FPS</sys:String>
+    <sys:String x:Key="Tools.Capture.Fps500">500 FPS（請謹慎使用）</sys:String>
+    <sys:String x:Key="Tools.Capture.CustomFps">自訂 FPS</sys:String>
+    <sys:String x:Key="Tools.Capture.Area">擷取範圍</sys:String>
+    <sys:String x:Key="Tools.Capture.Screen">全螢幕</sys:String>
+    <sys:String x:Key="Tools.Capture.Rectangle">矩形</sys:String>
+    <sys:String x:Key="Tools.Capture.Window">視窗</sys:String>
+    <sys:String x:Key="Tools.Capture.Polygon">多邊形</sys:String>
+    <sys:String x:Key="Tools.Capture.Selected">已選擇{0}！</sys:String>
+    <sys:String x:Key="Tools.Capture.Delay">延遲</sys:String>
+    <sys:String x:Key="Tools.Capture.DelayUnit">延遲時間單位</sys:String>
+    <sys:String x:Key="Tools.Capture.Milliseconds">毫秒</sys:String>
+    <sys:String x:Key="Tools.Capture.Seconds">秒</sys:String>
+    <sys:String x:Key="Tools.Capture.Minutes">分</sys:String>
+    <sys:String x:Key="Tools.Capture.SaveLocation">儲存位置</sys:String>
+    <sys:String x:Key="Tools.Capture.Browse">瀏覽…</sys:String>
+    <sys:String x:Key="Tools.Capture.ResizePanels">調整截圖與錄影面板的寬度</sys:String>
+    <sys:String x:Key="Tools.Capture.NumberRange">請輸入 1 到 {0} 之間的整數。</sys:String>
+    <sys:String x:Key="Tools.Capture.SelectWindow">選擇要擷取的視窗</sys:String>
+    <sys:String x:Key="Tools.Capture.NoWindow">沒有可擷取的視窗。</sys:String>
+    <sys:String x:Key="Tools.Capture.PickRectangle">拖曳選取矩形區域。按 Esc 取消。</sys:String>
+    <sys:String x:Key="Tools.Capture.PickPolygon">按一下新增頂點，按兩下或按 Enter 完成。按右鍵復原頂點，Esc 取消。</sys:String>
+    <sys:String x:Key="Tools.Capture.InvalidDelay">等待時間過長，請輸入較小的數字。</sys:String>
+    <sys:String x:Key="Tools.Capture.InvalidFolder">請輸入完整的儲存目錄，或按一下瀏覽以選擇。</sys:String>
+    <sys:String x:Key="Tools.Capture.EncoderUnavailable">目前的錄影規格需要可用的 FFmpeg（含 libx264），也可以選擇較低的解析度與影格率。</sys:String>
+    <sys:String x:Key="Tools.Capture.TargetUnavailable">無法擷取選取的畫面。請確認目標視窗仍開啟且未最小化。</sys:String>
+    <sys:String x:Key="Tools.Capture.Failed">擷取或儲存失敗，詳情請查看啟動器記錄。</sys:String>
+    <sys:String x:Key="Tools.Capture.Saved">恭喜！您的 {0} 已儲存！您可以：</sys:String>
+    <sys:String x:Key="Tools.Capture.SaveAs">另存新檔</sys:String>
+    <sys:String x:Key="Tools.Capture.ShareQQ">透過 QQ 分享</sys:String>
+    <sys:String x:Key="Tools.Capture.ShareWeChat">透過微信分享</sys:String>
+    <sys:String x:Key="Tools.Capture.WeChat">微信</sys:String>
+    <sys:String x:Key="Tools.Capture.SavedCopy">已另存為 {0}。</sys:String>
+    <sys:String x:Key="Tools.Capture.Copied">檔案已複製。請到 {0} 中貼上。</sys:String>
+    <sys:String x:Key="Tools.Capture.CopyFailed">無法複製檔案到剪貼簿，請稍後再試。</sys:String>
+    <sys:String x:Key="Tools.Capture.FileMissing">檔案已被移動或刪除。</sys:String>
+    <sys:String x:Key="Tools.Capture.ChatUnavailable">檔案已複製，但無法開啟 {0}。</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Transparency">透明效果</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Automatic">智慧調節</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Automatic.On">智慧調節已開啟</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Automatic.ToolTip">每 3 秒檢查 CPU 與 GPU 使用率。高負載時減弱透明與折射，閒置後恢復。再次按一下可切回手動設定。</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Disabled">液態玻璃已關閉</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Status.Automatic">自動調節 · 透明效果 {0}% · {1}</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Status.Manual">透明效果 {0}% · 文字維持清晰，邊緣折射與光影隨強度變化</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.Usage">CPU {0} · GPU {1}</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.Unavailable">無法取得</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.GpuUnavailable">無法監測，已降低效果</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.Sampling">正在取樣 CPU 與 GPU…</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.Failed">暫時無法監測負載，已降低效果</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Preparing">正在準備多人連線介面…</sys:String>
+    <sys:String x:Key="Setup.Ui.Basic.GlassButtons">按鈕液態玻璃</sys:String>
+    <sys:String x:Key="Setup.Ui.Basic.GlassButtons.ToolTip">為按鈕加入半透明、邊緣折射與點擊回饋。須先開啟液態玻璃。</sys:String>
+    <sys:String x:Key="Setup.Ui.Basic.CapsuleButtons">膠囊形按鈕與下拉式選單</sys:String>
+    <sys:String x:Key="Setup.Ui.Basic.CapsuleButtons.ToolTip">按照控制項高度將按鈕與下拉式選單的邊角變圓。</sys:String>
+    <sys:String x:Key="Setup.Ui.Basic.NavigationClickAway">點擊其他區域立即收合側欄</sys:String>
+    <sys:String x:Key="Setup.Ui.Basic.NavigationClickAway.ToolTip">側欄開啟時，點擊其他區域或切換視窗會立即收合側欄。</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Label">快速鍵</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Unset">未設定</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.ScreenshotTitle">設定截圖快速鍵</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.RecordTitle">設定錄影快速鍵</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Help">按下組合鍵，確認後在啟動器執行期間全域生效。錄影快速鍵可開始或結束錄影，按退格鍵可清除。</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Invalid">請使用 Ctrl 或 Alt 組合鍵，或單獨使用 F1–F11、F13–F24。</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Conflict">此快速鍵已被占用或由系統保留，請另選一組。</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Unavailable">{0}（無法使用）</sys:String>
 </ResourceDictionary>

@@ -14,7 +14,7 @@ if ([string]::IsNullOrWhiteSpace($MicrosoftClientId) -and (Test-Path -LiteralPat
     $MicrosoftClientId = [string]$oauthConfig.clientId
 }
 if ([string]::IsNullOrWhiteSpace($MicrosoftClientId) -and !$AllowUnconfiguredMicrosoftLogin) {
-    throw 'Microsoft 登录 Client ID 未配置。请使用 -MicrosoftClientId <应用程序ID>，或填写 scripts/MicrosoftOAuth.local.json；说明见 docs/Microsoft-login.md。'
+    throw '发布包缺少 Microsoft 登录配置。请设置 BCCL_MS_CLIENT_ID、提供 -MicrosoftClientId，或填写 scripts/MicrosoftOAuth.local.json。'
 }
 if (![string]::IsNullOrWhiteSpace($MicrosoftClientId)) {
 $clientGuid = [Guid]::Empty
@@ -23,7 +23,7 @@ if (![Guid]::TryParse($MicrosoftClientId.Trim(), [ref]$clientGuid) -or $clientGu
 }
 $MicrosoftClientId = $clientGuid.ToString('D')
 } else {
-    Write-Warning '此包未内置 Microsoft Client ID，正版登录需在启动器的“正版登录设置”中配置。'
+    Write-Warning '此包是未配置 Microsoft 登录的测试包。'
 }
 $repositoryRoot = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $repositoryRoot 'BCCL/BCCL.csproj'
@@ -44,13 +44,19 @@ if ($LASTEXITCODE -ne 0) { throw 'Multiplayer icon synchronization failed.' }
 $multiplayerBundle = & (Join-Path $PSScriptRoot 'MCTier/Pack-SingleFile.ps1')
 if (!$multiplayerBundle.Archive -or !$multiplayerBundle.Manifest) { throw 'Multiplayer bundle preparation failed.' }
 
-& dotnet publish $project -c Release -r win-x64 --self-contained false `
-    "-p:MicrosoftOAuthClientId=$MicrosoftClientId" `
-    "-p:MCTierBundleArchive=$($multiplayerBundle.Archive)" `
-    "-p:MCTierBundleManifest=$($multiplayerBundle.Manifest)" `
-    -p:PublishProfile=BCCL -o $publishPath --nologo -v minimal `
-    '-clp:ErrorsOnly;Summary'
-if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed: $LASTEXITCODE" }
+$previousMicrosoftClientId = $env:BCCL_MS_CLIENT_ID
+try {
+    $env:BCCL_MS_CLIENT_ID = $MicrosoftClientId
+    & dotnet publish $project -c Release -r win-x64 --self-contained false `
+        "-p:AllowUnconfiguredMicrosoftLogin=$($AllowUnconfiguredMicrosoftLogin.IsPresent)" `
+        "-p:MCTierBundleArchive=$($multiplayerBundle.Archive)" `
+        "-p:MCTierBundleManifest=$($multiplayerBundle.Manifest)" `
+        -p:PublishProfile=BCCL -o $publishPath --nologo -v minimal `
+        '-clp:ErrorsOnly;Summary'
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed: $LASTEXITCODE" }
+} finally {
+    $env:BCCL_MS_CLIENT_ID = $previousMicrosoftClientId
+}
 
 $publishedExe = Join-Path $publishPath 'BCCL.exe'
 if (!(Test-Path -LiteralPath $publishedExe -PathType Leaf)) {

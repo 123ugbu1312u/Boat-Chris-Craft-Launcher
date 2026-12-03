@@ -1,0 +1,75 @@
+<local:MyPageRight x:Class="BCCL.PageToolsCapture"
+                   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                   xmlns:local="clr-namespace:BCCL"
+                   PanScroll="{Binding ElementName=CaptureScroll}">
+    <local:MyScrollViewer x:Name="CaptureScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="22,14,18,16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <TextBlock Text="{DynamicResource Tools.Capture.Title}" FontSize="25" FontWeight="Bold"
+                       Foreground="{DynamicResource ColorBrush1}" Margin="2,0,0,15" />
+            <Grid Grid.Row="1" ClipToBounds="True" TextBlock.Foreground="{DynamicResource ColorBrush1}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="188" />
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="*" MinWidth="188" />
+                </Grid.ColumnDefinitions>
+                <Border Padding="12" Background="{DynamicResource GlassCardFill}" CornerRadius="14"
+                        BorderBrush="{DynamicResource GlassEdgeBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Tools.Capture.ScreenshotSettings}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <local:MyButton x:Name="Screenshot" Text="{DynamicResource Tools.Capture.TakeScreenshot}" ColorType="Highlight"
+                                        Height="36" Click="ScreenshotClick" />
+                        <local:CaptureSettings x:Name="ImageSettings" />
+                    </StackPanel>
+                </Border>
+                <GridSplitter Grid.Column="1" Width="18" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                              ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Cursor="SizeWE"
+                              AutomationProperties.Name="{DynamicResource Tools.Capture.ResizePanels}">
+                    <GridSplitter.Template>
+                        <ControlTemplate TargetType="GridSplitter">
+                            <Grid Background="Transparent">
+                                <StackPanel x:Name="Lines" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8" Opacity="0.65">
+                                    <Border Width="2" CornerRadius="1" Background="{DynamicResource CaptureSplitterBrush}" Margin="0,0,3,0" />
+                                    <Border Width="2" CornerRadius="1" Background="{DynamicResource CaptureSplitterBrush}" />
+                                </StackPanel>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Lines" Property="Opacity" Value="1" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Lines" Property="Opacity" Value="1" />
+                                </Trigger>
+                                <Trigger Property="IsDragging" Value="True">
+                                    <Setter TargetName="Lines" Property="Opacity" Value="1" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </GridSplitter.Template>
+                </GridSplitter>
+                <Border Grid.Column="2" Padding="12" Background="{DynamicResource GlassCardFill}" CornerRadius="14"
+                        BorderBrush="{DynamicResource GlassEdgeBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Tools.Capture.RecordingSettings}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <Grid>
+                            <local:MyButton x:Name="Start" Text="{DynamicResource Tools.Capture.Start}" ColorType="Highlight"
+                                            Height="36" Click="StartClick" />
+                            <UniformGrid x:Name="ActiveButtons" Columns="2" Visibility="Collapsed" Height="36">
+                                <local:MyButton x:Name="Stop" Text="{DynamicResource Tools.Capture.Stop}" ColorType="Red"
+                                                Margin="0,0,3,0" Click="StopClick" />
+                                <local:MyButton x:Name="Pause" Text="{DynamicResource Tools.Capture.Pause}" ColorType="Highlight"
+                                                Margin="3,0,0,0" Click="PauseClick" />
+                            </UniformGrid>
+                        </Grid>
+                        <TextBlock x:Name="RecordingStatus" Margin="0,6,0,0" Opacity="0.8" TextWrapping="Wrap" Visibility="Collapsed" />
+                        <local:CaptureSettings x:Name="VideoSettings" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </local:MyScrollViewer>
+</local:MyPageRight>

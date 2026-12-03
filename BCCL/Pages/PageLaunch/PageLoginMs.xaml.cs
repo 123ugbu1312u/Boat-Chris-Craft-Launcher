@@ -15,6 +15,8 @@ public partial class PageLoginMs
         BtnBack.Click += BtnBack_Click;
         BtnLogin.Click += BtnLogin_Click;
         BtnLoginSettings.Click += (_, _) => ConfigureMicrosoftLogin();
+        if (Secrets.HasBundledMicrosoftOAuthClientId)
+            BtnLoginSettings.Visibility = Visibility.Collapsed;
     }
 
     private void BtnBack_Click(object sender, EventArgs e)
@@ -27,8 +29,11 @@ public partial class PageLoginMs
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(Secrets.MSOAuthClientId) && !ConfigureMicrosoftLogin()) return;
-            _ = MicrosoftOAuthConfiguration.Normalize(Secrets.MSOAuthClientId);
+            if (string.IsNullOrWhiteSpace(Secrets.MSOAuthClientId))
+            {
+                ModMain.MyMsgBox(Lang.Text("Launch.Account.Microsoft.Error.ClientNotConfigured"), isWarn: true);
+                return;
+            }
         }
         catch (Exception ex)
         {

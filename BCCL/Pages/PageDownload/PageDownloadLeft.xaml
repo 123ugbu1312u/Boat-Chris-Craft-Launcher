@@ -3,6 +3,9 @@
                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                   xmlns:local="clr-namespace:BCCL">
     <local:MyPageLeft.Resources>
+        <Style x:Key="CommunityResourceItemStyle" TargetType="local:MyListItem">
+            <Setter Property="CapsuleHighlight" Value="{DynamicResource CapsuleButtonsEnabled}" />
+        </Style>
         <Style x:Key="DownloadSectionStyle" TargetType="Expander">
             <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
             <Setter Property="Template">
@@ -48,9 +51,9 @@
         </Style>
     </local:MyPageLeft.Resources>
     <local:MyScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
-                          Style="{StaticResource ScrollViewerFullMargin}" Margin="0,12,6,12">
-        <!-- Inset the scroll track from the context panel's rounded border. -->
-        <local:MyRevealStackPanel x:Name="PanItem" UseLayoutRounding="True">
+                          Margin="0,12,6,12">
+        <!-- Keep a gutter for the overlay scrollbar even when there is nothing to scroll. -->
+        <local:MyRevealStackPanel x:Name="PanItem" UseLayoutRounding="True" Margin="0,0,11,0">
             <Expander x:Name="GroupAutomatic" Header="自动安装" IsExpanded="True" Style="{StaticResource DownloadSectionStyle}" />
 
             <local:MyListItem x:Name="ItemInstall" Checked="True" IsScaleAnimationEnabled="False" Type="RadioBox"
@@ -70,7 +73,7 @@
             </local:MyListItem>
 
             <Expander x:Name="GroupCommunity" Header="社区资源" IsExpanded="True" Style="{StaticResource DownloadSectionStyle}" />
-            <local:MyListItem x:Name="ItemMod" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="2"
+            <local:MyListItem x:Name="ItemMod" Style="{StaticResource CommunityResourceItemStyle}" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="2"
                               Check="PageCheck"
                               MinPaddingRight="35" Height="36" VerticalAlignment="Top"
                               Title="{DynamicResource Download.Left.Mod}"
@@ -87,7 +90,7 @@
                 </local:MyListItem.Buttons>
             </local:MyListItem>
 
-            <local:MyListItem x:Name="ItemPack" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="3"
+            <local:MyListItem x:Name="ItemPack" Style="{StaticResource CommunityResourceItemStyle}" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="3"
                               Check="PageCheck"
                               MinPaddingRight="35" Height="36" VerticalAlignment="Top"
                               Title="{DynamicResource Download.Left.Modpack}"
@@ -103,7 +106,7 @@
                     </x:Array>
                 </local:MyListItem.Buttons>
             </local:MyListItem>
-            <local:MyListItem x:Name="ItemDataPack" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="4"
+            <local:MyListItem x:Name="ItemDataPack" Style="{StaticResource CommunityResourceItemStyle}" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="4"
                               Check="PageCheck"
                               MinPaddingRight="35" Height="36" VerticalAlignment="Top"
                               Title="{DynamicResource Download.Left.DataPack}"
@@ -119,7 +122,7 @@
                     </x:Array>
                 </local:MyListItem.Buttons>
             </local:MyListItem>
-            <local:MyListItem x:Name="ItemResourcePack" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="5"
+            <local:MyListItem x:Name="ItemResourcePack" Style="{StaticResource CommunityResourceItemStyle}" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="5"
                               Check="PageCheck"
                               MinPaddingRight="35" Height="36" VerticalAlignment="Top"
                               Title="{DynamicResource Download.Left.ResourcePack}"
@@ -135,7 +138,7 @@
                     </x:Array>
                 </local:MyListItem.Buttons>
             </local:MyListItem>
-            <local:MyListItem x:Name="ItemShader" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="6"
+            <local:MyListItem x:Name="ItemShader" Style="{StaticResource CommunityResourceItemStyle}" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="6"
                               Check="PageCheck"
                               MinPaddingRight="35" Height="36" VerticalAlignment="Top"
                               Title="{DynamicResource Download.Left.Shader}"
@@ -151,7 +154,7 @@
                     </x:Array>
                 </local:MyListItem.Buttons>
             </local:MyListItem>
-            <local:MyListItem x:Name="ItemWorld" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="7"
+            <local:MyListItem x:Name="ItemWorld" Style="{StaticResource CommunityResourceItemStyle}" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="7"
                               Check="PageCheck"
                               MinPaddingRight="35" Height="36" VerticalAlignment="Top"
                               Title="{DynamicResource Download.Left.World}"

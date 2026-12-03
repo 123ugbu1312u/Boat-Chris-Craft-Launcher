@@ -173,7 +173,7 @@ public partial class PageToolsTest
             ModBase.Log(
                 ex,
                 "开始自定义下载失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Tools.Test.Error.OperationFailed"));
         }
     }

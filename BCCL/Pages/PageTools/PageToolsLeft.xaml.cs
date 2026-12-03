@@ -10,6 +10,10 @@ public partial class PageToolsLeft
     private bool isLoad;
     private bool isPageSwitched; // 如果在 Loaded 前切换到其他页面，会导致触发 Loaded 时再次切换一次
     private PageToolsDailyRecommendations? dailyRecommendations;
+    private PageToolsCapture? capture;
+    private PageToolsSkinLibrary? skinLibrary;
+
+    internal Task FinishCaptureAsync() => capture?.FinishAsync() ?? Task.CompletedTask;
 
     public PageToolsLeft()
     {
@@ -82,6 +86,10 @@ public partial class PageToolsLeft
             }
             case FormMain.PageSubType.ToolsDailyRecommendations:
                 return dailyRecommendations ??= new PageToolsDailyRecommendations();
+            case FormMain.PageSubType.ToolsCapture:
+                return capture ??= new PageToolsCapture();
+            case FormMain.PageSubType.ToolsSkinLibrary:
+                return skinLibrary ??= new PageToolsSkinLibrary();
             default:
             {
                 throw new Exception("未知的更多子页面种类：" + (int)targetID);
@@ -110,7 +118,7 @@ public partial class PageToolsLeft
             ModBase.Log(
                 ex,
                 $"切换分页面失败（ID {(int)id}）",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Tools.Error.OperationFailed"));
         }
         finally

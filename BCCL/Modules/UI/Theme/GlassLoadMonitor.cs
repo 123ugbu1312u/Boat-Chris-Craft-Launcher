@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
 using BCCL.Core.App;
+using BCCL.Core.App.Localization;
 
 namespace BCCL;
 
@@ -17,7 +18,12 @@ internal static class GlassLoadMonitor
     private static int revision;
     private static ulong previousIdle, previousTotal;
     private static DateTime gpuRetry;
-    public static string Detail { get; private set; } = "正在采样 CPU / GPU…";
+    private static (double? cpu, double? gpu)? lastSample;
+    private static bool sampleFailed;
+    public static string Detail => sampleFailed ? Lang.Text("Setup.Ui.Glass.Load.Failed") : lastSample is { } sample
+        ? Lang.Text("Setup.Ui.Glass.Load.Usage", sample.cpu is { } cpu ? string.Format(Lang.Culture, "{0:0}%", cpu) : Lang.Text("Setup.Ui.Glass.Load.Unavailable"),
+            sample.gpu is { } gpu ? string.Format(Lang.Culture, "{0:0}%", gpu) : Lang.Text("Setup.Ui.Glass.Load.GpuUnavailable"))
+        : Lang.Text("Setup.Ui.Glass.Load.Sampling");
     public static void ConfigureIfNeeded()
     {
         var wanted = LiquidGlassTheme.IsEnabled && Config.Preference.GlassAutomatic;
@@ -40,9 +46,10 @@ internal static class GlassLoadMonitor
             if (generation != revision || !Config.Preference.GlassAutomatic || !LiquidGlassTheme.IsEnabled) return;
             var current = LiquidGlassTheme.EffectiveTransparency;
             var next = BCCL.Core.UI.Theme.GlassQualityPolicy.Next(current, sample.cpu, sample.gpu);
-            Detail = $"CPU {(sample.cpu.HasValue ? sample.cpu.Value.ToString("0") + "%" : "不可用")} · GPU {(sample.gpu.HasValue ? sample.gpu.Value.ToString("0") + "%" : "监测不可用，保守调节")}";
+            lastSample = sample;
+            sampleFailed = false;
             LiquidGlassTheme.SetAutomaticLevel(next);
-        } catch { Detail = "负载监测暂不可用，使用保守效果"; LiquidGlassTheme.SetAutomaticLevel(25); }
+        } catch { sampleFailed = true; LiquidGlassTheme.SetAutomaticLevel(25); }
         finally { busy = false; }
     }
     private static (double? cpu, double? gpu) Sample()

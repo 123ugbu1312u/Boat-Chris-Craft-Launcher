@@ -174,7 +174,7 @@ public static class ModInstanceList
             ModBase.Log(
                 ex,
                 Lang.Text("Select.Instance.Error.ListLoad"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Select.Instance.Error.ListLoad"));
         }
     }
@@ -489,7 +489,7 @@ public static class ModInstanceList
             ModBase.Log(
                 ex,
                 Lang.Text("Select.Instance.Error.Classify"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Select.Instance.Error.Classify"));
         }
 

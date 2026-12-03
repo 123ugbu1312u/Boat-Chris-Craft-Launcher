@@ -40,7 +40,7 @@ public partial class PageDownloadLegacyFabric
             ModBase.Log(
                 ex,
                 "可视化 LegacyFabric 版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Error.OperationFailed"));
         }
     }

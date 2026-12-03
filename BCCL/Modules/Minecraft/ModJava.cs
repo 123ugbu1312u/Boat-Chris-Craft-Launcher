@@ -346,7 +346,7 @@ public static class ModJava
             ModBase.Log(
                 ex,
                 "检查 Java 类别时出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Launch.Java.Compatibility.CheckFailed"));
             if (relatedVersion is not null)
                 Config.Instance.SelectedJava[relatedVersion.PathInstance] = "使用全局设置";

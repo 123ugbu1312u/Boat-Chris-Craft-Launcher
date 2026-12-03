@@ -2993,8 +2993,9 @@ public static class ModComp
                     if (title != FileName.BeforeLast("."))
                         info.Add(FileName.BeforeLast("."));
 
-                    if (Dependencies.Any())
-                        info.Add(Lang.Text("Download.Comp.Detail.FileList.DependencyCount", Dependencies.Count()));
+                    var dependencyCount = RawDependencies.Concat(Dependencies).Distinct().Count(id => id != ProjectId);
+                    if (dependencyCount > 0)
+                        info.Add(Lang.Text("Download.Comp.Detail.FileList.DependencyCount", dependencyCount));
 
                     // 简化后的游戏版本逻辑喵
                     var snapshotKeywords = new[] { "w", "snapshot", "rc", "pre", "experimental", "-" };
@@ -3056,17 +3057,17 @@ public static class ModComp
     /// <summary>
     ///     已知文件信息的缓存。
     /// </summary>
-    public static ConcurrentDictionary<string, List<CompFile>> compFilesCache = new();
+    public static readonly ConcurrentDictionary<(bool FromCurseForge, string ProjectId), List<CompFile>> compFilesCache = new();
 
     /// <summary>
     ///     获取某个工程下的全部文件列表。
     ///     必须在工作线程执行，失败会抛出异常。
     /// </summary>
-    public static List<CompFile> CompFilesGet(string projectId, bool fromCurseForge, bool includeDependencyProjects = true)
+    public static List<CompFile> CompFilesGet(string projectId, bool fromCurseForge)
     {
-        // 1. 获取工程对象（使用 TryGetValue 提高效率并防止并发异常）
-        CompProject targetProject = null;
-        if (!compProjectCache.TryGetValue(projectId, out targetProject))
+        if (compFilesCache.TryGetValue((fromCurseForge, projectId), out var files))
+            return files;
+        if (!compProjectCache.TryGetValue(projectId, out var targetProject) || targetProject.FromCurseForge != fromCurseForge)
         {
             var url = fromCurseForge
                 ? $"https://api.curseforge.com/v1/mods/{projectId}"
@@ -3080,91 +3081,142 @@ public static class ModComp
             {
                 targetProject = new CompProject(ModDownload.DlModRequest<JsonObject>(url));
             }
-            // 假设 CompProject 构造函数内已处理缓存，否则此处应添加缓存逻辑
         }
 
-        // 2. 获取并缓存文件列表
-        if (!compFilesCache.ContainsKey(projectId))
+        var catalog = CompFilesGetFirstAsync(targetProject, CancellationToken.None).GetAwaiter().GetResult();
+        catalog.LoadRemainingAsync(CancellationToken.None).GetAwaiter().GetResult();
+        if (catalog.HasMore)
+            throw new IOException($"Could not retrieve all version pages for {projectId}.");
+        return catalog.Files;
+    }
+
+    internal static async Task<CompFileCatalog> CompFilesGetFirstAsync(CompProject project,
+        CancellationToken cancellationToken)
+    {
+        var key = (project.FromCurseForge, project.Id);
+        if (compFilesCache.TryGetValue(key, out var files))
+            return new CompFileCatalog(project, files, 0, 0);
+
+        ModBase.Log("[Comp] 开始获取文件列表：" + project.Id);
+        if (project.FromCurseForge)
         {
-            ModBase.Log("[Comp] 开始获取文件列表：" + projectId);
-            JsonArray resultJsonArray;
-            if (fromCurseForge)
-            {
-                // 注意：若 pageSize=10000 失效，需考虑分页逻辑
-                var response = ModDownload.DlModRequest<JsonObject>(
-                    $"https://api.curseforge.com/v1/mods/{projectId}/files?pageSize=10000"
-                );
-
-                resultJsonArray = (JsonArray)response["data"];
-            }
-            else
-            {
-                resultJsonArray =
-                    ModDownload.DlModRequest<JsonArray>($"https://api.modrinth.com/v2/project/{projectId}/version?include_changelog=false");
-            }
-
-            compFilesCache[projectId] = resultJsonArray.Select(a => new CompFile((JsonObject)a, targetProject.Type))
-                .Where(a => a.Available).GroupBy(a => a.Id).Select(g => g.First())
-                .ToList(); // 使用 GroupBy 实现更高效的 Distinct
+            var first = await ResourceListRequest.GetCurseForgeVersionPageAsync(project.Id, 0, 50, cancellationToken)
+                .ConfigureAwait(false);
+            files = ParseCompFiles(project, first.Files);
+            cancellationToken.ThrowIfCancellationRequested();
+            var catalog = new CompFileCatalog(project, files, first.Files.Count, first.End);
+            if (!catalog.HasMore) compFilesCache.TryAdd(key, files);
+            return catalog;
         }
 
-        var currentFiles = compFilesCache[projectId];
-        if (!includeDependencyProjects)
-            return currentFiles;
+        var response = await ResourceListRequest.GetModrinthVersionsAsync(project.Id, cancellationToken)
+            .ConfigureAwait(false);
+        files = ParseCompFiles(project, response);
+        cancellationToken.ThrowIfCancellationRequested();
+        return new CompFileCatalog(project, compFilesCache.GetOrAdd(key, files), 0, 0);
+    }
 
-        // 3. 提取所有需要获取信息的前置 ID（合并必要和可选）
-        var allRawDeps = currentFiles.SelectMany(f => f.RawDependencies.Concat(f.RawOptionalDependencies)).Distinct()
-            .ToList();
-        var undoneDeps = allRawDeps.Where(id => !compProjectCache.ContainsKey(id)).ToList();
-
-        // 4. 批量请求缺失的前置工程信息
-        if (undoneDeps.Any())
+    private static List<CompFile> ParseCompFiles(CompProject project, IEnumerable<JsonNode?> rows)
+    {
+        var parsedCount = 0;
+        var malformedCount = 0;
+        Exception? firstError = null;
+        var files = new List<CompFile>();
+        foreach (var row in rows)
         {
-            ModBase.Log($"[Comp] {projectId} 需要补全信息的依赖项共 {undoneDeps.Count} 个");
-            JsonArray projects;
-            if (fromCurseForge)
+            try
             {
-                // 1. 获取响应并转为 JsonObject
-                var response = ModDownload.DlModRequest<JsonObject>(
-                    "https://api.curseforge.com/v1/mods",
-                    "POST",
-                    "{\"modIds\": [" + string.Join(",", undoneDeps) + "]}",
-                    "application/json"
-                );
-
-                // 2. 提取 data 数组
-                projects = (JsonArray)response["data"];
+                var file = new CompFile(row?.AsObject() ?? throw new InvalidDataException("Missing resource file."), project.Type);
+                if (string.IsNullOrEmpty(file.Id))
+                    throw new InvalidDataException("Missing resource file ID.");
+                parsedCount++;
+                if (file.Available) files.Add(file);
             }
-            else
+            catch (Exception ex) when (ex is ArgumentException or FormatException or InvalidOperationException
+                or InvalidCastException or NullReferenceException or OverflowException or InvalidDataException
+                or IOException or JsonException)
             {
-                projects = ModDownload.DlModRequest<JsonArray>(
-                    $"https://api.modrinth.com/v2/projects?ids=[\"{undoneDeps.Join("\",\"")}\"]");
+                malformedCount++;
+                firstError ??= ex;
             }
-
-            foreach (var project in projects)
-                new CompProject((JsonObject)project);
         }
 
-        // 5. 建立文件与依赖工程的关联映射
-        // 优化：预先筛选出存在于缓存中的依赖工程，避免在多层循环中重复查询字典
-        var availableDeps = allRawDeps.Where(id => compProjectCache.ContainsKey(id) && (id ?? "") != (projectId ?? ""))
-            .Select(id => compProjectCache[id]).ToList();
-
-        foreach (var file in currentFiles)
-        foreach (var dep in availableDeps)
+        if (malformedCount > 0)
         {
-            // 处理必要依赖
-            if (file.RawDependencies.Contains(dep.Id))
-                if (!file.Dependencies.Contains(dep.Id))
-                    file.Dependencies.Add(dep.Id);
-
-            // 处理可选依赖
-            if (file.RawOptionalDependencies.Contains(dep.Id))
-                if (!file.OptionalDependencies.Contains(dep.Id))
-                    file.OptionalDependencies.Add(dep.Id);
+            if (parsedCount == 0)
+                throw new InvalidDataException($"All files in the response for {project.Id} were invalid.", firstError);
+            ModBase.Log(firstError!, $"[Comp] {project.Id} 已跳过 {malformedCount} 条损坏的文件记录", ModBase.LogLevel.Debug);
         }
 
-        return compFilesCache[projectId];
+        return files.DistinctBy(file => file.Id).ToList();
+    }
+
+    internal sealed class CompFileCatalog(CompProject project, List<CompFile> first, int nextIndex, int end)
+    {
+        private const int PageSize = 250;
+        private readonly ConcurrentDictionary<int, List<CompFile>> _pages = new();
+        private readonly int _pageCount = Math.Max(0, (end - nextIndex + PageSize - 1) / PageSize);
+
+        public List<CompFile> Files { get; private set; } = first;
+        public bool HasMore => _pages.Count < _pageCount;
+
+        public async Task LoadRemainingAsync(CancellationToken cancellationToken)
+        {
+            if (!HasMore) return;
+            var offsets = Enumerable.Range(0, _pageCount).Select(i => nextIndex + i * PageSize)
+                .Where(index => !_pages.ContainsKey(index)).ToArray();
+            await Parallel.ForEachAsync(offsets, new ParallelOptions
+            {
+                MaxDegreeOfParallelism = 4,
+                CancellationToken = cancellationToken
+            }, async (index, token) =>
+            {
+                for (var attempt = 0; attempt < 2; attempt++)
+                {
+                    try
+                    {
+                        var page = await ResourceListRequest.GetCurseForgeVersionPageAsync(project.Id, index,
+                            Math.Min(PageSize, end - index), token).ConfigureAwait(false);
+                        _pages.TryAdd(index, ParseCompFiles(project, page.Files));
+                        return;
+                    }
+                    catch (Exception ex) when (!token.IsCancellationRequested)
+                    {
+                        if (attempt == 1)
+                            ModBase.Log(ex, $"[Comp] {project.Id} 版本分页获取失败：{index}", ModBase.LogLevel.Debug);
+                        else
+                            await Task.Delay(300, token).ConfigureAwait(false);
+                    }
+                }
+            }).ConfigureAwait(false);
+
+            cancellationToken.ThrowIfCancellationRequested();
+            Files = first.Concat(_pages.OrderBy(page => page.Key).SelectMany(page => page.Value))
+                .DistinctBy(file => file.Id).ToList();
+            if (!HasMore)
+                compFilesCache.TryAdd((project.FromCurseForge, project.Id), Files);
+            ModBase.Log($"[Comp] {project.Id} 已获取 {Files.Count} 个可下载版本，待补页数 {_pageCount - _pages.Count}");
+        }
+    }
+
+    internal static Task CompFileDependencyProjectsLoadAsync(CompProject project, List<CompFile> files)
+    {
+        var missingIds = files.SelectMany(file => file.RawDependencies.Concat(file.RawOptionalDependencies))
+            .Distinct().Where(id => id != project.Id && !compProjectCache.ContainsKey(id));
+        return Task.WhenAll(missingIds.Chunk(50).Select(async ids =>
+        {
+            try
+            {
+                var projects = await ResourceListRequest.GetDependencyProjectsAsync(ids, project.FromCurseForge)
+                    .ConfigureAwait(false);
+                foreach (var dependency in projects)
+                    _ = new CompProject((JsonObject)dependency!);
+            }
+            catch (Exception ex)
+            {
+                ModBase.Log(ex, $"[Comp] 获取前置信息失败：{project.Id}", ModBase.LogLevel.Debug);
+            }
+        }));
     }
 
     public static string CompFileNameGet(CompProject proj, CompFile file)
@@ -3290,7 +3342,7 @@ public static class ModComp
                 ModBase.Log(
                     ex,
                     "[Comp] 快速下载失败",
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Minecraft.Comp.Error.OperationFailed"));
             }
         }, "Comp QuickDownload");
@@ -3453,9 +3505,11 @@ public static class ModComp
     {
         // 获取卡片对应的前置 ID
         // 如果为整合包就不会有 Dependencies 信息，所以不用管
-        var deps = files.SelectMany(f => f.Dependencies).Distinct().ToList();
-        var optionalDeps = files.SelectMany(f => f.OptionalDependencies).Distinct().ToList();
-        if (!deps.Any() && !optionalDeps.Any())
+        var deps = files.SelectMany(f => f.RawDependencies.Concat(f.Dependencies).Where(id => id != f.ProjectId))
+            .Distinct().ToList();
+        var optionalDeps = files.SelectMany(f => f.RawOptionalDependencies.Concat(f.OptionalDependencies).Where(id => id != f.ProjectId))
+            .Distinct().ToList();
+        if (deps.Count == 0 && optionalDeps.Count == 0)
             return;
 
         // 必要前置：默认展开
@@ -3465,7 +3519,9 @@ public static class ModComp
         _AddDependencyBar(stack, optionalDeps,
             Lang.Text("Download.Comp.Detail.FileList.OptionalDependencies"), collapsed: true);
 
-        // 添加结尾间隔（版本列表标题）
+        if (stack.Children.Count == 0)
+            return;
+
         stack.Children.Add(new TextBlock
         {
             Text = Lang.Text("Download.Comp.Detail.FileList.VersionList"), FontSize = 14d,

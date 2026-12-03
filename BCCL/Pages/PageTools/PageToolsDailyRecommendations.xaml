@@ -3,8 +3,7 @@
                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                    xmlns:local="clr-namespace:BCCL"
                    xmlns:svg="clr-namespace:BCCL.Core.UI.Controls.SvgIcon;assembly=BCCL.Core"
-                   xmlns:sys="clr-namespace:System;assembly=mscorlib"
-                   PanScroll="{Binding ElementName=RankingScroll}">
+                   xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <local:MyPageRight.Resources>
         <sys:Boolean x:Key="RecommendationMotionEnabled">True</sys:Boolean>
         <CornerRadius x:Key="RecommendationRadius">32</CornerRadius>
@@ -315,10 +314,29 @@
                         DockPanel.Dock="Right" Margin="8,0,0,0" Visibility="Collapsed" />
                 <TextBlock x:Name="RankingStatus" VerticalAlignment="Center" TextWrapping="Wrap" Opacity="0.82" />
             </DockPanel>
-            <local:MyScrollViewer x:Name="RankingScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled">
-                <StackPanel x:Name="Projects" Margin="0,0,4,0" />
-            </local:MyScrollViewer>
+            <ItemsControl x:Name="Projects" Grid.Row="2"
+                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                          VirtualizingPanel.CacheLength="0,1" VirtualizingPanel.CacheLengthUnit="Item">
+                <ItemsControl.Template>
+                    <ControlTemplate TargetType="ItemsControl">
+                        <local:MyScrollViewer x:Name="RankingScroll" VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled" CanContentScroll="True">
+                            <ItemsPresenter x:Name="ItemsPresenter" Margin="0,0,4,0" />
+                        </local:MyScrollViewer>
+                    </ControlTemplate>
+                </ItemsControl.Template>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemContainerStyle>
+                    <Style TargetType="ContentPresenter">
+                        <Setter Property="Height" Value="64" />
+                        <Setter Property="Margin" Value="0,0,0,7" />
+                    </Style>
+                </ItemsControl.ItemContainerStyle>
+            </ItemsControl>
             <ItemsControl x:Name="LoadingSkeleton" Grid.Row="2" Margin="0,0,4,0" Visibility="Collapsed"
                           IsHitTestVisible="False" Focusable="False" ClipToBounds="True">
                 <ItemsControl.ItemTemplate>

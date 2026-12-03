@@ -102,7 +102,7 @@ public class LogService : ILifecycleLogService
             case ActionLevel.MsgBoxFatal:
             {
                 var message = Lang.Text(
-                    "SystemDialog.Fatal.Message.WithFeedbackGuidance",
+                    "SystemDialog.Fatal.Message.WithLogExportGuidance",
                     _ComposeUserError(plain, ex));
 
                 MessageBox.Show(

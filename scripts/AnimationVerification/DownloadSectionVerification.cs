@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -83,7 +85,8 @@ internal static class DownloadSectionVerification
     private static void CheckLiveToggles()
     {
         var resources = System.Windows.Application.Current.Resources;
-        var originalStyle = resources["ScrollViewerFullMargin"];
+        var scrollStyleKey = typeof(MyScrollViewer);
+        var originalStyle = resources[scrollStyleKey];
         var templateRoot = new FrameworkElementFactory(typeof(Grid));
         var presenter = new FrameworkElementFactory(typeof(ScrollContentPresenter), "PART_ScrollContentPresenter");
         presenter.SetBinding(ContentPresenter.ContentProperty, new System.Windows.Data.Binding("Content")
@@ -97,15 +100,26 @@ internal static class DownloadSectionVerification
         var style = new Style(typeof(MyScrollViewer));
         style.Setters.Add(new Setter(Control.TemplateProperty,
             new ControlTemplate(typeof(MyScrollViewer)) { VisualTree = templateRoot }));
-        resources["ScrollViewerFullMargin"] = style;
+        resources[scrollStyleKey] = style;
         var left = new PageDownloadLeft();
-        var window = new Window { Content = left, Width = 260, Height = 760,
+        var right = new MeasuredRow();
+        var workspace = new Grid();
+        workspace.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        workspace.ColumnDefinitions.Add(new ColumnDefinition());
+        Grid.SetColumn(right, 1);
+        workspace.Children.Add(left);
+        workspace.Children.Add(right);
+        var window = new Window { Content = workspace, Width = 930, Height = 650,
             Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
         var originalSuppression = ModAnimation.AniControlEnabled;
         try
         {
             window.Show();
             Pump(40);
+            CheckMinecraftVersionLists();
+            CheckCommunityResourceCapsules(left, resources);
+            var rightWidth = right.ActualWidth;
+            var rightMeasureCount = right.MeasureCount;
             // Live toggles must work even while another control temporarily
             // suppresses initialization effects.
             ModAnimation.AniControlEnabled = originalSuppression + 1;
@@ -131,7 +145,7 @@ internal static class DownloadSectionVerification
                 group.IsExpanded = false;
                 Pump(350);
                 Near(0, MyRevealStackPanel.GetRevealProgress(item));
-                if (item.Visibility != Visibility.Collapsed) throw new Exception("Closing animation did not finish.");
+                if (item.IsVisible) throw new Exception("Closing animation did not finish.");
                 group.IsExpanded = true;
                 Pump(100);
                 AssertTransition(item, "opening");
@@ -145,17 +159,130 @@ internal static class DownloadSectionVerification
                 group.IsExpanded = false;
                 Pump(350);
                 Near(0, ((RotateTransform)arrow.RenderTransform).Angle);
+                Near(rightWidth, right.ActualWidth);
             }
+            if (right.MeasureCount != rightMeasureCount)
+                throw new Exception("Expanding a download section remeasured the adjacent page.");
         }
         finally
         {
             ModAnimation.AniControlEnabled = originalSuppression;
             window.Close();
-            if (originalStyle is null) resources.Remove("ScrollViewerFullMargin");
-            else resources["ScrollViewerFullMargin"] = originalStyle;
+            if (originalStyle is null) resources.Remove(scrollStyleKey);
+            else resources[scrollStyleKey] = originalStyle;
             ModAnimation.aniGroups.Clear();
         }
-        Console.WriteLine("PASS: all four production sections visibly animate open AND closed; intermediate frames, reversal, final visibility and both arrow angles verified.");
+        Console.WriteLine("PASS: all four download sections animate open and closed without resizing or remeasuring the adjacent page.");
+    }
+
+    private static void CheckMinecraftVersionLists()
+    {
+        var stack = new StackPanel();
+        var viewer = new MyScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var window = new Window { Content = viewer, Width = 900, Height = 650,
+            Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        var createCard = typeof(ModDownloadLib).GetMethod("McDownloadCategoryCard", BindingFlags.Static | BindingFlags.NonPublic)!;
+        MyListItem.ClickEventHandler onClick = (_, _) => { };
+        try
+        {
+            window.Show();
+            foreach (var saveOnly in new[] { false, true })
+            foreach (var (category, type, count) in new[] { (McVersionCategory.Release, "release", 112),
+                         (McVersionCategory.Snapshot, "snapshot", 832), (McVersionCategory.BeforeRelease, "old_beta", 165),
+                         (McVersionCategory.AprilFools, "special", 12) })
+            {
+                var versions = Enumerable.Range(0, count).Select(i => new JsonObject
+                {
+                    ["id"] = $"verification-{i}", ["type"] = type,
+                    ["releaseTime"] = "2026-11-28T00:00:00Z", ["url"] = "https://example.invalid/version.json"
+                }).ToArray();
+                var card = (MyCard)createCard.Invoke(null, [category, versions, viewer, onClick, saveOnly])!;
+                var rows = ((Panel)card.SwapControl).Children;
+                stack.Children.Clear();
+                stack.Children.Add(card);
+                viewer.ScrollToHome();
+                Pump(20);
+                if (rows.Count != 0 || card.SwapControl.Visibility != Visibility.Collapsed)
+                    throw new Exception($"{category} created rows before its first expansion.");
+
+                card.IsSwapped = false;
+                window.UpdateLayout();
+                if (rows.Count != 0)
+                    throw new Exception($"{category} blocked its expansion layout on cold row creation.");
+                FlushRows();
+                CheckRows(0);
+                viewer.ScrollToEnd();
+                FlushRows();
+                CheckRows(count - 1);
+                if (count > 20) Near(count * 42 + MyCard.SwapedHeight + 18 + 15, viewer.ExtentHeight);
+
+                card.IsSwapped = true;
+                window.UpdateLayout();
+                if (rows.Count != 0 || card.SwapControl.Visibility != Visibility.Collapsed)
+                    throw new Exception($"{category} retained rows after collapse.");
+                viewer.ScrollToHome();
+                card.IsSwapped = false;
+                FlushRows();
+                CheckRows(0);
+
+                void CheckRows(int expectedIndex)
+                {
+                    if (rows.Count == 0 || rows.Count > Math.Ceiling(viewer.ViewportHeight / 42) + 3 ||
+                        !rows.Cast<MyListItem>().Any(row => ReferenceEquals(row.Tag, versions[expectedIndex])))
+                        throw new Exception($"{category} realized the wrong rows at index {expectedIndex} ({rows.Count} rows).");
+                    var firstIndex = Array.IndexOf(versions, (JsonObject)((MyListItem)rows[0]).Tag);
+                    for (var i = 0; i < rows.Count; i++)
+                    {
+                        var row = (MyListItem)rows[i];
+                        if (!ReferenceEquals(row.Tag, versions[firstIndex + i]) ||
+                            row.ContentHandler.Method.Name != (saveOnly ? "McDownloadSaveMenuBuild" : "McDownloadMenuBuild"))
+                            throw new Exception($"{category} realized a row with incorrect version data or actions.");
+                    }
+                }
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+        Console.WriteLine("PASS: all four Minecraft version lists limit row creation, retain scroll extent and restore the correct install/save rows.");
+
+        void FlushRows()
+        {
+            window.UpdateLayout();
+            window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+        }
+    }
+
+    private static void CheckCommunityResourceCapsules(PageDownloadLeft left, ResourceDictionary resources)
+    {
+        const string key = "CapsuleButtonsEnabled";
+        var original = resources[key];
+        var items = new[] { "ItemMod", "ItemPack", "ItemDataPack", "ItemResourcePack", "ItemShader", "ItemWorld" }
+            .Select(name => (MyListItem)left.FindName(name)).ToArray();
+        try
+        {
+            foreach (var enabled in new[] { false, true, false })
+            {
+                resources[key] = enabled;
+                Pump(30);
+                foreach (var item in items)
+                {
+                    Near(36, item.ActualHeight);
+                    var radius = new CornerRadius(enabled ? 18 : 0);
+                    if (item.RectBack.CornerRadius != radius)
+                        throw new Exception($"{item.Name} didn't apply the capsule setting ({enabled}).");
+                }
+                Near(0, ((MyListItem)left.FindName("ItemInstall")).RectBack.CornerRadius.TopLeft);
+            }
+        }
+        finally
+        {
+            if (original is null) resources.Remove(key);
+            else resources[key] = original;
+            Pump(30);
+        }
+        Console.WriteLine("PASS: all six community resource highlights switch between capsule and square in place.");
     }
 
     private static void AssertTransition(MyListItem item, string direction)

@@ -97,10 +97,19 @@ public class MyPageRight : AdornerDecorator
         if (finishedInvoke is not null)
             realLoader.PreviewFinish += _ =>
             {
+                var taskLoader = realLoader as LoaderTask;
+                var taskId = Task.CurrentId;
                 if (ownsLoader?.Invoke() == false) return;
                 while (PageState == PageStates.PageExit || PageState == PageStates.ContentExit)
+                {
+                    if (taskId is int id && taskLoader?.IsAbortedWithThread(id) == true) return;
                     Thread.Sleep(10); // 不在退出动画时执行 UI 线程操作，避免退出动画被重置
-                ModBase.RunInUiWait(() => finishedInvoke(realLoader));
+                }
+                ModBase.RunInUiWait(() =>
+                {
+                    if (taskId is int id && taskLoader?.IsAbortedWithThread(id) == true) return;
+                    if (ownsLoader?.Invoke() != false) finishedInvoke(realLoader);
+                });
                 Thread.Sleep(20); // 由于大量初始化控件会导致掉帧，延迟触发 State 改变事件
             };
         realLoader.OnStateChangedUi += (loader, newState, oldState) =>

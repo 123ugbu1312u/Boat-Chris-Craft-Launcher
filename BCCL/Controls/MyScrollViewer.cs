@@ -25,6 +25,7 @@ public class MyScrollViewer : ScrollViewer
 
     public double DeltaMult { get; set; } = 1d;
     public bool SmoothScrolling { get; set; }
+    public bool AllowSliderKeyboardFocus { get; set; }
 
     private void MyScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
@@ -160,7 +161,7 @@ public class MyScrollViewer : ScrollViewer
 
     private void MyScrollViewer_PreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        if (e.NewFocus is MySlider)
+        if (e.NewFocus is MySlider && !AllowSliderKeyboardFocus)
             e.Handled = true; // #3854，阻止获得焦点时自动滚动
     }
 }

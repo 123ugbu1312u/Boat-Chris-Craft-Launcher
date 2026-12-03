@@ -22,10 +22,14 @@ public static class MicrosoftOAuthConfiguration
 
     public static string Normalize(string? value)
     {
-        if (!Guid.TryParse(value?.Trim(), out var id) || id == Guid.Empty)
+        var normalized = NormalizeOrEmpty(value);
+        if (normalized.Length == 0)
             throw new ArgumentException("Microsoft Client ID 必须是非空的应用程序 GUID。");
-        return id.ToString("D");
+        return normalized;
     }
+
+    internal static string NormalizeOrEmpty(string? value) =>
+        Guid.TryParse(value, out var id) && id != Guid.Empty ? id.ToString("D") : string.Empty;
 
     public static string Read(string path)
     {

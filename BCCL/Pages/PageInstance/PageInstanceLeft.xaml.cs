@@ -308,7 +308,7 @@ public partial class PageInstanceLeft : IRefreshable
             ModBase.Log(
                 ex,
                 "切换分页面失败（ID " + (int)id + "）",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Error.OperationFailed"));
         }
         finally

@@ -8,6 +8,9 @@ namespace BCCL.Core.App;
 // ReSharper disable InconsistentNaming
 public static partial class Config
 {
+    public const int MinimumSkinLibraryLimit = 1;
+    public const int MaximumSkinLibraryLimit = 500;
+
     /// <summary>实例的内存优化开关独立于内存分配模式：0 跟随全局，1 开启，2 关闭。</summary>
     public static bool IsLaunchMemoryOptimizationEnabled(string instancePath)
         => Instance.MemoryOptimizationMode[instancePath] switch
@@ -111,6 +114,7 @@ public static partial class Config
     [ConfigGroup("Tool")] partial class ToolConfigGroup
     {
         [ConfigItem<bool>("ToolHelpChinese", true)] public partial bool AutoChangeLanguage { get; set; }
+        [ConfigItem<int>("ToolSkinLibraryLimit", 50, ConfigSource.Local)] public partial int SkinLibraryLimit { get; set; }
         // [ConfigItem<int>("ToolUpdateAlpha", 0, ConfigSource.SharedEncrypt)] public partial int Alpha { get; set; }
         [ConfigItem<bool>("ToolUpdateRelease", false)] public partial bool ReleaseNotification { get; set; }
         [ConfigItem<bool>("ToolUpdateSnapshot", false)] public partial bool SnapshotNotification { get; set; }
@@ -122,6 +126,7 @@ public static partial class Config
     [ConfigGroup("Update")] partial class UpdateConfigGroup
     {
         [ConfigItem<int>("SystemUpdateSource", 0, ConfigSource.Local)] public partial int UpdateSource { get; set; }
+        [ConfigItem<int>("SystemUpdateWebsiteChannel", -1, ConfigSource.Local)] public partial int WebsiteChannel { get; set; }
 
         /// <summary>
         /// 自动更新行为。
@@ -206,6 +211,10 @@ public static partial class Config
         [ConfigItem<bool>("UiGlassButtonBorder", true, ConfigSource.Local)] public partial bool GlassButtonBorder { get; set; }
         [ConfigItem<int>("UiGlassButtonBorderColor", 0, ConfigSource.Local)] public partial int GlassButtonBorderColor { get; set; }
         [ConfigItem<bool>("UiNavigationClickAway", true, ConfigSource.Local)] public partial bool NavigationClickAway { get; set; }
+        [ConfigItem<string>("ToolsCaptureImageFolder", "", ConfigSource.Local)] public partial string CaptureImageFolder { get; set; }
+        [ConfigItem<string>("ToolsCaptureVideoFolder", "", ConfigSource.Local)] public partial string CaptureVideoFolder { get; set; }
+        [ConfigItem<string>("ToolsCaptureImageHotkey", "", ConfigSource.Local)] public partial string CaptureImageHotkey { get; set; }
+        [ConfigItem<string>("ToolsCaptureVideoHotkey", "", ConfigSource.Local)] public partial string CaptureVideoHotkey { get; set; }
 
         /// <summary>
         /// 启动时显示 Logo。
@@ -463,7 +472,6 @@ public static partial class Config
             [ConfigItem<bool>("UiHiddenSetupJava", false, ConfigSource.Local)] public partial bool SetupJava { get; set; }
             [ConfigItem<bool>("UiHiddenSetupUpdate", false, ConfigSource.Local)] public partial bool SetupUpdate { get; set; }
             [ConfigItem<bool>("UiHiddenSetupAbout", false, ConfigSource.Local)] public partial bool SetupAbout { get; set; } // 修正名称
-            [ConfigItem<bool>("UiHiddenSetupFeedback", false, ConfigSource.Local)] public partial bool SetupFeedback { get; set; } // 修正名称
             [ConfigItem<bool>("UiHiddenSetupLog", false, ConfigSource.Local)] public partial bool SetupLog { get; set; } // 修正名称
 
             // 子页面 工具

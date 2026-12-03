@@ -176,7 +176,7 @@ public partial class PageInstanceServer : MyPageRight
             ModBase.Log(
                 ex,
                 Lang.Text("Instance.Server.RefreshFailed"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Server.RefreshFailed"));
             ModBase.RunInUi(() => HintService.Hint(
                 Lang.Text("Instance.Server.RefreshFailed.WithDetail", ex.ToString()),
@@ -203,7 +203,7 @@ public partial class PageInstanceServer : MyPageRight
             ModBase.Log(
                 ex,
                 Lang.Text("Instance.Server.RefreshFailed"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Server.RefreshFailed"));
             HintService.Hint(
                 Lang.Text("Instance.Server.RefreshFailed.WithDetail", ex.ToString()),

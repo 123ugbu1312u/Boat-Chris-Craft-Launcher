@@ -249,7 +249,7 @@ public partial class PageInstanceOverall
                 ModBase.Log(
                     ex,
                     $"修改实例分类失败（{PageInstanceLeft.McInstance.Name}）",
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Instance.Overall.Error.OperationFailed"));
             }
 
@@ -283,7 +283,7 @@ public partial class PageInstanceOverall
                 ModBase.Log(
                     ex,
                     $"隐藏实例 {PageInstanceLeft.McInstance.Name} 失败",
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Instance.Overall.Error.OperationFailed"));
             }
         }
@@ -449,7 +449,7 @@ public partial class PageInstanceOverall
             ModBase.Log(
                 ex,
                 $"更改自定义实例图标失败（{PageInstanceLeft.McInstance.Name}）",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Overall.Error.OperationFailed"));
         }
 
@@ -471,7 +471,7 @@ public partial class PageInstanceOverall
             ModBase.Log(
                 ex,
                 $"更改实例图标失败（{PageInstanceLeft.McInstance.Name}）",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Overall.Error.OperationFailed"));
         }
     }
@@ -702,7 +702,7 @@ public partial class PageInstanceOverall
             ModBase.Log(
                 ex,
                 "测试游戏失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Overall.Error.OperationFailed"));
         }
     }

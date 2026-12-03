@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using BCCL.Core.App;
 using BCCL.Core.App.Localization;
+using BCCL.Core.Logging;
 using BCCL.Core.Utils;
 using BCCL.Core.Utils.OS;
 
@@ -12,173 +13,280 @@ public static class UpdateManager
 {
     public static bool isUpdateWaitingRestart;
 
-    public const string BcclVersion = "0.2.2-alpha";
-    private static readonly UpdatesWrapperModel GitCodeServer = new(new[] { new UpdatesGitCodeModel() });
-    private static readonly UpdatesWrapperModel GitHubServer = new(new[] { new UpdatesGitHubModel() });
-    public static UpdatesWrapperModel remoteServer => Config.Update.UpdateSource == 1 ? GitHubServer : GitCodeServer;
-    public static string ReleasesUrl => Config.Update.UpdateSource == 1
-        ? "https://github.com/123ugbu1312u/Boat-Chris-Craft-Launcher/releases"
-        : "https://gitcode.com/BoatMinecraft/BoatChrisCraftLauncher/releases";
+    public static string BcclVersion => Basics.VersionName;
+    private static readonly UpdatesGitReleaseModel GitCodeSource = new UpdatesGitCodeModel();
+    private static readonly UpdatesGitReleaseModel GitHubSource = new UpdatesGitHubModel();
+    private static readonly UpdatesWrapperModel GitCodeServer = new([GitCodeSource]);
+    private static readonly UpdatesWrapperModel GitHubServer = new([GitHubSource]);
+    private static readonly UpdatesWebsiteModel WebsiteSource = new();
+    private static readonly UpdatesWrapperModel WebsiteServer = new([WebsiteSource]);
+    private static readonly object UpdateGate = new();
+    private static readonly HashSet<Task> PendingDownloads = [];
+    private static CancellationTokenSource? activeUpdate;
+    private static int selectionRevision;
+    internal const int WebsiteSourceIndex = 2;
+    private static UpdateArch Arch => SystemInfo.IsArm64System ? UpdateArch.arm64 : UpdateArch.x64;
+    private static string StagedUpdatePath => Path.Combine(ModBase.pathData, "Boat Chris Craft Launcher.exe");
 
-    public static bool IsCurrentVersionBeta
+    public static UpdatesWrapperModel remoteServer => Config.Update.UpdateSource switch
     {
-        get
+        1 => GitHubServer,
+        WebsiteSourceIndex => WebsiteServer,
+        _ => GitCodeServer
+    };
+
+    public static string ReleasesUrl => Config.Update.UpdateSource switch
+    {
+        1 => "https://github.com/123ugbu1312u/Boat-Chris-Craft-Launcher/releases",
+        WebsiteSourceIndex => UpdatesWebsiteModel.ReleasesUrl,
+        _ => "https://gitcode.com/BoatMinecraft/BoatChrisCraftLauncher/releases"
+    };
+
+    internal static UpdateChannel DefaultChannel =>
+        SemVer.TryParse(BcclVersion, out var version) && !string.IsNullOrEmpty(version?.Prerelease)
+            ? UpdateChannel.beta : UpdateChannel.stable;
+
+    private static UpdateChannel WebsiteChannel => Config.Update.WebsiteChannel switch
+    {
+        0 => UpdateChannel.stable,
+        1 => UpdateChannel.beta,
+        _ => DefaultChannel
+    };
+
+    private static UpdateChannel SelectedChannel => Config.Update.UpdateSource == WebsiteSourceIndex ? WebsiteChannel :
+        Config.Update.UpdateChannel is Core.App.UpdateChannel.Beta or Core.App.UpdateChannel.Dev ? UpdateChannel.beta : UpdateChannel.stable;
+
+    internal static (UpdatesWrapperModel Source, UpdateChannel Channel, UpdateArch Arch) GetUpdateSelection()
+    {
+        lock (UpdateGate)
         {
-            if (BcclVersion.Contains("beta", StringComparison.OrdinalIgnoreCase))
-                return true;
-            return (int)Config.Update.UpdateChannel == 1;
+            return (remoteServer, SelectedChannel, Arch);
         }
     }
-    
+
+    internal static void SetUpdateSelection(int source, UpdateChannel? channel = null)
+    {
+        lock (UpdateGate)
+        {
+            var previousSource = Config.Update.UpdateSource;
+            var previousChannel = SelectedChannel;
+            Config.Update.UpdateSource = source;
+            if (channel is { } selectedChannel)
+            {
+                if (source == WebsiteSourceIndex) Config.Update.WebsiteChannel = (int)selectedChannel;
+                else Config.Update.UpdateChannel = (Core.App.UpdateChannel)selectedChannel;
+            }
+            if (previousSource == source && previousChannel == SelectedChannel) return;
+
+            selectionRevision++;
+            activeUpdate?.Cancel();
+            activeUpdate = null;
+            updateLoader = null;
+            if (isUpdateWaitingRestart) DeleteUpdateFile(StagedUpdatePath);
+            isUpdateWaitingRestart = false;
+        }
+
+        ModMain.frmMain?.BtnExtraUpdateRestart.ShowRefresh();
+    }
+
     public static UpdateEnums.VersionStatus GetVersionStatus()
     {
-        var remoteServer = UpdateManager.remoteServer;
+        var (remoteServer, channel, arch) = GetUpdateSelection();
         try
         {
-            if (IsCurrentVersionBeta && (int)Config.Update.UpdateChannel != 1)
-            {
-                var isNewerThanStable = remoteServer.IsLatest(UpdateChannel.stable,
-                    SystemInfo.IsArm64System ? UpdateArch.arm64 : UpdateArch.x64, SemVer.Parse(BcclVersion),
-                    ModBase.versionCode);
-                var isBetaLatest = remoteServer.IsLatest(UpdateChannel.beta,
-                    SystemInfo.IsArm64System ? UpdateArch.arm64 : UpdateArch.x64, SemVer.Parse(BcclVersion),
-                    ModBase.versionCode);
-                return isNewerThanStable && isBetaLatest
-                    ? UpdateEnums.VersionStatus.Latest
-                    : UpdateEnums.VersionStatus.NotLatest;
-            }
-
-            return remoteServer.IsLatest(
-                IsCurrentVersionBeta ? UpdateChannel.beta : UpdateChannel.stable,
-                SystemInfo.IsArm64System ? UpdateArch.arm64 : UpdateArch.x64, SemVer.Parse(BcclVersion),
-                ModBase.versionCode)
-                ? UpdateEnums.VersionStatus.Latest
-                : UpdateEnums.VersionStatus.NotLatest;
+            var version = remoteServer.GetLatestVersion(channel, arch);
+            if (version.UnavailableReason is not null) return UpdateEnums.VersionStatus.Unknown;
+            return version.IsNewerThan(SemVer.Parse(BcclVersion))
+                ? UpdateEnums.VersionStatus.NotLatest : UpdateEnums.VersionStatus.Latest;
         }
         catch (Exception ex)
         {
-            ModBase.Log(
-                ex,
-                Lang.Text("Update.Check.Failed"),
-                ModBase.LogLevel.Hint,
-                userSummary: Lang.Text("Update.Check.Failed"));
+            LogWrapper.Warn(ex, Lang.Text("Update.Check.Failed"));
             return UpdateEnums.VersionStatus.Unknown;
         }
     }
     
     public static ModLoader.LoaderCombo<JsonObject> updateLoader;
 
-    public static void UpdateStart(UpdateEnums.UpdateType type, string receivedKey = null, bool forceValidated = false)
+    internal static void UpdateStart(UpdateEnums.UpdateType type, VersionDataModel? checkedVersion = null)
     {
-        var remoteServer = UpdateManager.remoteServer;
-        var dlTargetPath = ModBase.pathData + @"Boat Chris Craft Launcher.exe";
+        UpdatesWrapperModel source;
+        UpdateChannel channel;
+        UpdateArch arch;
+        CancellationTokenSource attempt;
+        int revision;
+        lock (UpdateGate)
+        {
+            if (ModBase.isProgramEnded || isUpdateWaitingRestart) return;
+            if (activeUpdate is not null)
+            {
+                if (type != UpdateEnums.UpdateType.UpdateNow || updateLoader?.State == ModBase.LoadState.Loading) return;
+                activeUpdate.Cancel();
+            }
+            (source, channel, arch) = GetUpdateSelection();
+            revision = selectionRevision;
+            activeUpdate = attempt = new CancellationTokenSource();
+        }
+
+        var cancellationToken = attempt.Token;
+        bool IsCurrentSelection() => !cancellationToken.IsCancellationRequested && revision == Volatile.Read(ref selectionRevision);
+        var fromWebsite = source == WebsiteServer;
         ModBase.RunInNewThread(() =>
         {
+            string? downloadedFile = null;
+            TaskCompletionSource? downloadCompletion = null;
             try
             {
-                var version = remoteServer.GetLatestVersion(
-                    IsCurrentVersionBeta ? UpdateChannel.beta : UpdateChannel.stable,
-                    SystemInfo.IsArm64System ? UpdateArch.arm64 : UpdateArch.x64
-                );
+                var version = checkedVersion ?? source.GetLatestVersion(channel, arch);
+                if (!IsCurrentSelection()) return;
+                if (version.UnavailableReason is { } reason)
+                {
+                    ModBase.Log($"[Update] {reason}");
+                    if (type == UpdateEnums.UpdateType.UpdateNow) HintService.Hint(reason, HintType.Info);
+                    return;
+                }
 
                 ModBase.WriteFile($"{ModBase.pathTemp}CEUpdateLog.md", version.Changelog);
                 ModBase.Log($"[Update] 远程最新版本: {version.VersionName}, 当前版本: {BcclVersion}");
-                if (!(SemVer.Parse(version.VersionName) > SemVer.Parse(BcclVersion)))
-                    return;
+                if (!version.IsNewerThan(SemVer.Parse(BcclVersion))) return;
+                var displayVersion = (version as WebsiteVersionDataModel)?.DisplayVersion ?? version.VersionName;
                 if (type == UpdateEnums.UpdateType.PromptOnly)
                 {
                     ModBase.RunInUi(() =>
                     {
-                        if (ModMain.MyMsgBox(
-                                Lang.Text("Update.Available", BcclVersion, version.VersionName),
-                                Lang.Text("Update.Title"),
-                                Lang.Text("Update.Action"),
-                                Lang.Text("Common.Action.Cancel")
-                            ) == 1)
+                        if (IsCurrentSelection() && ModMain.MyMsgBox(
+                                Lang.Text("Update.Available", BcclVersion, displayVersion),
+                                Lang.Text("Update.Title"), Lang.Text("Update.Action"),
+                                Lang.Text("Common.Action.Cancel")) == 1 && IsCurrentSelection())
                             ModMain.frmMain.PageChange(FormMain.PageType.Setup, FormMain.PageSubType.SetupUpdate);
                     });
                     return;
-                    // 构造步骤加载器
                 }
 
-                var loaders = new List<ModLoader.LoaderBase>();
-                // 下载
-                loaders.AddRange(remoteServer.GetDownloadLoader(
-                    IsCurrentVersionBeta ? UpdateChannel.beta : UpdateChannel.stable,
-                    SystemInfo.IsArm64System ? UpdateArch.arm64 : UpdateArch.x64, dlTargetPath));
-                loaders.Add(new ModLoader.LoaderTask<int, int>(Lang.Text("Update.Task.Check"), _ =>
+                downloadedFile = StagedUpdatePath + "." + Guid.NewGuid().ToString("N") + ".staged";
+                var loaders = GetDownloadLoaders(source, version, downloadedFile, cancellationToken);
+                var loader = new ModLoader.LoaderCombo<JsonObject>(Lang.Text("Update.Title"), loaders);
+                lock (UpdateGate)
                 {
-                    var curHash = ModBase.GetFileSHA256(dlTargetPath);
-                    if (!string.Equals(curHash, version.Sha256, StringComparison.OrdinalIgnoreCase))
-                        throw new Exception(Lang.Text("Update.Error.Sha256Mismatch", version.Sha256, curHash));
-                }));
-                if (type == UpdateEnums.UpdateType.UpdateNow)
-                    loaders.Add(new ModLoader.LoaderTask<int, int>(Lang.Text("Update.Task.Install"), _ => UpdateRestart(true)));
-                else if (type == UpdateEnums.UpdateType.Silent)
-                    loaders.Add(new ModLoader.LoaderTask<int, int>(Lang.Text("Update.Task.Prepare"), _ => isUpdateWaitingRestart = true));
-                else if (type == UpdateEnums.UpdateType.DownloadAndPrompt)
-                    loaders.Add(new ModLoader.LoaderTask<int, int>(Lang.Text("Update.Task.ShowButton"), _ =>
-                    {
-                        isUpdateWaitingRestart = true;
-                        ModBase.RunInUi(() =>
-                        {
-                            ModMain.frmMain.BtnExtraUpdateRestart.ToolTip =
-                                Lang.Text("Main.Extra.UpdateRestart.ToolTipWithVersion", BcclVersion, version.VersionName);
-                            ModMain.frmMain.BtnExtraUpdateRestart.ShowRefresh();
-                            ModMain.frmMain.BtnExtraUpdateRestart.Ribble();
-                        });
-                    })
-                    {
-                        show = false
-                    });
-                loaders.Add(new ModLoader.LoaderTask<int, int>(Lang.Text("Update.Task.RefreshSettings"), _ =>
-                {
-                    if (ModMain.frmSetupUpdate is not null)
-                        ModBase.RunInUi(() =>
-                        {
-                            ModMain.frmSetupUpdate.BtnUpdate.Text = Lang.Text("Update.Task.RestartInstall");
-                            ModMain.frmSetupUpdate.BtnUpdate.IsEnabled = true;
-                        });
-                })
-                {
-                    show = false
-                });
-                // 启动
-                updateLoader = new ModLoader.LoaderCombo<JsonObject>(Lang.Text("Update.Title"), loaders);
-                updateLoader.Start();
-                if (type == UpdateEnums.UpdateType.UpdateNow)
-                {
-                    ModLoader.LoaderTaskbarAdd(updateLoader);
-                    ModMain.frmMain.BtnExtraDownload.ShowRefresh();
-                    ModMain.frmMain.BtnExtraDownload.Ribble();
+                    if (!IsCurrentSelection()) return;
+                    downloadCompletion = new TaskCompletionSource();
+                    PendingDownloads.Add(downloadCompletion.Task);
+                    updateLoader = loader;
+                    loader.Start();
                 }
+
+                ModBase.RunInUi(() =>
+                {
+                    if (type == UpdateEnums.UpdateType.UpdateNow && IsCurrentSelection())
+                    {
+                        ModLoader.LoaderTaskbarAdd(loader);
+                        ModMain.frmMain.BtnExtraDownload.ShowRefresh();
+                        ModMain.frmMain.BtnExtraDownload.Ribble();
+                    }
+                    ModMain.frmSetupUpdate?.RefreshUpdateButton();
+                });
+
+                while (loader.State == ModBase.LoadState.Loading) Thread.Sleep(50);
+                if (loader.State == ModBase.LoadState.Aborted) return;
+                if (loader.State != ModBase.LoadState.Finished)
+                    throw loader.Error?.InnerException ?? loader.Error ?? new IOException("更新包下载失败");
+
+                lock (UpdateGate)
+                {
+                    if (!IsCurrentSelection()) return;
+                    File.Move(downloadedFile, StagedUpdatePath, true);
+                    isUpdateWaitingRestart = true;
+                }
+
+                ModBase.RunInUi(() =>
+                {
+                    if (!IsCurrentSelection()) return;
+                    if (type == UpdateEnums.UpdateType.UpdateNow)
+                        UpdateRestart(true);
+                    else if (type == UpdateEnums.UpdateType.DownloadAndPrompt)
+                    {
+                        ModMain.frmMain.BtnExtraUpdateRestart.ToolTip =
+                            Lang.Text("Main.Extra.UpdateRestart.ToolTipWithVersion", BcclVersion, displayVersion);
+                        ModMain.frmMain.BtnExtraUpdateRestart.ShowRefresh();
+                        ModMain.frmMain.BtnExtraUpdateRestart.Ribble();
+                    }
+                });
             }
             catch (Exception ex)
             {
+                if (!IsCurrentSelection()) return;
                 ModBase.Log(ex, "[Update] 获取启动器更新失败");
-                if (type != UpdateEnums.UpdateType.Silent)
+                if (downloadedFile is not null)
+                    HintService.Hint($"{(fromWebsite ? "官网更新" : "更新")}下载失败：{ex.Message}", HintType.Error);
+                else if (type == UpdateEnums.UpdateType.UpdateNow)
                     HintService.Hint(Lang.Text("Update.Error.FetchFailed"), HintType.Error);
             }
+            finally
+            {
+                if (downloadedFile is not null) DeleteUpdateFile(downloadedFile);
+                lock (UpdateGate)
+                {
+                    if (downloadCompletion is not null)
+                    {
+                        downloadCompletion.SetResult();
+                        PendingDownloads.Remove(downloadCompletion.Task);
+                    }
+                    if (activeUpdate == attempt) activeUpdate = null;
+                    attempt.Dispose();
+                }
+
+                ModBase.RunInUi(() => ModMain.frmSetupUpdate?.RefreshUpdateButton());
+            }
         });
+    }
+
+    internal static void CancelDownloadsOnExit()
+    {
+        Task[] downloads;
+        lock (UpdateGate)
+        {
+            activeUpdate?.Cancel();
+            downloads = PendingDownloads.ToArray();
+        }
+
+        // Give a cancelled transfer a chance to close and remove its temporary file.
+        Task.WaitAll(downloads, TimeSpan.FromSeconds(2));
+    }
+
+    private static List<ModLoader.LoaderBase> GetDownloadLoaders(UpdatesWrapperModel source, VersionDataModel version,
+        string output, CancellationToken token = default) => version is WebsiteVersionDataModel website
+        ? WebsiteSource.GetDownloadLoader(website, output, token)
+        : (source == GitHubServer ? GitHubSource : GitCodeSource).GetDownloadLoader(version, output, token);
+
+    private static void DeleteUpdateFile(string path)
+    {
+        try { File.Delete(path); }
+        catch (IOException ex) { ModBase.Log(ex, "[Update] 清理更新文件失败"); }
+        catch (UnauthorizedAccessException ex) { ModBase.Log(ex, "[Update] 清理更新文件失败"); }
     }
 
     public static void UpdateRestart(bool triggerRestartAndByEnd, bool triggerRestart = true)
     {
         try
         {
-            var fileName = ModBase.pathData + @"Boat Chris Craft Launcher.exe";
-            if (!File.Exists(fileName))
+            lock (UpdateGate)
             {
-                ModBase.Log("[System] 更新失败：未找到更新文件");
-                return;
+                if (!isUpdateWaitingRestart) return;
+                var fileName = StagedUpdatePath;
+                if (!File.Exists(fileName))
+                {
+                    isUpdateWaitingRestart = false;
+                    ModBase.Log("[System] 更新失败：未找到更新文件");
+                    return;
+                }
+
+                var text = $"update {Process.GetCurrentProcess().Id} \"{Basics.ExecutablePath}\" \"{fileName}\" {(triggerRestart ? "true" : "false")}";
+                ModBase.Log("[System] 更新程序启动，参数：" + text);
+                Process.Start(new ProcessStartInfo(fileName)
+                    { WindowStyle = ProcessWindowStyle.Hidden, CreateNoWindow = true, Arguments = text });
+                isUpdateWaitingRestart = false;
             }
 
-            // id old new restart
-            var text =
-                $"update {Process.GetCurrentProcess().Id} \"{Basics.ExecutablePath}\" \"{fileName}\" {(triggerRestart ? "true" : "false")}";
-            ModBase.Log("[System] 更新程序启动，参数：" + text);
-            Process.Start(new ProcessStartInfo(fileName)
-                { WindowStyle = ProcessWindowStyle.Hidden, CreateNoWindow = true, Arguments = text });
             if (triggerRestartAndByEnd)
             {
                 ModMain.frmMain.EndProgram(false, true);
@@ -211,7 +319,7 @@ public static class UpdateManager
             SystemInfo.IsArm64System ? UpdateArch.arm64 : UpdateArch.x64);
         if (target is null)
             throw new Exception(Lang.Text("Update.Error.UnableToGetUpdate"));
-        if (SemVer.Parse(BcclVersion) >= SemVer.Parse(target.VersionName))
+        if (!target.IsNewerThan(SemVer.Parse(BcclVersion)))
         {
             ModBase.CopyFile(Basics.ExecutablePath, latestBCCLPath);
             return;
@@ -228,8 +336,7 @@ public static class UpdateManager
             return;
         }
 
-        var loaders = remoteServer.GetDownloadLoader(UpdateChannel.stable,
-            SystemInfo.IsArm64System ? UpdateArch.arm64 : UpdateArch.x64, latestBCCLPath);
+        var loaders = GetDownloadLoaders(remoteServer, target, latestBCCLPath);
         var loader = new ModLoader.LoaderCombo<int>(Lang.Text("Update.Task.DownloadLatestStable"), loaders);
         loader.Start();
         loader.WaitForExit();
@@ -252,8 +359,7 @@ public static class UpdateManager
         {
             case LauncherAutoUpdateBehavior.DownloadAndInstall:
                 ModBase.Log("[Update] 更新设置: 自动下载并安装更新");
-                if (GetVersionStatus() != UpdateEnums.VersionStatus.Latest)
-                    UpdateStart(UpdateEnums.UpdateType.Silent);
+                UpdateStart(UpdateEnums.UpdateType.Silent);
                 break;
             case LauncherAutoUpdateBehavior.DownloadAndAnnounce:
                 ModBase.Log("[Update] 更新设置: 自动下载并提示更新");
@@ -269,13 +375,4 @@ public static class UpdateManager
         }
     }
 
-    /// <summary>
-    ///     展示社区版提示
-    /// </summary>
-    /// <param name="IsUpdate">是否为更新时启动</param>
-    public static void ShowCEAnnounce()
-    {
-        // BCCL 定制：取消"版本说明"弹窗，仅记录日志
-        ModBase.Log("[Update] 已取消社区版提示弹窗（BCCL 定制）");
-    }
 }

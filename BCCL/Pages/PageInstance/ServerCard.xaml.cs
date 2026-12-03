@@ -160,7 +160,7 @@ public partial class ServerCard
             ModBase.Log(
                 ex,
                 Lang.Text("Instance.Server.Card.LaunchFailed"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Server.Card.LaunchFailed"));
             HintService.Hint(Lang.Text("Instance.Server.Card.LaunchFailedMsg", ex.Message), HintType.Error);
         }
@@ -171,16 +171,9 @@ public partial class ServerCard
     /// </summary>
     private void BtnCopy_Click(object sender, RoutedEventArgs e)
     {
-        try
-        {
-            Clipboard.SetText(server.Address);
-            HintService.Hint(Lang.Text("Instance.Server.Card.AddressCopied", server.Address), HintType.Success);
-        }
-        catch (Exception ex)
-        {
-            ModBase.Log(ex, Lang.Text("Instance.Server.Card.CopyAddressFailed"));
-            HintService.Hint(Lang.Text("Instance.Server.Card.CopyAddressFailed"), HintType.Error);
-        }
+        var address = server.Address;
+        ModBase.ClipboardSet(address, showSuccessHint: false,
+            () => HintService.Hint(Lang.Text("Instance.Server.Card.AddressCopied", address), HintType.Success));
     }
 
     /// <summary>

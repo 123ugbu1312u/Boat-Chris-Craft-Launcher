@@ -9,14 +9,14 @@ namespace BCCL;
 
 public partial class PageToolsDailyRecommendations
 {
-    private const double RowHeight = 64;
-    private const double RowSpacing = 7;
-    private const double RowStride = RowHeight + RowSpacing;
+    // Fixed container height and bottom margin in the ranking list template.
+    private const double RowStride = 64 + 7;
 
     private readonly DispatcherTimer _skeletonDelay = new() { Interval = TimeSpan.FromMilliseconds(110) };
     private readonly DispatcherTimer _copyReset = new() { Interval = TimeSpan.FromSeconds(1.4) };
     private TextBlock? _copyFeedback;
     private int _rowsRevision;
+    private string[] _rowKeys = [];
 
     private static bool MotionEnabled => Config.Debug.AnimationSpeed < 30;
 
@@ -68,36 +68,27 @@ public partial class PageToolsDailyRecommendations
     {
         _rowsRevision++;
         ResetCopyFeedback();
-        Projects.Children.Clear();
+        Projects.ItemsSource = null;
+        _rowKeys = [];
     }
 
-    private void PresentRows(IEnumerable<(string Key, object Item)> items, DataTemplate template, bool lazy, bool animate)
+    private void PresentRows(IEnumerable<(string Key, object Item)> items, DataTemplate template, bool animate)
     {
         var rows = items.ToList();
-        var previous = Projects.Children.OfType<FrameworkElement>().ToArray();
-        var previousKeys = previous.Select(row => row.Tag as string).ToHashSet(StringComparer.Ordinal);
+        var previousKeys = _rowKeys;
         var offset = RankingScroll.VerticalOffset;
         var first = (int)(offset / RowStride);
-        if (offset > 0 && first < previous.Length)
+        if (offset > 0 && first < previousKeys.Length)
         {
-            var anchor = previous[first].Tag as string;
-            var newIndex = rows.FindIndex(row => row.Key == anchor);
+            var newIndex = rows.FindIndex(row => row.Key == previousKeys[first]);
             if (newIndex >= 0)
                 offset += (newIndex - first) * RowStride;
         }
 
         ClearRows();
-        foreach (var (key, item) in rows)
-        {
-            Projects.Children.Add(lazy
-                ? new MyVirtualizingElement<ContentControl>(() => CreateRow(key, item, template))
-                {
-                    Tag = key,
-                    Height = RowHeight,
-                    Margin = new Thickness(0, 0, 0, RowSpacing)
-                }
-                : CreateRow(key, item, template));
-        }
+        _rowKeys = rows.Select(row => row.Key).ToArray();
+        Projects.ItemTemplate = template;
+        Projects.ItemsSource = rows.Select(row => row.Item).ToArray();
         RankingScroll.ScrollToVerticalOffset(offset);
         SetSkeleton(false);
 
@@ -117,9 +108,10 @@ public partial class PageToolsDailyRecommendations
 
             var bottom = top + RankingScroll.ViewportHeight;
             var delay = 0;
-            for (var index = (int)(top / RowStride); index < Projects.Children.Count && index * RowStride < bottom; index++)
+            for (var index = (int)(top / RowStride); index < _rowKeys.Length && index * RowStride < bottom; index++)
             {
-                if (Projects.Children[index] is not ContentControl { Tag: string key } row || previousKeys.Contains(key))
+                if (previousKeys.Contains(_rowKeys[index]) ||
+                    Projects.ItemContainerGenerator.ContainerFromIndex(index) is not FrameworkElement row)
                     continue;
 
                 SlideIn(row, 0, 6, 0.52, 175, delay);
@@ -127,15 +119,6 @@ public partial class PageToolsDailyRecommendations
             }
         }));
     }
-
-    private static ContentControl CreateRow(string key, object item, DataTemplate template) => new()
-    {
-        Tag = key,
-        Content = item,
-        ContentTemplate = template,
-        Height = RowHeight,
-        Margin = new Thickness(0, 0, 0, RowSpacing)
-    };
 
     private static void SlideIn(FrameworkElement element, double x, double y, double opacity, int duration, int delay)
     {

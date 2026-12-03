@@ -4,6 +4,8 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
@@ -39,17 +41,56 @@ public sealed class RegisterRpc(string name) : Attribute;
 public sealed partial class RpcService
 {
     private NamedPipeServerStream? _pipe;
+    private NamedPipeServerStream? _activationPipe;
+    private Task? _activationListener;
+    internal const string ActivationPipePrefix = "BCCL_ACTIVATE";
 
     [LifecycleStart]
     private void _Start()
     {
         _pipe = PipeComm.StartPipeServer("Echo", _EchoPipeName, _EchoPipeCallback);
+        try
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            var security = new PipeSecurity();
+            security.AddAccessRule(new PipeAccessRule(identity.User!, PipeAccessRights.FullControl, AccessControlType.Allow));
+            // A lower-integrity process can open this as a reader. There is no command input.
+            _activationPipe = NamedPipeServerStreamAcl.Create($"{ActivationPipePrefix}@{Basics.CurrentProcessId}",
+                PipeDirection.Out, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance,
+                0, 1, security);
+            _activationListener = _ListenForActivation(_activationPipe);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Context.Warn("无法启动窗口唤起通道", error);
+        }
     }
 
     [LifecycleStop]
     private async Task _StopAsync()
     {
+        _activationPipe?.Dispose();
+        if (_activationListener is not null) await _activationListener.ConfigureAwait(false);
         if (_pipe is not null) await _pipe.DisposeAsync();
+    }
+
+    private static async Task _ListenForActivation(NamedPipeServerStream pipe)
+    {
+        try
+        {
+            while (!Lifecycle.HasShutdownStarted)
+            {
+                await pipe.WaitForConnectionAsync().ConfigureAwait(false);
+                if (Lifecycle.HasShutdownStarted) break;
+                _RequestActivation();
+                Context.Debug("收到只读通道的窗口唤起请求");
+                pipe.Disconnect();
+            }
+        }
+        catch (Exception error) when (error is IOException or ObjectDisposedException or OperationCanceledException)
+        {
+            if (!Lifecycle.HasShutdownStarted) Context.Warn("窗口唤起通道中止", error);
+        }
     }
 
     [LifecycleDependencyInjection("rpc-function", AttributeTargets.Method)]
@@ -124,27 +165,33 @@ public sealed partial class RpcService
         ["ping"] = ((_, _, _) => RpcResponse.EmptySuccess),
         ["activate"] = ((_, _, _) =>
         {
+            _RequestActivation();
+            return RpcResponse.EmptySuccess;
+        })
+    };
+
+    private static void _RequestActivation()
+    {
+        if (Lifecycle.HasShutdownStarted) return;
+        var app = Lifecycle.CurrentApplication;
+        app.Dispatcher.BeginInvoke(() =>
+        {
             if (Lifecycle.CurrentState >= LifecycleState.WindowCreated) ActivateMainWindow();
             else Lifecycle.When(LifecycleState.WindowCreated, ActivateMainWindow);
-            return RpcResponse.EmptySuccess;
 
             void ActivateMainWindow()
             {
-                var app = Lifecycle.CurrentApplication;
-                app.Dispatcher.BeginInvoke(() =>
+                if (app.MainWindow is not { } window || Lifecycle.HasShutdownStarted) return;
+                if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+                if (!window.Topmost)
                 {
-                    var window = app.MainWindow!;
-                    if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
-                    if (!window.Topmost)
-                    {
-                        window.Topmost = true;
-                        window.Topmost = false;
-                    }
-                    window.Activate();
-                });
+                    window.Topmost = true;
+                    window.Topmost = false;
+                }
+                window.Activate();
             }
-        })
-    };
+        });
+    }
 
     /// <summary>
     /// 添加一个新的 RPC 函数，若有多个使用 foreach 即可

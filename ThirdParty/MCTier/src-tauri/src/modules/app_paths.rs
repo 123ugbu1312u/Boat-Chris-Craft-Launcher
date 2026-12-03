@@ -7,6 +7,15 @@ use std::{
 pub const APP_ID: &str = "com.bccl.mctier.embedded";
 
 pub fn data_root() -> io::Result<PathBuf> {
+    if std::env::var_os("BCCL_MCTIER_EMBEDDED").is_some() {
+        if let Some(root) = std::env::var_os("BCCL_MCTIER_DATA_ROOT") {
+            let root = PathBuf::from(root);
+            if !root.is_absolute() {
+                return Err(io::Error::new(io::ErrorKind::InvalidInput, "联机数据目录必须是绝对路径"));
+            }
+            return Ok(root);
+        }
+    }
     dirs::data_local_dir()
         .map(|base| base.join(APP_ID))
         .ok_or_else(|| io::Error::other("无法获取 BCCL虚拟局域网联机 本地数据目录"))

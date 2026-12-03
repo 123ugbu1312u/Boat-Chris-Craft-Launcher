@@ -2630,7 +2630,7 @@ public static class ModBase
             }
             catch (Exception ex)
             {
-                Log(ex, name + "：线程执行失败", LogLevel.Feedback);
+                Log(ex, name + "：线程执行失败", LogLevel.ErrorDialog);
             }
         }) { Name = name ?? "Runtime New Invoke " + GetUuid() + "#", Priority = priority };
         th.Start();
@@ -2656,12 +2656,12 @@ public static class ModBase
     /// </summary>
     public static void RunInUiWait(Action action)
     {
-        if (System.Windows.Application.Current is null)
+        if (System.Windows.Application.Current?.Dispatcher is not { } dispatcher)
             return;
-        if (RunInUi())
+        if (dispatcher.CheckAccess())
             action();
         else
-            System.Windows.Application.Current.Dispatcher.Invoke(action);
+            dispatcher.Invoke(action);
     }
 
     /// <summary>
@@ -2670,12 +2670,12 @@ public static class ModBase
     /// </summary>
     public static void RunInUi(Action action, bool forceWaitUntilLoaded = false)
     {
-        if (System.Windows.Application.Current is null)
+        if (System.Windows.Application.Current?.Dispatcher is not { } dispatcher)
             return;
-        if (RunInUi())
+        if (dispatcher.CheckAccess())
             action();
         else
-            System.Windows.Application.Current.Dispatcher.InvokeAsync(action,
+            dispatcher.InvokeAsync(action,
                 forceWaitUntilLoaded ? DispatcherPriority.Loaded : DispatcherPriority.Normal);
     }
 
@@ -2870,45 +2870,42 @@ public static class ModBase
         }
     }
 
+    private static CancellationTokenSource? pendingClipboardCopy;
+
     /// <summary>
-    ///     设置剪贴板。将在另一线程运行，且不会抛出异常。
+    ///     设置剪贴板，短暂占用时异步重试。
     /// </summary>
     public static void ClipboardSet(string text, bool showSuccessHint = true) =>
         ClipboardSet(text, showSuccessHint, null);
 
     public static void ClipboardSet(string text, bool showSuccessHint, Action? onSuccess)
     {
-        RunInThread(() =>
+        RunInUi(async () =>
         {
-            var success = false;
+            pendingClipboardCopy?.Cancel();
+            using var copy = new CancellationTokenSource();
+            pendingClipboardCopy = copy;
+            try
+            {
+                if (frmHandle == 0) Clipboard.SetText(text);
+                else await ClipboardUtils.SetTextAsync(frmHandle, text, copy.Token);
+            }
+            catch (OperationCanceledException) when (copy.IsCancellationRequested) { return; }
+            catch (Exception ex)
+            {
+                if (copy.IsCancellationRequested) return;
+                LogWrapper.Debug(ex, "Clipboard", "复制文本失败");
+                HintService.Hint(Lang.Text("Common.Hint.CopyFailed"), HintType.Error);
+                return;
+            }
+            finally
+            {
+                if (ReferenceEquals(pendingClipboardCopy, copy)) pendingClipboardCopy = null;
+            }
 
-            for (var attempt = 0; attempt <= 5; attempt++)
-                try
-                {
-                    RunInUiWait(() => Clipboard.SetText(text));
-                    success = true;
-                    break;
-                }
-                catch (Exception ex) when (attempt < 5)
-                {
-                    Thread.Sleep(20);
-                }
-                catch (Exception finalEx)
-                {
-                    Log(
-                        finalEx,
-                        "剪贴板被占用，文本复制失败",
-                        LogLevel.Hint,
-                        userSummary: Lang.Text("Common.Hint.CopyFailed"));
-                }
-
-            if (success && (showSuccessHint || onSuccess is not null))
-                RunInUi(() =>
-                {
-                    if (showSuccessHint)
-                        HintService.Hint(Lang.Text("Common.Hint.Copied"), HintType.Success);
-                    onSuccess?.Invoke();
-                });
+            if (copy.IsCancellationRequested) return;
+            if (showSuccessHint) HintService.Hint(Lang.Text("Common.Hint.Copied"), HintType.Success);
+            onSuccess?.Invoke();
         });
     }
 
@@ -3005,24 +3002,12 @@ public static class ModBase
     {
         try
         {
-            if (string.IsNullOrEmpty(path))
-                return false;
-            if (!path.EndsWithF(@"\"))
-                path += @"\";
-            if (path.EndsWithF(@":\System Volume Information\") || path.EndsWithF(@":\$RECYCLE.BIN\"))
-                return false;
-            if (!Directory.Exists(path))
-                return false;
-            var fileName = "CheckPermission" + GetUuid();
-            if (File.Exists(path + fileName))
-                File.Delete(path + fileName);
-            File.Create(path + fileName).Dispose();
-            File.Delete(path + fileName);
+            CheckPermissionWithException(path);
             return true;
         }
         catch (Exception ex)
         {
-            Log(ex, "没有对文件夹 " + path + " 的权限，请尝试以管理员权限运行 BCCL");
+            Log(ex, "没有对文件夹 " + path + " 的写入权限");
             return false;
         }
     }
@@ -3030,19 +3015,7 @@ public static class ModBase
     /// <summary>
     ///     检查是否拥有某一文件夹的 I/O 权限。如果出错，则抛出异常。
     /// </summary>
-    public static void CheckPermissionWithException(string path)
-    {
-        if (string.IsNullOrWhiteSpace(path))
-            throw new ArgumentNullException("文件夹名不能为空！");
-        if (!path.EndsWithF(@"\"))
-            path += @"\";
-        if (!Directory.Exists(path))
-            throw new DirectoryNotFoundException("文件夹不存在！");
-        if (File.Exists(path + "CheckPermission"))
-            File.Delete(path + "CheckPermission");
-        File.Create(path + "CheckPermission").Dispose();
-        File.Delete(path + "CheckPermission");
-    }
+    public static void CheckPermissionWithException(string path) => BCCL.Core.IO.Directories.CheckWriteAccess(path);
 
     #region UI
 
@@ -3292,14 +3265,12 @@ public static class ModBase
         }
     }
 
-    private static readonly int uiThreadId = Thread.CurrentThread.ManagedThreadId;
-
     /// <summary>
     ///     当前线程是否为主线程。
     /// </summary>
     public static bool RunInUi()
     {
-        return Thread.CurrentThread.ManagedThreadId == uiThreadId;
+        return System.Windows.Application.Current?.Dispatcher.CheckAccess() == true;
     }
 
     #endregion
@@ -3332,23 +3303,23 @@ public static class ModBase
         Hint = 3,
 
         /// <summary>
-        ///     弹窗，不要求反馈。
+        ///     显示警告弹窗。
         /// </summary>
         Msgbox = 4,
 
         /// <summary>
-        ///     弹窗，要求反馈。
+        ///     记录错误并显示错误详情。
         /// </summary>
-        Feedback = 5,
+        ErrorDialog = 5,
 
         /// <summary>
-        ///     弹出 Windows 原生弹窗，要求反馈。在无法保证 WPF 窗口能正常运行时使用此级别。
+        ///     弹出 Windows 原生错误弹窗。在无法保证 WPF 窗口能正常运行时使用此级别。
         ///     在第二次触发后会直接结束程序。
         /// </summary>
         Critical = 6
     }
 
-    private static bool isCriticalErrorTriggered;
+    private static int isCriticalErrorTriggered;
 
     /// <summary>
     ///     输出 Log。
@@ -3367,7 +3338,7 @@ public static class ModBase
         // 输出日志
         if (new[] { LogLevel.Msgbox, LogLevel.Hint }.Contains(level))
             LogWrapper.Warn(text);
-        else if (LogLevel.Feedback == level)
+        else if (LogLevel.ErrorDialog == level)
             LogWrapper.Error(text);
         else if (LogLevel.Critical == level)
             LogWrapper.Fatal(text);
@@ -3401,16 +3372,12 @@ public static class ModBase
                 HintService.Hint(userMessage, HintType.Error, false);
                 break;
 
-            case LogLevel.Msgbox:
+            case LogLevel.Msgbox or LogLevel.ErrorDialog:
                 ModMain.MyMsgBox(userMessage, dialogTitle, isWarn: true);
                 break;
 
-            case LogLevel.Feedback:
-                _ShowFeedbackPrompt(userMessage, dialogTitle, false);
-                break;
-
             case LogLevel.Critical:
-                _ShowFeedbackPrompt(userMessage, dialogTitle, true);
+                _ShowCriticalError(userMessage, dialogTitle);
                 break;
         }
     }
@@ -3434,7 +3401,7 @@ public static class ModBase
         // 输出日志
         if (new[] { LogLevel.Msgbox, LogLevel.Hint }.Contains(level))
             LogWrapper.Warn(ex, desc);
-        else if (LogLevel.Feedback == level)
+        else if (LogLevel.ErrorDialog == level)
             LogWrapper.Error(ex, desc);
         else if (LogLevel.Critical == level)
             LogWrapper.Fatal(ex, desc);
@@ -3465,16 +3432,12 @@ public static class ModBase
                 HintService.Hint(userMessage, HintType.Error, false);
                 break;
 
-            case LogLevel.Msgbox:
+            case LogLevel.Msgbox or LogLevel.ErrorDialog:
                 ModMain.MyMsgBox(userMessage, dialogTitle, isWarn: true);
                 break;
 
-            case LogLevel.Feedback:
-                _ShowFeedbackPrompt(userMessage, dialogTitle, false);
-                break;
-
             case LogLevel.Critical:
-                _ShowFeedbackPrompt(userMessage, dialogTitle, true);
+                _ShowCriticalError(userMessage, dialogTitle);
                 break;
         }
     }
@@ -3499,45 +3462,15 @@ public static class ModBase
             : Lang.Text("SystemDialog.Error.OperationFailed.Message", desc, ex.ToString());
     }
 
-    private static void _ShowFeedbackPrompt(
-        string userMessage,
-        string title,
-        bool isCritical)
+    private static void _ShowCriticalError(string userMessage, string title)
     {
-        if (isCritical && isCriticalErrorTriggered)
+        if (Interlocked.Exchange(ref isCriticalErrorTriggered, 1) != 0)
         {
             FormMain.EndProgramForce(ProcessReturnValues.Exception);
             return;
         }
 
-        if (isCritical)
-            isCriticalErrorTriggered = true;
-
-        if (CanFeedback(false))
-        {
-            var message = Lang.Text("Setup.Feedback.ErrorPrompt.Submit.Message", userMessage);
-            var shouldSend = isCritical
-                ? Interaction.MsgBox(
-                    message,
-                    (MsgBoxStyle)((int)MsgBoxStyle.Critical + (int)MsgBoxStyle.YesNo),
-                    title) == MsgBoxResult.Yes
-                : ModMain.MyMsgBox(
-                    message,
-                    title,
-                    Lang.Text("Setup.Feedback.ErrorPrompt.Submit.Action"),
-                    Lang.Text("Common.Action.Cancel"),
-                    isWarn: true) == 1;
-
-            if (shouldSend)
-                Feedback(false, true);
-            return;
-        }
-
-        var updateMessage = Lang.Text("Setup.Feedback.ErrorPrompt.Update.Message", userMessage);
-        if (isCritical)
-            Interaction.MsgBox(updateMessage, MsgBoxStyle.Critical, title);
-        else
-            ModMain.MyMsgBox(updateMessage, title, isWarn: true);
+        Interaction.MsgBox(userMessage, MsgBoxStyle.Critical, title);
     }
 
     public static string Base64Decode(string text)
@@ -3559,48 +3492,10 @@ public static class ModBase
         return Convert.ToBase64String(bytes);
     }
 
-    // 反馈
-    public static void Feedback(bool showMsgbox = true, bool forceOpenLog = false)
-    {
-        // On Error Resume Next
-        FeedbackInfo();
-        var currentDate = DateTime.Now.ToString("yyyy-M-dd", CultureInfo.InvariantCulture);
-
-        if (forceOpenLog || (showMsgbox &&
-                             ModMain.MyMsgBox(
-                                 Lang.Text("Setup.Feedback.Reminder.Message", currentDate),
-                                 Lang.Text("Setup.Feedback.Reminder.Title"),
-                                 Lang.Text("Common.Action.OpenFolder"),
-                                 Lang.Text("Setup.Feedback.Reminder.NotNeeded")) ==
-                             1)) OpenExplorer(pathData + @"Log\");
-        OpenWebsite("https://github.com/PCL-Community/PCL2-CE/issues/");
-    }
-
-    public static bool CanFeedback(bool showHint)
-    {
-        var stat = UpdateManager.GetVersionStatus();
-        if (stat == UpdateEnums.VersionStatus.Latest) return true;
-
-        if (!showHint) return false;
-
-        if (ModMain.MyMsgBox(
-                stat == UpdateEnums.VersionStatus.NotLatest
-                    ? Lang.Text("Setup.Feedback.Unavailable.NotLatest.Message")
-                    : Lang.Text("Setup.Feedback.Unavailable.CheckFailed.Message"),
-                Lang.Text("Setup.Feedback.Unavailable.Title"),
-                stat == UpdateEnums.VersionStatus.NotLatest
-                    ? Lang.Text("Setup.Feedback.Unavailable.NotLatest.Action")
-                    : Lang.Text("Setup.Feedback.Unavailable.CheckFailed.Action"),
-                Lang.Text("Common.Action.Cancel")) == 1)
-            ModMain.frmMain.PageChange(FormMain.PageType.Setup, FormMain.PageSubType.SetupUpdate);
-
-        return false;
-    }
-
     /// <summary>
     ///     在日志中输出系统诊断信息。
     /// </summary>
-    public static void FeedbackInfo()
+    public static void LogDiagnosticInfo()
     {
         try
         {
@@ -3627,7 +3522,7 @@ public static class ModBase
         catch (Exception ex)
         {
             // Basic fail-safe to replace "On Error Resume Next"
-            LogWrapper.Error(ex, "Failed to collect feedback information");
+            LogWrapper.Error(ex, "Failed to collect diagnostic information");
         }
     }
 

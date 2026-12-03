@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -24,6 +25,46 @@ public class LoggerTest
         var resolved = Path.GetFullPath(directory);
         if (resolved.StartsWith(Path.Combine(Path.GetTempPath(), "BCCLLogFlush-"), System.StringComparison.OrdinalIgnoreCase))
             Directory.Delete(resolved, true);
+    }
+
+    [TestMethod]
+    public async Task CleanupSkipsLockedLogAndContinues()
+    {
+        var directory = Directory.CreateTempSubdirectory("BCCLLogCleanup-");
+        try
+        {
+            var locked = Path.Combine(directory.FullName, "locked.log");
+            var stale = Path.Combine(directory.FullName, "stale.log");
+            File.WriteAllText(locked, "still open");
+            File.WriteAllText(stale, "old log");
+            File.SetCreationTimeUtc(locked, DateTime.UtcNow.AddDays(-2));
+            File.SetCreationTimeUtc(stale, DateTime.UtcNow.AddDays(-1));
+
+            var config = new LoggerConfiguration(directory.FullName, MaxKeepOldFile: 1);
+            string current;
+            using (File.Open(locked, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                await using var logger = new Logger(config);
+                current = logger.CurrentLogFiles[0];
+                logger.Info("current entry");
+                await WaitUntilRemoved(stale);
+                Assert.IsTrue(File.Exists(locked));
+            }
+            Assert.Contains("current entry", File.ReadAllText(current));
+
+            await using var next = new Logger(config);
+            await WaitUntilRemoved(locked);
+            await WaitUntilRemoved(current);
+            Assert.IsTrue(File.Exists(next.CurrentLogFiles[0]));
+        }
+        finally { directory.Delete(recursive: true); }
+
+        async Task WaitUntilRemoved(string path)
+        {
+            for (var retry = 0; retry < 100 && File.Exists(path); retry++)
+                await Task.Delay(20, TestContext.CancellationToken);
+            Assert.IsFalse(File.Exists(path), $"Expected old log to be removed: {Path.GetFileName(path)}");
+        }
     }
 
     [TestMethod]

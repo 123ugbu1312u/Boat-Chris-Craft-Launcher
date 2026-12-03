@@ -60,7 +60,7 @@ public static class ModDownloadLib
     #region Minecraft 下载
 
     /// <summary>
-    ///     下载某个 Minecraft 实例，这会创造一个单独的下载任务，失败会跳过执行并要求反馈。
+    ///     下载某个 Minecraft 实例，这会创建一个单独的下载任务，失败时显示错误详情。
     ///     返回正在下载的任务，若跳过或失败，则返回 Nothing。
     /// </summary>
     /// <param name="Id">所下载的 Minecraft 的版本名。</param>
@@ -122,7 +122,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 "开始 Minecraft 下载失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
             return null;
         }
@@ -188,7 +188,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 "开始 Minecraft 下载失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
         }
     }
@@ -326,6 +326,25 @@ public static class ModDownloadLib
 
     #region Minecraft 下载菜单
 
+    internal const double McDownloadRowHeight = 42d;
+
+    internal static MyCard McDownloadCategoryCard(McVersionCategory category, IReadOnlyList<JsonObject> versions,
+        MyScrollViewer scrollViewer, MyListItem.ClickEventHandler onClick, bool saveOnly)
+    {
+        var list = new McDownloadVersionList(versions, scrollViewer, onClick, saveOnly);
+        var card = new MyCard
+        {
+            Title = $"{McVersionClassifier.GetCategoryDisplayName(category)} ({versions.Count})",
+            Margin = new Thickness(0, 0, 0, 15),
+            // Resizing the entire scroll extent on each animation frame is expensive for long lists.
+            UseAnimation = false,
+            SwapControl = list,
+            IsSwapped = true
+        };
+        card.Children.Add(list);
+        return card;
+    }
+
     public static MyListItem McDownloadListItem(JsonObject entry, MyListItem.ClickEventHandler onClick, bool isSaveOnly)
     {
         // 确定图标
@@ -342,7 +361,7 @@ public static class ModDownloadLib
         var formattedVersion = McFormatter.FormatVersion(entry["id"].ToString()).Replace("_", " ");
         var newItem = new MyListItem
         {
-            Logo = logo, SnapsToDevicePixels = true, Title = formattedVersion, Height = 42d,
+            Logo = logo, SnapsToDevicePixels = true, Title = formattedVersion, Height = McDownloadRowHeight,
             Type = MyListItem.CheckType.Clickable, Tag = entry
         };
         if (entry["lore"] is null)
@@ -526,7 +545,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 "开始 Minecraft 服务端下载失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
         }
     }
@@ -590,7 +609,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 "开始 Minecraft 下载失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
         }
     }
@@ -667,7 +686,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 "开始 OptiFine 下载失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
         }
     }
@@ -707,7 +726,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 "开始 OptiFine 下载失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
         }
     }
@@ -1345,7 +1364,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 "开始 LiteLoader 下载失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
         }
     }
@@ -1434,7 +1453,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 "开始 LiteLoader 安装器下载失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
         }
     }
@@ -1693,7 +1712,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 $"开始 {info.LoaderName} 安装器下载失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
         }
     }
@@ -2619,7 +2638,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 "获取 Forge 推荐版本失败（" + (mcInstance ?? "null") + "）",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
             return null;
         }
@@ -2905,7 +2924,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 "开始 Fabric 安装器下载失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
         }
     }
@@ -3030,7 +3049,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 "开始 Legacy Fabric 安装器下载失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
         }
     }
@@ -3253,7 +3272,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 "开始 LabyMod 安装器下载失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
         }
     }
@@ -3301,7 +3320,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 "开始 LabyMod 安装器下载失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
         }
     }
@@ -3764,7 +3783,7 @@ public static class ModDownloadLib
             ModBase.Log(
                 ex,
                 "开始合并安装失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Download.Error.OperationFailed"));
             try
             {

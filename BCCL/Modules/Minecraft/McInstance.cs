@@ -616,20 +616,6 @@ public class McInstance
                 return false;
             }
 
-            // 检查权限
-            try
-            {
-                Directory.CreateDirectory(PathInstance + @"BCCL\");
-                ModBase.CheckPermissionWithException(PathInstance + @"BCCL\");
-            }
-            catch (Exception ex)
-            {
-                state = McInstanceState.Error;
-                Desc = Lang.Text("Select.Instance.Description.NoPermission");
-                ModBase.Log(ex, "没有访问实例文件夹的权限");
-                return false;
-            }
-
             // 确认 JSON 可用性
             try
             {
@@ -939,7 +925,7 @@ public class McInstance
                 ModBase.Log(
                     ex,
                     Lang.Text("Select.Instance.Error.Load", Name),
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Select.Instance.Error.Load", Name));
             }
             finally

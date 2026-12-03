@@ -1,5 +1,5 @@
+using System;
 using System.IO;
-using BCCL.Core.Utils;
 
 namespace BCCL.Core.App.Configuration.Storage;
 
@@ -16,16 +16,31 @@ public abstract class CommonFileProvider(string path) : IKeyValueFileProvider
 
     public void Sync()
     {
-        if (!File.Exists(FilePath)) Directory.CreateDirectory(Basics.GetParentPath(FilePath)!);
-        var tmpFile = $"{FilePath}.tmp{RandomUtils.NextInt(1, 99999):00000}";
-        var bakFile = $"{FilePath}.bak";
-        using (var stream = new FileStream(tmpFile, FileMode.Create, FileAccess.Write, FileShare.Read))
+        Directory.CreateDirectory(Basics.GetParentPath(FilePath)!);
+        var tmpFile = $"{FilePath}.{Guid.NewGuid():N}.tmp";
+        var created = false;
+        try
         {
-            WriteToStream(stream);
-            stream.Flush(true);
-        }
+            using (var stream = new FileStream(tmpFile, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                created = true;
+                WriteToStream(stream);
+                stream.Flush(true);
+            }
 
-        if (File.Exists(FilePath)) File.Replace(tmpFile, FilePath, bakFile);
-        else File.Move(tmpFile, FilePath);
+            if (File.Exists(FilePath)) File.Replace(tmpFile, FilePath, $"{FilePath}.bak");
+            else File.Move(tmpFile, FilePath);
+        }
+        finally
+        {
+            if (created)
+            {
+                try { File.Delete(tmpFile); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Logging.LogWrapper.Debug($"无法清理配置临时文件 {tmpFile}: {ex.Message}");
+                }
+            }
+        }
     }
 }

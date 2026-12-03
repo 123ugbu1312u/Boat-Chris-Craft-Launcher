@@ -4,6 +4,8 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 using BCCL.Core.App.Configuration.Storage;
 using BCCL.Core.App.Localization;
@@ -42,7 +44,7 @@ public sealed partial class ConfigService
     /// <summary>
     /// 全局共享配置文件路径。
     /// </summary>
-    public static string SharedConfigPath { get; } = Path.Combine(Paths.SharedData, "config.v1.json");
+    public static string SharedConfigPath { get; } = Path.Combine(Paths.LowIntegrityData ?? Paths.SharedData, "config.v1.json");
 
     /// <summary>
     /// 本地配置文件路径。
@@ -157,7 +159,8 @@ public sealed partial class ConfigService
             () => // shared config file
             {
                 // try migrate
-                if (!File.Exists(SharedConfigPath))
+                var sharedConfigExists = File.Exists(SharedConfigPath);
+                if (!sharedConfigExists && Paths.LowIntegrityData is null)
                 {
                     string[] oldPaths = [
                         Path.Combine(Paths.OldSharedData, "Config.json"),
@@ -167,7 +170,16 @@ public sealed partial class ConfigService
                         new ConfigMigration { From = path, To = SharedConfigPath, OnMigration = SharedJsonMigration }));
                 }
                 // load
-                var fileProvider = new JsonFileProvider(SharedConfigPath);
+                var source = Paths.LowIntegrityData is not null && !sharedConfigExists
+                    ? Path.Combine(Paths.SharedData, "config.v1.json")
+                    : SharedConfigPath;
+                JsonFileProvider fileProvider;
+                try { fileProvider = new JsonFileProvider(source) { FilePath = SharedConfigPath }; }
+                catch (ConfigFileInitException ex) when (source != SharedConfigPath)
+                {
+                    Context.Warn("无法从原配置初始化受限会话", ex);
+                    fileProvider = new JsonFileProvider(SharedConfigPath);
+                }
                 ConfigMigration.RemoveRetiredSettings(fileProvider);
                 var storage = new FileConfigStorage(fileProvider);
                 _sharedConfigProvider = storage;
@@ -197,9 +209,24 @@ public sealed partial class ConfigService
                     {
                         ArgumentNullException.ThrowIfNull(argument);
                         var dir = Path.GetFullPath(argument.ToString()!);
-                        LegacyCompatibility.EnsureInstanceData(dir);
                         var configPath = Path.Combine(dir, "BCCL", "config.v1.yml");
-                        if (!File.Exists(dir)) _TryMigrate(dir, [
+                        if (Paths.LowIntegrityData is { } lowData)
+                        {
+                            var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(dir.ToUpperInvariant())));
+                            var scopedPath = Path.Combine(lowData, "InstanceSettings", id, "config.v1.yml");
+                            var source = File.Exists(scopedPath) ? scopedPath : configPath;
+                            YamlFileProvider scoped;
+                            try { scoped = new YamlFileProvider(source) { FilePath = scopedPath }; }
+                            catch (Exception ex) when (source != scopedPath &&
+                                ex is ConfigFileInitException or IOException or UnauthorizedAccessException)
+                            {
+                                Context.Warn("无法从原实例配置初始化受限会话", ex);
+                                scoped = new YamlFileProvider(scopedPath);
+                            }
+                            return new FileConfigStorage(scoped);
+                        }
+                        LegacyCompatibility.EnsureInstanceData(dir);
+                        if (!File.Exists(configPath)) _TryMigrate(configPath, [
                             new ConfigMigration
                             {
                                 From = Path.Combine(dir, "BCCL", "setup.ini"),

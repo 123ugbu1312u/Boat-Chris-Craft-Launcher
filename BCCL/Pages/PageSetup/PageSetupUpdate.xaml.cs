@@ -4,17 +4,18 @@ using System.Windows.Input;
 using BCCL.Core.App;
 using BCCL.Core.Utils;
 using BCCL.Core.App.Localization;
-using BCCL.Core.Utils.OS;
 
 namespace BCCL;
 
 public partial class PageSetupUpdate
 {
-    public VersionDataModel updateInfo;
+    private VersionDataModel? updateInfo;
+    private bool restoringChannel;
 
     public PageSetupUpdate()
     {
         InitializeComponent();
+        TextCurrentVersion.Text = "BCCL " + VersionNameFormat(UpdateManager.BcclVersion);
         Loaded += (_, _) => Init();
     }
 
@@ -23,156 +24,110 @@ public partial class PageSetupUpdate
         ModAnimation.AniControlEnabled += 1;
         TextMirrorCDK.Password = Config.Update.MirrorChyanKey;
 
-        ComboSystemUpdateChannel.SelectedIndex = (int)Config.Update.UpdateChannel;
         ComboSystemUpdateMode.SelectedIndex = (int)Config.Update.UpdateMode;
-        ComboSystemUpdateSource.SelectedIndex = Config.Update.UpdateSource == 1 ? 1 : 0;
+        ComboSystemUpdateSource.SelectedIndex = Config.Update.UpdateSource is >= 0 and <= UpdateManager.WebsiteSourceIndex
+            ? Config.Update.UpdateSource : 0;
+        RestoreChannel();
 
-        TextCurrentVersion.Text = "BCCL " + VersionNameFormat(UpdateManager.BcclVersion);
         ModAnimation.AniControlEnabled -= 1;
         CheckUpdate();
     }
 
     private int checkRequestId;
-
-    private async Task<UpdateStatus> IsLatestAsync(UpdatesWrapperModel source, int requestId)
-    {
-        try
-        {
-            // Keep the selected source and request together while network work runs off the UI thread.
-            var release = await Task.Run(() => source.GetLatestVersion(
-                    UpdateManager.IsCurrentVersionBeta ? UpdateChannel.beta : UpdateChannel.stable,
-                    SystemInfo.IsArm64System ? UpdateArch.arm64 : UpdateArch.x64));
-            if (requestId != checkRequestId) return UpdateStatus.Error;
-            updateInfo = release;
-            if (SemVer.Parse(release.VersionName) <= SemVer.Parse(UpdateManager.BcclVersion))
-            {
-                ModBase.Log("[Update] 已是最新版本");
-                return UpdateStatus.Latest;
-            }
-
-            ModBase.Log("[Update] 有可用的新版本");
-            return UpdateStatus.Available;
-        }
-        catch (Exception ex)
-        {
-            if (requestId != checkRequestId) return UpdateStatus.Error;
-            ModBase.Log(
-                ex,
-                Lang.Text("Setup.Update.Error.NetworkFailed"),
-                ModBase.LogLevel.Hint,
-                userSummary: Lang.Text("Setup.Update.Error.NetworkFailed"));
-            return UpdateStatus.Error;
-        }
-    }
+    private int buttonRefreshId;
 
     public async void CheckUpdate()
     {
         var requestId = ++checkRequestId;
-        var source = UpdateManager.remoteServer;
+        var (source, channel, arch) = UpdateManager.GetUpdateSelection();
         updateInfo = null;
         ModBase.Log("[Update] 开始检查更新");
         CardUpdate.Visibility = Visibility.Collapsed;
         CardCheck.Visibility = Visibility.Visible;
         TextCurrentDesc.Text = Lang.Text("Setup.Update.Checking");
         BtnCheckAgain.IsEnabled = false;
-        var status = await IsLatestAsync(source, requestId);
-        if (requestId != checkRequestId) return;
-        switch (status)
+
+        try
         {
-            case UpdateStatus.Available:
+            var release = await Task.Run(() => source.GetLatestVersion(channel, arch));
+            if (requestId != checkRequestId) return;
+            if (release.UnavailableReason is { } reason)
             {
-                Exception checkUpdateEx = null;
-                try
-                {
-                    TextUpdateName.Text = "BCCL " + VersionNameFormat(updateInfo.VersionName);
-                    var summary = updateInfo.Changelog.Between("<summary>", "</summary>");
-                    if (!updateInfo.Changelog.Contains("<summary>") || string.IsNullOrWhiteSpace(summary.Trim()))
-                        TextChangelog.Text = string.IsNullOrWhiteSpace(updateInfo.Changelog) ? Lang.Text("Setup.Update.Changelog.Empty") : updateInfo.Changelog;
-                    else
-                        TextChangelog.Text = summary;
-                }
-                catch (Exception ex)
-                {
-                    checkUpdateEx = ex;
-                }
-
-                BtnCheckAgain.IsEnabled = true;
-                if (updateInfo is null)
-                {
-                    TextCurrentDesc.Text = Lang.Text("Setup.Update.CheckFailed");
-                    if (checkUpdateEx is not null)
-                        ModBase.Log(
-                            checkUpdateEx,
-                            "[Update] 检查更新失败",
-                            ModBase.LogLevel.Msgbox,
-                            userSummary: Lang.Text("Update.Check.Failed"));
-                    else
-                        ModBase.Log(
-                            "[Update] 检查更新失败",
-                            ModBase.LogLevel.Msgbox,
-                            userSummary: Lang.Text("Update.Check.Failed"));
-                    return;
-                }
-
-                if (UpdateManager.updateLoader is not null && UpdateManager.updateLoader.State == ModBase.LoadState.Loading)
-                {
-                    BtnUpdate_Timer();
-                    BtnUpdate.IsEnabled = false;
-                }
-                else if (UpdateManager.isUpdateWaitingRestart)
-                {
-                    BtnUpdate.Text = Lang.Text("Setup.Update.RestartInstall");
-                    BtnUpdate.IsEnabled = true;
-                }
-                else
-                {
-                    BtnUpdate.Text = Lang.Text("Setup.Update.Install");
-                    BtnUpdate.IsEnabled = true;
-                }
-
-                CardUpdate.Visibility = Visibility.Visible;
-                CardCheck.Visibility = Visibility.Collapsed;
-                break;
+                TextCurrentDesc.Text = reason;
+                return;
             }
-            case UpdateStatus.Latest:
+
+            if (!release.IsNewerThan(SemVer.Parse(UpdateManager.BcclVersion)))
             {
-                CardUpdate.Visibility = Visibility.Collapsed;
-                CardCheck.Visibility = Visibility.Visible;
-                BtnCheckAgain.IsEnabled = true;
+                ModBase.Log("[Update] 已是最新版本");
                 TextCurrentDesc.Text = Lang.Text("Setup.Update.Latest");
-                break;
+                return;
             }
-            case UpdateStatus.Error:
-            {
-                CardUpdate.Visibility = Visibility.Collapsed;
-                CardCheck.Visibility = Visibility.Visible;
-                BtnCheckAgain.IsEnabled = true;
-                TextCurrentDesc.Text = Lang.Text("Setup.Update.CheckFailed");
-                break;
-            }
+
+            ModBase.Log("[Update] 有可用的新版本");
+            updateInfo = release;
+            TextUpdateName.Text = "BCCL " +
+                                  ((release as WebsiteVersionDataModel)?.DisplayVersion ?? VersionNameFormat(release.VersionName));
+            var summary = release.Changelog.Between("<summary>", "</summary>");
+            TextChangelog.Text = release.Changelog.Contains("<summary>") && !string.IsNullOrWhiteSpace(summary) ? summary :
+                string.IsNullOrWhiteSpace(release.Changelog) ? Lang.Text("Setup.Update.Changelog.Empty") : release.Changelog;
+            BtnChangelogDetail.SetResourceReference(MyTextButton.TextProperty, release is WebsiteVersionDataModel
+                ? "Setup.Update.Changelog.View" : "Setup.Update.Changelog.MoreInfo");
+            CardUpdate.Visibility = Visibility.Visible;
+            CardCheck.Visibility = Visibility.Collapsed;
+            RefreshUpdateButton();
+        }
+        catch (Exception ex)
+        {
+            if (requestId != checkRequestId) return;
+            TextCurrentDesc.Text = Lang.Text("Setup.Update.CheckFailed");
+            ModBase.Log(ex, Lang.Text("Setup.Update.Error.NetworkFailed"), ModBase.LogLevel.Hint,
+                userSummary: Lang.Text("Setup.Update.Error.NetworkFailed"));
+        }
+        finally
+        {
+            if (requestId == checkRequestId) BtnCheckAgain.IsEnabled = true;
         }
     }
 
-    public void BtnUpdate_Timer()
+    internal async void RefreshUpdateButton()
     {
-        while (UpdateManager.updateLoader is not null && UpdateManager.updateLoader.State == ModBase.LoadState.Loading)
+        var refreshId = ++buttonRefreshId;
+        var requestId = checkRequestId;
+        while (refreshId == buttonRefreshId && requestId == checkRequestId && CardUpdate.Visibility == Visibility.Visible)
         {
-            ModBase.RunInUi(() => BtnUpdate.Text = Lang.Number(UpdateManager.updateLoader.Progress, "P2"));
-            Thread.Sleep(200);
+            if (UpdateManager.updateLoader is { State: ModBase.LoadState.Loading } loader)
+            {
+                BtnUpdate.Text = Lang.Number(loader.Progress, "P2");
+                BtnUpdate.IsEnabled = false;
+                await Task.Delay(200);
+                continue;
+            }
+
+            BtnUpdate.Text = Lang.Text(UpdateManager.isUpdateWaitingRestart ? "Setup.Update.RestartInstall" : "Setup.Update.Install");
+            BtnUpdate.IsEnabled = true;
+            return;
         }
     }
 
     private void BtnUpdate_Click(object sender, MouseButtonEventArgs e)
     {
-        if (UpdateManager.isUpdateWaitingRestart) UpdateManager.UpdateRestart(true);
-        // 开始更新流程
-        UpdateManager.UpdateStart(UpdateEnums.UpdateType.UpdateNow);
+        if (UpdateManager.isUpdateWaitingRestart)
+        {
+            UpdateManager.UpdateRestart(true);
+            return;
+        }
+
+        BtnUpdate.IsEnabled = false;
+        UpdateManager.UpdateStart(UpdateEnums.UpdateType.UpdateNow, updateInfo);
     }
 
     private void BtnChangelogDetail_Click(object sender, EventArgs e)
     {
         if (updateInfo is null)
             ModMain.MyMsgBox(Lang.Text("Setup.Update.Changelog.Unavailable"), Lang.Text("Setup.Update.Changelog.Title"));
+        else if (updateInfo is WebsiteVersionDataModel)
+            ModBase.OpenWebsite(UpdateManager.ReleasesUrl);
         else
             ModMain.MyMsgBoxMarkdown(updateInfo.Changelog, Lang.Text("Setup.Update.Changelog.Title"));
     }
@@ -186,74 +141,41 @@ public partial class PageSetupUpdate
     private void ComboSystemUpdateSource_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (ModAnimation.AniControlEnabled != 0 || ComboSystemUpdateSource.SelectedIndex < 0) return;
-        Config.Update.UpdateSource = ComboSystemUpdateSource.SelectedIndex;
+        UpdateManager.SetUpdateSelection(ComboSystemUpdateSource.SelectedIndex);
+        RestoreChannel();
         CheckUpdate();
     }
 
-    private void ComboSystemUpdateBranch_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void ComboSystemUpdateChannel_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (ModAnimation.AniControlEnabled != 0)
-            return;
+        if (restoringChannel || !SaveSelectedChannel()) return;
+        CheckUpdate();
+    }
 
-        var isCancelled = false;
-        switch (ComboSystemUpdateChannel.SelectedIndex)
-        {
-            case 0:
-            {
-                break;
-            }
-            case 1:
-            {
-                if (ModMain.MyMsgBox(Lang.Text("Setup.Update.Channel.Beta.Warning.Message"),
-                        Lang.Text("Setup.Update.Channel.Common.Warning.Title"),
-                        Lang.Text("Setup.Update.Channel.Common.Warning.Confirm"),
-                        Lang.Text("Common.Action.Cancel"), isWarn: true) == 2)
-                    isCancelled = true;
-                else
-                    CheckUpdate();
-                break;
-            }
-            case 2:
-            {
-                if (ModMain.MyMsgBox(Lang.Text("Setup.Update.Channel.Dev.Warning.Message"),
-                        Lang.Text("Setup.Update.Channel.Common.Warning.Title"),
-                        Lang.Text("Setup.Update.Channel.Common.Warning.Confirm"),
-                        Lang.Text("Common.Action.Cancel"), isWarn: true) == 2)
-                {
-                    isCancelled = true;
-                    break;
-                }
+    private void UpdateChannelItem_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (ComboSystemUpdateChannel.IsDropDownOpen && ReferenceEquals(sender, ComboSystemUpdateChannel.SelectedItem))
+            SaveSelectedChannel();
+    }
 
-                var confirmText = Lang.Text("Setup.Update.Channel.Dev.FinalConfirm.ExpectedInput");
-                var ret = ModMain.MyMsgBoxInput(
-                    Lang.Text("Setup.Update.Channel.Dev.FinalConfirm.Title"),
-                    Lang.Text("Setup.Update.Channel.Dev.FinalConfirm.Message", confirmText),
-                    button1: Lang.Text("Setup.Update.Channel.Dev.FinalConfirm.Submit"),
-                    button2: Lang.Text("Common.Action.Cancel"), isWarn: true);
-    
-                if (ret == confirmText)
-                {
-                    CheckUpdate();
-                }
-                else
-                {
-                    HintService.Hint(Lang.Text("Setup.Update.Channel.Dev.FinalConfirm.WrongInput"));
-                    isCancelled = true;
-                }
-                break;
-            }
-        }
+    private void ComboSystemUpdateChannel_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (ComboSystemUpdateChannel.IsDropDownOpen && e.Key == Key.Enter) SaveSelectedChannel();
+    }
 
-        if (isCancelled)
-        {
-            ModAnimation.AniControlEnabled += 1;
-            ComboSystemUpdateChannel.SelectedItem = e.RemovedItems[0];
-            ModAnimation.AniControlEnabled -= 1;
-        }
-        else
-        {
-            Config.Update.UpdateChannel = (Core.App.UpdateChannel)ComboSystemUpdateChannel.SelectedIndex;
-        }
+    private bool SaveSelectedChannel()
+    {
+        if (ModAnimation.AniControlEnabled != 0 || ComboSystemUpdateSource.SelectedIndex < 0 ||
+            ComboSystemUpdateChannel.SelectedIndex < 0) return false;
+        UpdateManager.SetUpdateSelection(ComboSystemUpdateSource.SelectedIndex, (UpdateChannel)ComboSystemUpdateChannel.SelectedIndex);
+        return true;
+    }
+
+    private void RestoreChannel()
+    {
+        restoringChannel = true;
+        ComboSystemUpdateChannel.SelectedIndex = (int)UpdateManager.GetUpdateSelection().Channel;
+        restoringChannel = false;
     }
 
     private void TextMirrorCDK_PasswordChanged(object sender, EventArgs e)
@@ -285,13 +207,5 @@ public partial class PageSetupUpdate
     private void BtnCheckAgain_OnClick(object sender, MouseButtonEventArgs e)
     {
         CheckUpdate();
-    }
-
-    private enum UpdateStatus
-    {
-        Checking = 0,
-        Available = 1,
-        Error = 2,
-        Latest = 3
     }
 }

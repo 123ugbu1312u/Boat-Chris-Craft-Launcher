@@ -14,6 +14,7 @@ using Microsoft.Win32;
 using BCCL.Core.App;
 using BCCL.Core.App.Configuration;
 using BCCL.Core.App.Localization;
+using BCCL.Core.Logging;
 using BCCL.Core.Minecraft.IdentityModel.OAuth;
 using BCCL.Core.UI;
 using BCCL.Core.Utils;
@@ -211,7 +212,7 @@ public static class ModMain
                 ModBase.Log(
                     ex,
                     "愚人节主时钟出错",
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Main.Error.OperationFailed"));
             }
         }, "Timer Main Fool");
@@ -666,9 +667,18 @@ public static class ModMain
 
     public static void MyMsgBoxTick()
     {
+        var window = frmMain;
+        if (window is null || window.Dispatcher.HasShutdownStarted)
+            return;
+        if (!window.Dispatcher.CheckAccess())
+        {
+            window.Dispatcher.InvokeAsync(MyMsgBoxTick);
+            return;
+        }
+
         try
         {
-            if (frmMain is null || frmMain.PanMsg is null || frmMain.WindowState == WindowState.Minimized)
+            if (window.PanMsg is null || window.WindowState == WindowState.Minimized)
                 return;
             if (frmMain.PanMsg.Children.Count > 0)
             {
@@ -723,11 +733,7 @@ public static class ModMain
         }
         catch (Exception ex)
         {
-            ModBase.Log(
-                ex,
-                "处理等待中的弹窗失败",
-                ModBase.LogLevel.Feedback,
-                userSummary: Lang.Text("Main.Error.OperationFailed"));
+            LogWrapper.Error(ex, "处理等待中的弹窗失败");
         }
     }
 
@@ -899,7 +905,7 @@ public static class ModMain
             ModBase.Log(
                 ex,
                 "愚人节移动出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Main.Error.OperationFailed"));
         }
     }

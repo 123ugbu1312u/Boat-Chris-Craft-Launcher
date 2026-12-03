@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -72,30 +71,26 @@ public static class ModFolder
             #region 读取自定义（Custom）文件夹，可能没有结果
 
             // 格式：TMZ 12>C://xxx/xx/|Test>D://xxx/xx/|名称>路径
-            foreach (string folder in (IEnumerable)((dynamic)States.Game.Folders).Split("|"))
+            var unavailableFolders = new List<string>();
+            var savedFolders = States.Game.Folders;
+            foreach (var folder in savedFolders.Split('|', StringSplitOptions.RemoveEmptyEntries))
             {
-                if (string.IsNullOrEmpty(folder))
-                    continue;
-                if (!folder.Contains(">") || !folder.EndsWithF(@"\"))
+                var split = folder.IndexOf('>');
+                if (split <= 0 || !folder.EndsWithF(@"\"))
                 {
-                    HintService.Hint(Lang.Text("Select.Folder.Invalid", folder), HintType.Error);
+                    ModBase.Log($"[Minecraft] 无效的文件夹登记：{folder}", ModBase.LogLevel.Debug);
                     continue;
                 }
 
-                var name = folder.Split(">")[0];
-                var path = folder.Split(">")[1];
-                try
+                var name = folder[..split];
+                var path = folder[(split + 1)..];
+                if (!Directory.Exists(path))
                 {
-                    ModBase.CheckPermissionWithException(path);
-                    cacheMcFolderList.Add(new McFolder { Name = name, Location = path, type = McFolder.Types.Custom });
+                    unavailableFolders.Add(folder);
+                    ModBase.Log($"[Minecraft] 已登记的文件夹暂不可用：{path}", ModBase.LogLevel.Debug);
+                    continue;
                 }
-                catch (Exception ex)
-                {
-                    ModMain.MyMsgBox(
-                        Lang.Text("Select.Folder.Invalid.WithDetail", path, ex.ToString()),
-                        Lang.Text("Select.Folder.InvalidTitle"), isWarn: true);
-                    ModBase.Log(ex, $"无法访问 Minecraft 文件夹 {path}");
-                }
+                cacheMcFolderList.Add(new McFolder { Name = name, Location = path, type = McFolder.Types.Custom });
             }
 
             #endregion
@@ -138,7 +133,7 @@ public static class ModFolder
             {
                 var unAdded = true;
                 foreach (var cacheFolder in cacheMcFolderList)
-                    if ((cacheFolder.Location ?? "") == (newOriginalFolder.Location ?? ""))
+                    if (string.Equals(cacheFolder.Location, newOriginalFolder.Location, StringComparison.OrdinalIgnoreCase))
                     {
                         if ((cacheFolder.Name ?? "") != (newOriginalFolder.Name ?? ""))
                             cacheFolder.type = McFolder.Types.RenamedOriginal;
@@ -155,25 +150,29 @@ public static class ModFolder
 
             #region 读取自定义文件夹情况并写入设置
 
-            // 将自定义文件夹情况同步到设置
-            var config = new List<string>();
-            foreach (var Folder in cacheMcFolderList)
-                config.Add(Folder.Name + ">" + Folder.Location);
-            if (!config.Any())
-                config.Add(""); // 防止 0 元素 Join 返回 Nothing
-            States.Game.Folders = config.Join("|");
+            // A disconnected drive must not erase a previously registered folder.
+            var folderConfig = string.Join("|", cacheMcFolderList.Select(folder => $"{folder.Name}>{folder.Location}")
+                .Concat(unavailableFolders));
+            if (folderConfig != savedFolders)
+                States.Game.Folders = folderConfig;
 
             #endregion
 
             // 若没有可用文件夹，则创建 .minecraft
             if (!cacheMcFolderList.Any())
             {
-                Directory.CreateDirectory(ModBase.exePath + @".minecraft\versions\");
+                var fallback = Path.Combine(ModBase.exePath, ".minecraft");
+                try { Directory.CreateDirectory(Path.Combine(fallback, "versions")); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    ModBase.Log(ex, "[Minecraft] 无法创建默认游戏文件夹，改用启动器数据目录");
+                    fallback = Path.Combine(Paths.Data, ".minecraft");
+                    Directory.CreateDirectory(Path.Combine(fallback, "versions"));
+                }
                 cacheMcFolderList.Add(new McFolder
-                    { Name = Lang.Text("Select.Folder.CurrentFolder"), Location = ModBase.exePath + @".minecraft\", type = McFolder.Types.Original });
+                    { Name = Lang.Text("Select.Folder.CurrentFolder"), Location = fallback + @"\", type = McFolder.Types.Original });
             }
 
-            foreach (var Folder in cacheMcFolderList) McFolderLauncherProfilesJsonCreate(Folder.Location);
             if (Config.Debug.AddRandomDelay)
                 Thread.Sleep(RandomUtils.NextInt(200, 2000));
 
@@ -186,7 +185,7 @@ public static class ModFolder
             ModBase.Log(
                 ex,
                 Lang.Text("Select.Folder.Error.Load"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Select.Folder.Error.Load"));
         }
     }
@@ -218,12 +217,17 @@ public static class ModFolder
             ModBase.WriteFile(Path.Combine(folder, "launcher_profiles.json"), resultJson, encoding: Encoding.GetEncoding("GB18030"));
             ModBase.Log("[Minecraft] 已创建 launcher_profiles.json：" + folder);
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ModBase.Log(ex, $"创建 launcher_profiles.json 失败（{folder}）", ModBase.LogLevel.Normal);
+            HintService.Hint(Lang.Text("Select.Folder.WriteAccessDenied", folder), HintType.Error);
+        }
         catch (Exception ex)
         {
             ModBase.Log(
                 ex,
                 "创建 launcher_profiles.json 失败（" + folder + "）",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Folder.Error.OperationFailed"));
         }
     }

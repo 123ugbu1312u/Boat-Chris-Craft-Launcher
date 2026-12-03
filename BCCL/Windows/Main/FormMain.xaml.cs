@@ -7,6 +7,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using BCCL.Core.App;
 using BCCL.Core.Minecraft.Profile;
 using BCCL.Core.App.IoC;
@@ -90,7 +92,6 @@ public partial class FormMain
         InitializeComponent();
         InitializeNavigationDock();
         InitializeWorkbench();
-        Loaded += PreloadMultiplayerOnLoaded;
         Opacity = 0d;
         try
         {
@@ -184,8 +185,6 @@ public partial class FormMain
         // MinWidth = 50
         // #End If
         Topmost = false;
-        if (ModMain.frmStart is not null)
-            ModMain.frmStart.Close(new TimeSpan(0, 0, 0, 0, (int)Math.Round(400d / ModAnimation.aniSpeed)));
         // 更改窗口
         // Top = (GetWPFSize(My.Computer.Screen.WorkingArea.Height) - Height) / 2
         // Left = (GetWPFSize(My.Computer.Screen.WorkingArea.Width) - Width) / 2
@@ -193,20 +192,10 @@ public partial class FormMain
         ShowWindowToTop();
         var hwndSource = (HwndSource)PresentationSource.FromVisual(this);
         hwndSource.AddHook(WndProc);
-        ModAnimation.AniStart(new[]
-        {
-            ModAnimation.AaCode(() => ModAnimation.AniControlEnabled -= 1, 50),
-            ModAnimation.AaOpacity(this, Config.Preference.Theme.WindowOpacity / 1000d + 0.4d, 260, 40),
-            ModAnimation.AaDouble(i => TransformPos.Y += (double)i, -TransformPos.Y, 430,
-                30, new ModAnimation.AniEaseOutFluent()),
-            ModAnimation.AaCode(() =>
-            {
-                RenderTransform = null;
-                isWindowLoadFinished = true;
-                ModBase.Log(
-                    $"[System] DPI：{ModBase.dpi}，系统版本：{Environment.OSVersion.VersionString}，BCCL 位置：{Basics.ExecutablePath}");
-            }, after: true)
-        }, "Form Show");
+        // Applying preferences sets the final opacity before the first frame.
+        Opacity = 0;
+        ContentRendered += StartOpeningAnimation;
+        ModAnimation.AniStart(ModAnimation.AaCode(() => ModAnimation.AniControlEnabled -= 1, 50), "Form Show Controls");
         // Timer 启动
         ModAnimation.AniStart();
         ModMain.TimerMainStart();
@@ -270,7 +259,7 @@ public partial class FormMain
                     ModBase.Log(
                         ex,
                         "初始化加载池运行失败",
-                        ModBase.LogLevel.Feedback,
+                        ModBase.LogLevel.ErrorDialog,
                         userSummary: Lang.Text("Main.Error.OperationFailed"));
                 }
 
@@ -281,12 +270,58 @@ public partial class FormMain
                 ModBase.Log(
                     ex,
                     "初始弹窗提示运行失败",
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Main.Error.OperationFailed"));
             }
         }, "Start Loader", ThreadPriority.BelowNormal);
 
         ModBase.Log($"[Start] 第三阶段加载用时：{TimeUtils.GetTimeTick() - ModBase.applicationStartTick} ms");
+    }
+
+    private void StartOpeningAnimation(object? sender, EventArgs e)
+    {
+        ContentRendered -= StartOpeningAnimation;
+        // Let the loaded controls finish their initial layout before starting the clock.
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (closeRequested || Lifecycle.HasShutdownStarted) return;
+            var speed = ModAnimation.aniSpeed;
+            ModMain.frmStart?.Close(TimeSpan.FromMilliseconds(400 / speed));
+            var offset = TransformPos.Y;
+            var opacity = Config.Preference.Theme.WindowOpacity / 1000d + 0.4d;
+            Opacity = opacity;
+            TransformPos.Y = 0;
+            if (Config.Debug.AnimationSpeed >= 30)
+            {
+                FinishOpeningAnimation();
+                return;
+            }
+
+            var fade = new DoubleAnimation(0, opacity, TimeSpan.FromMilliseconds(260 / speed))
+                { FillBehavior = FillBehavior.Stop };
+            var slide = new DoubleAnimation(offset, 0, TimeSpan.FromMilliseconds(430 / speed))
+                { FillBehavior = FillBehavior.Stop, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+            var frameRate = Math.Clamp(Config.System.AnimationFpsLimit, 0, 59) + 1;
+            Timeline.SetDesiredFrameRate(fade, frameRate);
+            Timeline.SetDesiredFrameRate(slide, frameRate);
+            slide.Completed += (_, _) => FinishOpeningAnimation();
+            BeginAnimation(OpacityProperty, fade);
+            TransformPos.BeginAnimation(TranslateTransform.YProperty, slide);
+        }, DispatcherPriority.Background);
+    }
+
+    private void FinishOpeningAnimation()
+    {
+        RenderTransform = null;
+        isWindowLoadFinished = true;
+        ModBase.Log($"[System] DPI：{ModBase.dpi}，系统版本：{Environment.OSVersion.VersionString}，BCCL 位置：{Basics.ExecutablePath}");
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (closeRequested || Lifecycle.HasShutdownStarted) return;
+            RecommendedServers.Start();
+            DailyResourceRecommendations.StartWarmup();
+            _ = InitializeMultiplayerWorkspace().PrepareAsync();
+        }, DispatcherPriority.Background);
     }
 
     // 根据打开次数触发的事件
@@ -321,8 +356,6 @@ public partial class FormMain
         if ((int)Config.Launch.GameWindowMode == 5)
             Config.Launch.GameWindowMode = GameWindowSizeMode.Default;
 
-        // 更新后展示社区版提示
-        UpdateManager.ShowCEAnnounce();
         // 输出更新日志
         if (lastVersionCode <= 0)
             return;
@@ -456,90 +489,106 @@ public partial class FormMain
         {
             // 魔改窗口边缘判定
             source.AddHook(_SizeWndProc);
+            MediaHotkeys = new CaptureHotkeys(source, OnCaptureHotkey);
+            Closed += (_, _) => MediaHotkeys.Dispose();
         }
         // WindowChrome owns the frameless, rounded native region. Extending DWM glass
         // over the client area here would restore the unwanted outer window surface.
     }
 
+    internal CaptureHotkeys? MediaHotkeys { get; private set; }
+
+    private void OnCaptureHotkey(bool recording)
+    {
+        if (closeRequested || ModBase.isProgramEnded || !isWindowLoadFinished) return;
+        var tools = ModMain.frmToolsLeft ??= new PageToolsLeft();
+        ((PageToolsCapture)tools.PageGet(PageSubType.ToolsCapture)).HandleHotkey(this, recording);
+    }
+
     // 关闭
     private void FormMain_Closing(object sender, CancelEventArgs e)
     {
-        EndProgram(true);
+        if (ModBase.isProgramEnded) return;
         e.Cancel = true;
+        EndProgram(true);
+    }
+
+    private bool closeRequested;
+
+    private async void FinishCaptureBeforeExit(Task pending, bool isUpdating)
+    {
+        try { await pending; }
+        catch (Exception error) { ModBase.Log(error, "[Capture] Finishing before exit failed", ModBase.LogLevel.Debug); }
+        AnimateBeforeExit(isUpdating);
     }
 
     /// <summary>
-    ///     正常关闭程序。程序将在执行此方法后约 0.3s 退出。
+    ///     正常关闭程序。
     /// </summary>
     /// <param name="sendWarning">是否在还有下载任务未完成时发出警告。</param>
     /// <param name="isUpdating">是否正在更新重启</param>
-    public void EndProgram(bool sendWarning, bool isUpdating = false)
+    public void EndProgram(bool sendWarning, bool isUpdating = false) =>
+        ModBase.RunInUiWait(() => BeginExit(sendWarning, isUpdating));
+
+    private void BeginExit(bool sendWarning, bool isUpdating)
     {
-        // 发出警告
+        if (closeRequested || ModBase.isProgramEnded) return;
+        closeRequested = true;
         if (sendWarning && ModNet.HasDownloadingTask())
         {
-            if (ModMain.MyMsgBox(Lang.Text("Main.Exit.HasDownloadingTask"), Lang.Text("Common.Dialog.Title"), Lang.Text("Common.Action.Confirm"), Lang.Text("Common.Action.Cancel")) == 1)
-                // 强行结束下载任务
-                ModBase.RunInNewThread(() =>
-                {
-                    ModBase.Log("[System] 正在强行停止任务");
-                    foreach (var Task in ModLoader.loaderTaskbar.ToList())
-                        Task.Abort();
-                }, "强行停止下载任务");
-            else
+            if (ModMain.MyMsgBox(Lang.Text("Main.Exit.HasDownloadingTask"), Lang.Text("Common.Dialog.Title"), Lang.Text("Common.Action.Confirm"), Lang.Text("Common.Action.Cancel")) != 1)
+            {
+                closeRequested = false;
                 return;
+            }
+            ModBase.RunInNewThread(() =>
+            {
+                ModBase.Log("[System] 正在强行停止任务");
+                foreach (var task in ModLoader.loaderTaskbar.ToList())
+                    task.Abort();
+            }, "强行停止下载任务");
         }
 
-        // 关闭联机大厅
-        // Await LobbyController.CloseAsync().ConfigureAwait(False)
-        // 关闭
-        ModBase.RunInUiWait(() =>
+        var pendingCapture = ModMain.frmToolsLeft?.FinishCaptureAsync() ?? Task.CompletedTask;
+        if (!pendingCapture.IsCompletedSuccessfully)
         {
-            // 清理视频背景
-            VideoBack.Stop();
-            VideoBack.Source = null;
-            VideoBack.Close();
-            IsHitTestVisible = false;
-            if (RenderTransform is null)
-            {
-                var transformPos = new TranslateTransform(0d, 0d);
-                var transformRotate = new RotateTransform(0d);
-                var transformScale = new ScaleTransform(1d, 1d);
-                transformScale.CenterX = Width / 2d;
-                transformScale.CenterY = Height / 2d;
-                RenderTransform = new TransformGroup
-                    { Children = new TransformCollection([transformRotate, transformPos, transformScale]) };
-                ModAnimation.AniStart(new[]
-                {
-                    ModAnimation.AaOpacity(this, -Opacity, 140, 40,
-                        new ModAnimation.AniEaseOutFluent(ModAnimation.AniEasePower.Weak)),
-                    ModAnimation.AaDouble(i =>
-                    {
-                        transformScale.ScaleX += (double)i;
-                        transformScale.ScaleY += (double)i;
-                    }, 0.88d - transformScale.ScaleX, 180),
-                    ModAnimation.AaDouble(i => transformPos.Y += (double)i,
-                        20d - transformPos.Y, 180, 0,
-                        new ModAnimation.AniEaseOutFluent(ModAnimation.AniEasePower.Weak)),
-                    ModAnimation.AaDouble(i => transformRotate.Angle += (double)i,
-                        0.6d - transformRotate.Angle, 180, 0,
-                        new ModAnimation.AniEaseInoutFluent(ModAnimation.AniEasePower.Weak)),
-                    ModAnimation.AaCode(() =>
-                    {
-                        IsHitTestVisible = false;
-                        Visibility = Visibility.Collapsed;
-                        ShowInTaskbar = false;
-                    }, 210),
-                    ModAnimation.AaCode(() => EndProgramForce(force: false, isUpdating: isUpdating), 230)
-                }, "Form Close");
-            }
-            else
-            {
-                EndProgramForce(force: false, isUpdating: isUpdating);
-            }
+            FinishCaptureBeforeExit(pendingCapture, isUpdating);
+            return;
+        }
+        AnimateBeforeExit(isUpdating);
+    }
 
-            ModBase.Log("[System] 收到关闭指令");
-        });
+    private void AnimateBeforeExit(bool isUpdating)
+    {
+        if (ModBase.isProgramEnded) return;
+        ModBase.Log("[System] 收到关闭指令");
+        IsHitTestVisible = false;
+        StopNavigationRendering();
+
+        void FinishExit()
+        {
+            if (ModBase.isProgramEnded) return;
+            Hide();
+            try { VideoBack.Close(); }
+            finally { EndProgramForce(force: false, isUpdating: isUpdating); }
+        }
+
+        if (!isWindowLoadFinished || !IsVisible || WindowState == WindowState.Minimized || Config.Debug.AnimationSpeed >= 30)
+        {
+            // A system close request must return from the Closing event before hiding the window.
+            Dispatcher.InvokeAsync(FinishExit);
+            return;
+        }
+
+        try
+        {
+            if (TryPlayCloseAnimation(this, TimeSpan.FromMilliseconds(235 / ModAnimation.aniSpeed), FinishExit)) return;
+        }
+        catch (Exception error)
+        {
+            ModBase.Log(error, "[System] 关闭动画启动失败", ModBase.LogLevel.Debug);
+        }
+        Dispatcher.InvokeAsync(FinishExit);
     }
 
     private static bool isLogShown;
@@ -554,12 +603,12 @@ public partial class FormMain
         ModAnimation.AniControlEnabled += 1;
         if (UpdateManager.isUpdateWaitingRestart && !isUpdating)
             UpdateManager.UpdateRestart(false, false);
+        UpdateManager.CancelDownloadsOnExit();
         if (returnCode == ModBase.ProcessReturnValues.Exception)
         {
             if (!isLogShown)
             {
-                ModBase.FeedbackInfo();
-                ModBase.Log("请在 https://github.com/PCL-Community/PCL2-CE/issues 提交错误报告，以便于社区解决此问题！（这也有可能是原版 BCCL 的问题）");
+                ModBase.LogDiagnosticInfo();
                 isLogShown = true;
                 ModBase.ShellOnly(LogWrapper.CurrentLogger.CurrentLogFiles.Last());
             }
@@ -825,7 +874,7 @@ public partial class FormMain
             ModBase.Log(
                 ex,
                 "切回窗口时出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Main.Error.OperationFailed"));
         }
     }
@@ -872,7 +921,7 @@ public partial class FormMain
             ModBase.Log(
                 ex,
                 "处理拖放时出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Main.Error.OperationFailed"));
         }
     }
@@ -948,7 +997,7 @@ public partial class FormMain
             ModBase.Log(
                 ex,
                 "接取拖拽事件失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Main.Error.OperationFailed"));
         }
     }
@@ -1181,7 +1230,7 @@ public partial class FormMain
                     ModBase.Log(
                         ex,
                         "自主错误报告分析失败",
-                        ModBase.LogLevel.Feedback,
+                        ModBase.LogLevel.ErrorDialog,
                         userSummary: Lang.Text("Main.Error.OperationFailed"));
                 }
             } while (false);
@@ -1423,10 +1472,13 @@ public partial class FormMain
         SetupJava = 9,
         SetupLauncherMisc = 10,
         SetupLauncherLanguage = 11,
+        SetupSkinLibrary = 12,
 
         ToolsGameLink = 1,
         ToolsTest = 3,
         ToolsDailyRecommendations = 4,
+        ToolsCapture = 5,
+        ToolsSkinLibrary = 6,
 
         VersionOverall = 0,
         VersionSetup = 1,
@@ -1935,7 +1987,7 @@ public partial class FormMain
             ModBase.Log(
                 ex,
                 "切换主要页面失败（ID " + (int)pageCurrent.page + "）",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Main.Error.OperationFailed"));
         }
         finally
@@ -2220,7 +2272,7 @@ public partial class FormMain
             ModBase.Log(
                 ex,
                 "强制关闭所有 Minecraft 失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Main.Error.OperationFailed"));
         }
     }

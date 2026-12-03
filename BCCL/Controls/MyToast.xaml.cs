@@ -87,6 +87,21 @@ public partial class MyToast
 
     private double _targetHeight;
 
+    internal void SetActions(IEnumerable<HintService.ToastAction> actions)
+    {
+        PanActions.Visibility = Visibility.Visible;
+        TitleText.TextWrapping = TextWrapping.Wrap;
+        DisplayDuration = 18_000;
+        foreach (var action in actions)
+        {
+            var button = new Button { Margin = new Thickness(0, 3, 6, 0) };
+            button.SetResourceReference(StyleProperty, "LauncherActionButton");
+            button.SetResourceReference(ContentControl.ContentProperty, action.Key);
+            button.Click += (_, _) => { action.Run(); };
+            PanActions.Children.Add(button);
+        }
+    }
+
     public void Show()
     {
         if (Parent is not Panel)
@@ -234,7 +249,8 @@ public partial class MyToast
         _dragPending = false;
         if (IsDismissing)
             return;
-        if (IsDescendantOf(e.OriginalSource as DependencyObject, BtnClose))
+        if (IsDescendantOf(e.OriginalSource as DependencyObject, BtnClose) ||
+            IsDescendantOf(e.OriginalSource as DependencyObject, PanActions))
             return;
         _dragReference = Parent as FrameworkElement;
         if (_dragReference is null)

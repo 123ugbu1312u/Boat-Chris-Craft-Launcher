@@ -34,6 +34,7 @@ public partial class PageSetupLaunch
         if (isLoad)
             return;
         isLoad = true;
+        _ = RefreshVulkanSupportAsync();
 
         ModAnimation.AniControlEnabled += 1;
         Reload();
@@ -44,6 +45,14 @@ public partial class PageSetupLaunch
         timer.Tick += (_, _) => RefreshRam();
         timer.Start();
         RectRamGame.SizeChanged += (s, e) => RefreshRamText();
+    }
+
+    private async Task RefreshVulkanSupportAsync()
+    {
+        var supported = await Diagnostics.VulkanSupport.CheckAsync();
+        LabVulkanSupport.SetResourceReference(TextBlock.TextProperty, supported
+            ? "Setup.Launch.Advanced.VulkanSupport.Supported"
+            : "Setup.Launch.Advanced.VulkanSupport.Unsupported");
     }
 
     public void Reload()
@@ -108,7 +117,7 @@ public partial class PageSetupLaunch
             ModBase.Log(
                 ex,
                 Lang.Text("Setup.Launch.Error.LoadFailed"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Setup.Launch.Error.LoadFailed"));
         }
     }

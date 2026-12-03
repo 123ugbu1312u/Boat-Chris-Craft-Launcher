@@ -129,7 +129,7 @@ public class MyComboBox : ComboBox
             ModBase.Log(
                 ex,
                 "初始化可编辑文本框失败（" + (Name ?? "") + "）",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Application.Control.Error.OperationFailed"));
         }
     }
@@ -217,7 +217,7 @@ public class MyComboBox : ComboBox
             ModBase.Log(
                 ex,
                 "设置下拉框属性失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Application.Control.Error.OperationFailed"));
         }
     }

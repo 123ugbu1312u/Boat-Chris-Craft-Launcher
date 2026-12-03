@@ -90,7 +90,7 @@ public partial class PageSpeedLeft
             ModBase.Log(
                 ex,
                 "任务管理左栏监视出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Speed.Error.OperationFailed"));
         }
 
@@ -106,7 +106,7 @@ public partial class PageSpeedLeft
             ModBase.Log(
                 ex,
                 "任务管理右栏监视出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Speed.Error.OperationFailed"));
         }
     }
@@ -245,7 +245,7 @@ public partial class PageSpeedLeft
                                     ModBase.Log(
                                         ex,
                                         $"刷新任务管理卡片 {loader.name} 失败",
-                                        ModBase.LogLevel.Feedback,
+                                        ModBase.LogLevel.ErrorDialog,
                                         userSummary: Lang.Text("Speed.Error.OperationFailed"));
                                 }
                             } while (false);
@@ -261,7 +261,7 @@ public partial class PageSpeedLeft
                     ModBase.Log(
                         ex,
                         $"更新任务管理显示失败（{loader.State}）",
-                        ModBase.LogLevel.Feedback,
+                        ModBase.LogLevel.ErrorDialog,
                         userSummary: Lang.Text("Speed.Error.OperationFailed"));
                 }
             }
@@ -373,7 +373,7 @@ public partial class PageSpeedLeft
                     ModBase.Log(
                         ex,
                         "添加任务管理卡片失败",
-                        ModBase.LogLevel.Feedback,
+                        ModBase.LogLevel.ErrorDialog,
                         userSummary: Lang.Text("Speed.Error.OperationFailed"));
                 }
             }
@@ -383,7 +383,7 @@ public partial class PageSpeedLeft
             ModBase.Log(
                 ex,
                 "刷新任务管理显示失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Speed.Error.OperationFailed"));
         }
     }

@@ -1,12 +1,11 @@
+using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using BCCL.Core.App.IoC;
 using BCCL.Core.App.Localization;
 using BCCL.Core.UI;
-using BCCL.Core.Utils;
 
 namespace BCCL.Core.App.Tools;
 
@@ -17,6 +16,11 @@ public sealed partial class DependencyCheckService
     [LifecycleStart]
     private static async Task _StartAsync()
     {
+        if (Paths.IsLowIntegrity)
+        {
+            Context.Debug("受限会话跳过 Microsoft Store 依赖提示");
+            return;
+        }
         Context.Info(Lang.Text("Tools.Test.Dependency.Checking"));
 
         if (RuntimeInformation.OSArchitecture.Equals(Architecture.Arm64))
@@ -29,13 +33,19 @@ public sealed partial class DependencyCheckService
 
     private static async Task _CheckAndAskAsync(string packageId, string packageName, string storeId)
     {
-        if (!await _CheckPackageAsync(packageId))
+        if (await _CheckPackageAsync(packageId).ConfigureAwait(false) == false)
         {
             Context.Info($"检测到依赖缺失 (package-id = {packageId})");
             var selection = MsgBoxWrapper.Show(
                 Lang.Text("Tools.Test.Dependency.MissingMessage", packageName),
                 buttons: [Lang.Text("Common.Action.Confirm"), Lang.Text("Tools.Test.Dependency.Later")]);
-            if (selection == 1) _LaunchMsStore(storeId);
+            if (selection != 1) return;
+            try { _LaunchMsStore(storeId); }
+            catch (Exception error) when (error is Win32Exception or UnauthorizedAccessException or InvalidOperationException)
+            {
+                Context.Warn("无法打开 Microsoft Store", error);
+                HintWrapper.Show(Lang.Text("Tools.Test.Dependency.StoreUnavailable"), HintTheme.Warning);
+            }
         }
     }
 
@@ -51,9 +61,9 @@ public sealed partial class DependencyCheckService
         ps.Start();
     }
 
-    private static async Task<bool> _CheckPackageAsync(string id)
+    private static async Task<bool?> _CheckPackageAsync(string id)
     {
-        var command = $"Get-AppxPackage -Name *{id}* | ConvertTo-Json";
+        var command = $"$ErrorActionPreference='Stop'; if (Get-AppxPackage -Name '{id}') {{ 'Installed' }}";
 
         var psi = new ProcessStartInfo()
         {
@@ -65,46 +75,20 @@ public sealed partial class DependencyCheckService
             CreateNoWindow = true
         };
 
-        using var ps = new Process() { StartInfo = psi };
-        ps.Start();
-
-        JsonNode? jnode;
         try
         {
-            // ConvertTo-Json 结构不一定可靠，不太能 Serialize
-            jnode = await JsonNode.ParseAsync(ps.StandardOutput.BaseStream, JsonCompat.NodeOptions, JsonCompat.DocumentOptions);
+            using var ps = new Process() { StartInfo = psi };
+            if (!ps.Start()) return null;
+            var output = ps.StandardOutput.ReadToEndAsync();
+            var error = ps.StandardError.ReadToEndAsync();
+            await ps.WaitForExitAsync().ConfigureAwait(false);
+            if (ps.ExitCode == 0) return (await output.ConfigureAwait(false)).Trim() == "Installed";
+            Context.Debug($"无法判断组件 {id} 是否已安装：{await error.ConfigureAwait(false)}");
         }
-        catch
+        catch (Exception error) when (error is Win32Exception or UnauthorizedAccessException or InvalidOperationException)
         {
-            return false;
+            Context.Warn($"无法检查组件 {id}", error);
         }
-
-        if (jnode is null) return false;
-        if (jnode.GetValueKind().Equals(JsonValueKind.Array))
-        {
-            var hasPack = false;
-            foreach (var node in jnode.AsArray())
-            {
-                if (node is not null && CheckPackSuit(node, id))
-                {
-                    hasPack = true;
-                    break;
-                }
-
-            }
-
-            return hasPack;
-        }
-        else
-        {
-            return CheckPackSuit(jnode, id);
-        }
-
-        // 检查当前的 JsonNode 下是否是符合的包
-        static bool CheckPackSuit(JsonNode jnode, string id)
-        {
-            var findedPackName = JsonCompat.ToObject<string>(jnode["Name"]);
-            return findedPackName is not null && findedPackName.Contains(id);
-        }
+        return null;
     }
 }

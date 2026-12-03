@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Text;
 using BCCL.Core.App;
 using BCCL.Core.Minecraft.IdentityModel;
 using BCCL.Core.Minecraft.Profile.Authentication;
@@ -18,7 +19,7 @@ public sealed class MicrosoftOAuthConfigurationTest
     [TestMethod]
     public void ReleaseBuildCanReadRuntimePublicClientId()
     {
-        WithRuntimeId($"  {RuntimeId}  ", () =>
+        WithRuntimeId($"  {{{RuntimeId.ToUpperInvariant()}}}  ", () =>
         {
             Assert.AreEqual(RuntimeId, Secrets.MSOAuthClientId);
             _ = new MicrosoftProvider();
@@ -26,12 +27,17 @@ public sealed class MicrosoftOAuthConfigurationTest
     }
 
     [TestMethod]
-    public void EmptyRuntimeSettingUsesEmbeddedApplicationId()
+    [DataRow(" ")]
+    [DataRow("not-an-app-id")]
+    [DataRow("00000000-0000-0000-0000-000000000000")]
+    public void MissingOrInvalidRuntimeSettingUsesEmbeddedApplicationId(string runtimeId)
     {
-        WithRuntimeId(" ", () =>
+        WithRuntimeId(runtimeId, () =>
         {
-            var embedded = typeof(Secrets).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-                .FirstOrDefault(attribute => attribute.Key == "BCCL.MicrosoftOAuthClientId")?.Value ?? "";
+            var metadata = typeof(Secrets).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().ToArray();
+            Assert.IsFalse(metadata.Any(attribute => attribute.Key == "BCCL.MicrosoftOAuthClientId"));
+            var encoded = metadata.FirstOrDefault(attribute => attribute.Key == "BCCL.MicrosoftOAuthClientIdBase64")?.Value;
+            var embedded = encoded is null ? "" : Encoding.UTF8.GetString(Convert.FromBase64String(encoded));
             Assert.AreEqual(embedded, Secrets.MSOAuthClientId);
             if (embedded.Length == 0)
                 Assert.ThrowsExactly<IdentityModelConfigurationException>(() => new MicrosoftProvider());

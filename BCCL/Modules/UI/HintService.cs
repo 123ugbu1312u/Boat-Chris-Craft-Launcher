@@ -5,11 +5,14 @@ namespace BCCL;
 
 public static class HintService
 {
+    internal sealed record ToastAction(string Key, Action Run);
+
     private struct HintMessage
     {
         public string Text;
         public HintType Type;
         public bool Log;
+        public ToastAction[]? Actions;
     }
 
     private static ModBase.SafeList<HintMessage> HintWaiting
@@ -24,6 +27,9 @@ public static class HintService
         if (HintWaiting.Any(h => h.Text == normalized && h.Type == type)) return;
         HintWaiting.Add(new HintMessage { Text = normalized, Type = type, Log = log });
     }
+
+    internal static void HintWithActions(string text, HintType type, params ToastAction[] actions) =>
+        HintWaiting.Add(new HintMessage { Text = text, Type = type, Log = true, Actions = actions });
 
     public static void HintWrapper_OnShow(string message, HintTheme messageTheme)
     {
@@ -52,7 +58,7 @@ public static class HintService
 
             var currentHint = HintWaiting[0];
 
-            var duplicate = ModMain.frmMain.PanHint.Children.OfType<MyToast>()
+            var duplicate = currentHint.Actions is not null ? null : ModMain.frmMain.PanHint.Children.OfType<MyToast>()
                 .FirstOrDefault(t => !t.IsDismissing && t.Context == currentHint.Text && t.ToastType == currentHint.Type);
             if (duplicate != null)
             {
@@ -82,6 +88,8 @@ public static class HintService
                 },
                 DisplayDuration = (800d + ModBase.MathClamp(currentHint.Text.Length, 5d, 23d) * 180d) * ModAnimation.aniSpeed
             };
+
+            if (currentHint.Actions is { } actions) toast.SetActions(actions);
 
             ModMain.frmMain.PanHint.Children.Add(toast);
             toast.Show();

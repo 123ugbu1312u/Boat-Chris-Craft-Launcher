@@ -18,6 +18,11 @@ internal static class Program
     {
         // A silent elevated helper must run before WPF/lifecycle and the main launcher's single-instance lock.
         var commandArgs = Environment.GetCommandLineArgs();
+        if (commandArgs.Length == 2 && commandArgs[1] == Diagnostics.VulkanSupport.ProbeArgument)
+        {
+            Environment.ExitCode = Diagnostics.VulkanSupport.ProbeHardware() ? 0 : 1;
+            return;
+        }
         if (commandArgs.Length is 2 or 3 && commandArgs[1] == "--verify-popup")
         {
             Environment.ExitCode = Diagnostics.PopupVerification.Run(commandArgs.Length == 3 ? commandArgs[2] : null);
@@ -64,8 +69,6 @@ internal static class Program
             var form = new FormMain();
             return form;
         };
-        Lifecycle.When(LifecycleState.Loaded, RecommendedServers.Start);
-        Lifecycle.When(LifecycleState.WindowCreated, DailyResourceRecommendations.StartWarmup);
         // From dotnet/wpf #2393: fix tablet devices broken on .NET Core 3.0+
         _ = Tablet.TabletDevices;
         // Start lifecycle

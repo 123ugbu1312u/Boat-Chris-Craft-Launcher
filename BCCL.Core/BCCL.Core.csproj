@@ -47,9 +47,12 @@
     <ItemGroup>
         <PackageReference Include="System.IO.Pipes.AccessControl" Version="5.0.0" />
     </ItemGroup>
+    <PropertyGroup>
+        <MicrosoftOAuthClientId Condition="'$(MicrosoftOAuthClientId)' == ''">$(BCCL_MS_CLIENT_ID)</MicrosoftOAuthClientId>
+    </PropertyGroup>
     <ItemGroup Condition="'$(MicrosoftOAuthClientId)' != ''">
-        <!-- Public application ID only; no client secret is used by the device-code flow. -->
-        <AssemblyMetadata Include="BCCL.MicrosoftOAuthClientId" Value="$(MicrosoftOAuthClientId)" />
+        <!-- Write the public application ID in encoded form to the generated assembly metadata. -->
+        <AssemblyMetadata Include="BCCL.MicrosoftOAuthClientIdBase64" Value="$([MSBuild]::ConvertToBase64('$(MicrosoftOAuthClientId)'))" />
     </ItemGroup>
     <ItemGroup>
         <!-- UI -->

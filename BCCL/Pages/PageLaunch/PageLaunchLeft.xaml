@@ -28,7 +28,7 @@
             <TextBlock Text="{DynamicResource Workbench.Launch}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrushGray1}" />
             <TextBlock Text="{DynamicResource Workbench.Account}" Margin="0,5,0,0" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}" />
         </StackPanel>
-        <Grid x:Name="PanInstanceActions" Grid.Row="3" Grid.ColumnSpan="5">
+        <Grid x:Name="PanInstanceActions" Grid.Row="3" Grid.ColumnSpan="5" TextOptions.TextRenderingMode="Grayscale">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="20" />
@@ -43,7 +43,8 @@
                             Margin="0,10,10,0" TextPadding="36" Text="{DynamicResource Launch.Home.InstanceSettings}" />
         </Grid>
         <Grid Grid.ColumnSpan="5" Grid.Row="1" Margin="20,0" VerticalAlignment="Center" x:Name="PanLogin" />
-        <Grid x:Name="PanLaunchAction" Grid.ColumnSpan="5" Grid.Row="2" RenderTransformOrigin="0.5,0.5">
+        <Grid x:Name="PanLaunchAction" Grid.ColumnSpan="5" Grid.Row="2" RenderTransformOrigin="0.5,0.5"
+              TextOptions.TextRenderingMode="Grayscale">
             <Grid.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform x:Name="AprilScaleTrans" />

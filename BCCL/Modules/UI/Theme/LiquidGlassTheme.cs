@@ -62,6 +62,9 @@ public static class LiquidGlassTheme
 
         if (resources["GlassButtonBorderTint"] is Color current && current == tint) return;
         resources["GlassButtonBorderTint"] = tint;
+        var splitter = new SolidColorBrush(color);
+        splitter.Freeze();
+        resources["CaptureSplitterBrush"] = splitter;
 
         var outline = new LinearGradientBrush
         {
@@ -82,9 +85,9 @@ public static class LiquidGlassTheme
 
     public static event Action? Changed;
     public static int EffectiveTransparency { get; private set; } = 60;
-    public static string Status => !IsEnabled ? "Liquid Glass 已关闭" : Config.Preference.GlassAutomatic
-        ? $"自动监管 · 透明效果 {EffectiveTransparency}% · {GlassLoadMonitor.Detail}"
-        : $"透明效果 {EffectiveTransparency}% · 中央文字保持清晰，边缘折射与光影随强度变化";
+    public static string Status => !IsEnabled ? Lang.Text("Setup.Ui.Glass.Disabled") : Config.Preference.GlassAutomatic
+        ? Lang.Text("Setup.Ui.Glass.Status.Automatic", EffectiveTransparency, GlassLoadMonitor.Detail)
+        : Lang.Text("Setup.Ui.Glass.Status.Manual", EffectiveTransparency);
     public static void SettingsChanged()
     {
         ModBase.RunInUi(() => {

@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -19,6 +18,10 @@ internal sealed class MCTierEmbeddedSession
     private Task? startupTask;
     private bool closing;
     private readonly CancellationTokenSource shutdown = new();
+    private static string? RestrictedRoot => Paths.RestrictedLocalData is { } restricted
+        ? Path.Combine(restricted, "Multiplayer")
+        : null;
+    private static string? RestrictedProfile => RestrictedRoot is { } root ? Path.Combine(root, "Profile") : null;
     public string ExecutablePath => executablePath ?? throw new InvalidOperationException("联机组件尚未准备完成。");
     public bool Ready => FindWindow() is var window && window != 0 && Native.GetProp(window, "BCCL_WORKSPACE_READY") == 1;
 
@@ -47,15 +50,42 @@ internal sealed class MCTierEmbeddedSession
     {
         await PrepareAsync(progress);
         shutdown.Token.ThrowIfCancellationRequested();
+        await MCTierPrerequisites.EnsureAvailableAsync(ExecutablePath, progress, shutdown.Token);
         Start();
         progress?.Report("正在后台加载联机界面，请稍候…");
         var waiting = Stopwatch.StartNew();
-        while (!Ready)
+        try
         {
-            shutdown.Token.ThrowIfCancellationRequested();
-            if (!Running) throw new IOException("联机组件启动失败，请重新打开重试。");
-            if (waiting.Elapsed > TimeSpan.FromSeconds(45)) throw new TimeoutException("联机界面仍未就绪，请稍后重试。");
-            await Task.Delay(60, shutdown.Token);
+            while (!Ready)
+            {
+                shutdown.Token.ThrowIfCancellationRequested();
+                if (!Running)
+                    throw new IOException($"联机组件启动失败（0x{process!.ExitCode:X8}），请重新打开重试。");
+                if (waiting.Elapsed > TimeSpan.FromSeconds(60))
+                {
+                    var profile = RestrictedProfile ?? Paths.GetSpecialPath(Environment.SpecialFolder.LocalApplicationData, "com.bccl.mctier.embedded");
+                    throw new TimeoutException($"联机界面启动超时，请重新打开联机。详细记录位于 {Path.Combine(profile, "mctier.log")}。");
+                }
+                await Task.Delay(60, shutdown.Token);
+            }
+        }
+        catch
+        {
+            // A failed preloader must not be reused forever by the retry button.
+            try
+            {
+                if (!Ready && Running)
+                {
+                    process!.Kill();
+                    await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(3));
+                }
+            }
+            catch (Exception cleanupError)
+            {
+                ModBase.Log(cleanupError, "[Multiplayer] 关闭未就绪组件失败", ModBase.LogLevel.Debug);
+            }
+            Window = 0;
+            throw;
         }
         // Let the committed theme and layout settle while the native window remains hidden.
         await Task.Delay(120, shutdown.Token);
@@ -67,7 +97,7 @@ internal sealed class MCTierEmbeddedSession
         try
         {
             if (Running) return;
-            var cache = Path.Combine(Paths.SharedLocalData, "Multiplayer", "Runtime");
+            var cache = Path.Combine(RestrictedRoot ?? Path.Combine(Paths.SharedLocalData, "Multiplayer"), "Runtime");
             executablePath = await Task.Run(() => MCTierPayload.EnsureAvailable(cache, progress));
         }
         finally { preparationGate.Release(); }
@@ -87,17 +117,33 @@ internal sealed class MCTierEmbeddedSession
         if (Running) return;
         Window = 0;
         process?.Dispose();
+        process = null;
         if (!File.Exists(ExecutablePath))
             throw new FileNotFoundException("联机组件准备失败，请点击重新打开重试。", ExecutablePath);
         var start = new ProcessStartInfo(ExecutablePath)
         {
             UseShellExecute = false,
             WorkingDirectory = Path.GetDirectoryName(ExecutablePath)!,
+            RedirectStandardError = true,
+            StandardErrorEncoding = System.Text.Encoding.UTF8,
         };
         start.Environment["BCCL_MCTIER_EMBEDDED"] = "1";
         start.Environment["BCCL_MCTIER_PARENT_PID"] = Environment.ProcessId.ToString();
         start.Environment["BCCL_MCTIER_APPEARANCE_FILE"] = MCTierAppearance.FilePath;
+        if (RestrictedProfile is { } profile)
+        {
+            start.Environment["BCCL_MCTIER_DATA_ROOT"] = profile;
+            start.Environment["WEBVIEW2_USER_DATA_FOLDER"] = profile;
+            start.Environment["TMP"] = Paths.Temp;
+            start.Environment["TEMP"] = Paths.Temp;
+        }
         process = Process.Start(start) ?? throw new IOException("联机组件未能启动。");
+        process.ErrorDataReceived += (_, args) =>
+        {
+            if (!string.IsNullOrWhiteSpace(args.Data))
+                ModBase.Log($"[Multiplayer] {args.Data}", ModBase.LogLevel.Debug);
+        };
+        process.BeginErrorReadLine();
     }
 
     public nint FindWindow()

@@ -298,7 +298,7 @@ public static class ModWatcher
                     ModBase.Log(
                         ex,
                         "Minecraft 日志监控主循环出错",
-                        ModBase.LogLevel.Feedback,
+                        ModBase.LogLevel.ErrorDialog,
                         userSummary: Lang.Text("Minecraft.Launch.Error.WatcherOperationFailed"));
                     State = MinecraftState.Ended;
                 }
@@ -453,7 +453,7 @@ public static class ModWatcher
                 ModBase.Log(
                     ex,
                     "输出 Minecraft 日志失败",
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Minecraft.Launch.Error.WatcherOperationFailed"));
             }
         }
@@ -623,7 +623,7 @@ public static class ModWatcher
                 ModBase.Log(
                     ex,
                     "检查 Minecraft 窗口失败",
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Minecraft.Launch.Error.WatcherOperationFailed"));
             }
         }
@@ -708,7 +708,7 @@ public static class ModWatcher
                 WatcherLog(Lang.Text("Watcher.Crash.Detected"));
                 HintService.Hint(Lang.Text("Watcher.Crash.Hint"));
 
-                ModBase.FeedbackInfo();
+                ModBase.LogDiagnosticInfo();
                 ModBase.RunInNewThread(() =>
                 {
                     try
@@ -732,7 +732,7 @@ public static class ModWatcher
                         ModBase.Log(
                             ex,
                             "崩溃分析失败",
-                            ModBase.LogLevel.Feedback,
+                            ModBase.LogLevel.ErrorDialog,
                             userSummary: Lang.Text("Crash.Analysis.Error.Failed"));
                     }
                 }, "Crash Analyzer");

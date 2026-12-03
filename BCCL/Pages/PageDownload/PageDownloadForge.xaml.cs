@@ -70,7 +70,7 @@ public partial class PageDownloadForge
             ModBase.Log(
                 ex,
                 "可视化 Forge 版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Error.OperationFailed"));
         }
     }

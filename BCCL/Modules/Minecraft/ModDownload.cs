@@ -3,6 +3,7 @@ using System.IO;
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Xml.Linq;
 using BCCL.Core.App;
 using BCCL.Core.App.Localization;
 using BCCL.Core.IO.Net.Http;
@@ -1372,16 +1373,13 @@ public static class ModDownload
             new RequestParam
             {
                 UseBrowserUserAgent = true
-            }).ToString();
+            });
         var resultLegacy = Requester.FetchJson(
             "https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/forge",
             new RequestParam
             {
                 UseBrowserUserAgent = true
-            }).ToString();
-        if (resultLatest.Length < 100 || resultLegacy.Length < 100)
-            throw new Exception(Lang.Text("Minecraft.Download.Error.VersionListOperationFailed", "NeoForge",
-                resultLatest + "\r\n\r\n" + resultLegacy));
+            });
         // 解析
         try
         {
@@ -1389,7 +1387,8 @@ public static class ModDownload
             {
                 isOfficial = true,
                 sourceName = Lang.Text("Download.Source.NeoForgeOfficial"),
-                Value = GetNeoForgeEntries(resultLatest, resultLegacy)
+                Value = GetNeoForgeEntries(resultLegacy["versions"]!.AsArray().Concat(resultLatest["versions"]!.AsArray())
+                    .Select(version => (string?)version))
             };
         }
         catch (Exception ex)
@@ -1408,46 +1407,34 @@ public static class ModDownload
 
     public static void DlNeoForgeListBmclapiMain(ModLoader.LoaderTask<int, DlNeoForgeListResult> loader)
     {
-        // 获取版本列表 JSON
-        var resultLatest = Requester.FetchJson(
-            "https://bmclapi2.bangbang93.com/neoforge/meta/api/maven/details/releases/net/neoforged/neoforge",
-            new RequestParam
-            {
-                UseBrowserUserAgent = true
-            }).ToString();
-        var resultLegacy = Requester.FetchJson(
-            "https://bmclapi2.bangbang93.com/neoforge/meta/api/maven/details/releases/net/neoforged/forge",
-            new RequestParam
-            {
-                UseBrowserUserAgent = true
-            }).ToString();
-        if (resultLatest.Length < 100 || resultLegacy.Length < 100)
-            throw new Exception(Lang.Text("Minecraft.Download.Error.VersionListOperationFailed", "NeoForge BMCLAPI",
-                resultLatest + "\r\n\r\n" + resultLegacy));
-        // 解析
-        try
+        var versions = Task.WhenAll(FetchNeoForgeMirrorVersionsAsync("forge"), FetchNeoForgeMirrorVersionsAsync("neoforge"))
+            .GetAwaiter().GetResult();
+        loader.output = new DlNeoForgeListResult
         {
-            loader.output = new DlNeoForgeListResult
-            {
-                isOfficial = true,
-                sourceName = "BMCLAPI",
-                Value = GetNeoForgeEntries(resultLatest, resultLegacy)
-            };
-        }
-        catch (Exception ex)
-        {
-            throw new Exception(
-                Lang.Text("Minecraft.Download.Error.VersionListOperationFailed", "NeoForge BMCLAPI",
-                    resultLatest + "\r\n\r\n" + resultLegacy),
-                ex);
-        }
+            isOfficial = true,
+            sourceName = "BMCLAPI",
+            Value = GetNeoForgeEntries(versions.SelectMany(list => list))
+        };
     }
 
-    private static List<DlNeoForgeListEntry> GetNeoForgeEntries(string latestJson, string latestLegacyJson)
+    private static async Task<string[]> FetchNeoForgeMirrorVersionsAsync(string packageName)
     {
-        var versionNames = ModBase.RegexSearch(latestLegacyJson + latestJson, RegexPatterns.DlNeoForgeVersion);
-        var versions = versionNames.Where(name => name != "47.1.82").Select(name => new DlNeoForgeListEntry(name))
-            .OrderByDescending(a => a).ToList(); // 这个版本虽然在版本列表中，但不能下载
+        var path = $"net/neoforged/{packageName}/maven-metadata.xml";
+        var metadata = await Requester.FetchStringAsync($"https://bmclapi2.bangbang93.com/maven/{path}", new RequestParam
+        {
+            FallbackUrl = $"https://mirrors.nju.edu.cn/bmclapi/{path}",
+            Timeout = 8000,
+            UseBrowserUserAgent = true
+        }).ConfigureAwait(false);
+        return XDocument.Parse(metadata).Elements("metadata").Elements("versioning").Elements("versions")
+            .Elements("version").Select(version => version.Value).ToArray();
+    }
+
+    private static List<DlNeoForgeListEntry> GetNeoForgeEntries(IEnumerable<string?> versionNames)
+    {
+        var versions = versionNames.OfType<string>().Where(name => name != "47.1.82" &&
+                RegexPatterns.DlNeoForgeVersion.IsMatch(name)).Select(name => new DlNeoForgeListEntry(name))
+            .OrderByDescending(a => a).ToList(); // 47.1.82 虽然在版本列表中，但不能下载
         if (!versions.Any())
             throw new Exception(Lang.Text("Minecraft.Download.Error.NotFound"));
         return versions;
@@ -2534,7 +2521,7 @@ public static class ModDownload
             ModBase.Log(
                 ex,
                 Lang.Text("Minecraft.Error.UpdateNotify", versionName ?? "Nothing"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Minecraft.Error.UpdateNotify", versionName ?? "Nothing"));
         }
     }

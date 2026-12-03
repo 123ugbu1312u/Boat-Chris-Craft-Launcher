@@ -9,6 +9,7 @@
 
     <sys:String x:Key="Meta.Code">en-GB</sys:String>
     <sys:String x:Key="Meta.Name">English (United Kingdom)</sys:String>
+    <sys:String x:Key="Main.Startup.InstanceAlreadyRunning">BCCL is already running. Switch to it from the taskbar. To start with standard permissions, close BCCL and then reopen it.</sys:String>
 
     <!-- Application -->
 
@@ -1402,11 +1403,6 @@
     <sys:String x:Key="Launch.Error.ExportScriptTitle">Failed to export launch script</sys:String>
     <sys:String x:Key="Launch.Error.OperationFailed">A launch page operation failed. See the details below.</sys:String>
     <sys:String x:Key="Launch.Error.Title">Launch failed</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.HidePrompt">To permanently hide this notice, enter the correct BCCL development organisation name.</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.InputTitle">Enter the BCCL development organisation name</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.Message">You are using BCCL (BCCL Community Edition)! This version is independently developed and maintained, and differs from the original version in its development path and user experience.&#xA;&#xA;If you downloaded the BCCL by accident, we strongly recommend downloading the original BCCL version for long-term use, as this distribution may not be user-friendly for newcomers.&#xA;Additionally, please submit BCCL issues to the BCCL repository, and do not report BCCL issues to the original repository!</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.Title">BCCL notice</sys:String>
-    <sys:String x:Key="Launch.Right.CommunityHint.WrongInput">Not quite right...</sys:String>
     <sys:String x:Key="Launch.Right.Log.Title">Launch log</sys:String>
 
     <!-- Launch.Account -->
@@ -1696,8 +1692,8 @@
 
     <!-- Link.Lobby -->
 
-    <sys:String x:Key="Link.Lobby.CreateLobbyFailed">Failed to create lobby. Please check logs or report to the developer.</sys:String>
-    <sys:String x:Key="Link.Lobby.CreateRoomFailed">An error occurred whilst creating the room. Please check the logs and report this to the developer!</sys:String>
+    <sys:String x:Key="Link.Lobby.CreateLobbyFailed">Failed to create lobby. Please check the logs.</sys:String>
+    <sys:String x:Key="Link.Lobby.CreateRoomFailed">An error occurred whilst creating the room. Please check the logs.</sys:String>
     <sys:String x:Key="Link.Lobby.InitFailed">Lobby service initialisation failed. Please check your network.</sys:String>
     <sys:String x:Key="Link.Lobby.InvalidCodeFormat">Invalid lobby code format. Please check and try again!</sys:String>
     <sys:String x:Key="Link.Lobby.JoinFailed">Failed to join lobby. It may not exist or may have been disbanded.</sys:String>
@@ -2370,13 +2366,13 @@
     <sys:String x:Key="Select.Instance.Description.NeedInherit">{0} needs to be installed as a parent instance.</sys:String>
     <sys:String x:Key="Select.Instance.Description.NoPermission">BCCL does not have permission to access this folder. Please run BCCL as administrator.</sys:String>
     <sys:String x:Key="Select.Instance.Description.NotFound">Instance {0} not found.</sys:String>
-    <sys:String x:Key="Select.Instance.Description.NotLoaded">This instance has not been loaded. Please report this issue to the developers.</sys:String>
+    <sys:String x:Key="Select.Instance.Description.NotLoaded">This instance has not been loaded.</sys:String>
     <sys:String x:Key="Select.Instance.Description.Old">Before release</sys:String>
     <sys:String x:Key="Select.Instance.Description.PreRelease">Pre-release {0}</sys:String>
     <sys:String x:Key="Select.Instance.Description.Release">Release {0}</sys:String>
     <sys:String x:Key="Select.Instance.Description.Release.Unknown">Release</sys:String>
     <sys:String x:Key="Select.Instance.Description.ReleaseCandidate">Release candidate {0}</sys:String>
-    <sys:String x:Key="Select.Instance.Description.ReportUnknownError">An unknown error occurred. Please report this issue to the author.</sys:String>
+    <sys:String x:Key="Select.Instance.Description.ReportUnknownError">An unknown error occurred.</sys:String>
     <sys:String x:Key="Select.Instance.Description.Snapshot">Snapshot {0}</sys:String>
     <sys:String x:Key="Select.Instance.Description.Snapshot.Unknown">Snapshot</sys:String>
     <sys:String x:Key="Select.Instance.Description.UnknownError">Unknown error</sys:String>
@@ -2470,40 +2466,9 @@
     <sys:String x:Key="Setup.About.SpecialThanks.SponsorMirror">Sponsor mirror</sys:String>
     <sys:String x:Key="Setup.About.SpecialThanks.Title">Special thanks</sys:String>
 
-    <!-- Setup.Feedback -->
 
-    <sys:String x:Key="Setup.Feedback.ErrorPrompt.Submit.Action">Send feedback</sys:String>
-    <sys:String x:Key="Setup.Feedback.ErrorPrompt.Submit.Message">{0}&#xA;&#xA;Would you like to send feedback? Without a report, this problem may not be resolved.</sys:String>
-    <sys:String x:Key="Setup.Feedback.ErrorPrompt.Update.Message">{0}&#xA;&#xA;Updating BCCL to the latest version may resolve this problem.</sys:String>
-    <sys:String x:Key="Setup.Feedback.Item.Submitter">Submitter: {0} ({1})</sys:String>
-    <sys:String x:Key="Setup.Feedback.Item.Type">Type: {0}</sys:String>
-    <sys:String x:Key="Setup.Feedback.Item.ViewDetail">Details</sys:String>
-    <sys:String x:Key="Setup.Feedback.LoadFailed">Unable to get content</sys:String>
-    <sys:String x:Key="Setup.Feedback.Loading">Loading feedback list...</sys:String>
-    <sys:String x:Key="Setup.Feedback.Reminder.Message">To report a bug, click Open folder and upload the log file containing the error from Launch-{0}-[number].log.&#xA;&#xA;Game crashes are usually unrelated to the launcher. Please do not submit launcher feedback only because the game crashed.</sys:String>
-    <sys:String x:Key="Setup.Feedback.Reminder.NotNeeded">Not needed</sys:String>
-    <sys:String x:Key="Setup.Feedback.Reminder.Title">Feedback reminder</sys:String>
-    <sys:String x:Key="Setup.Feedback.Submit.Description">Please check the feedback list for similar issues before submitting new feedback to avoid duplicate submissions.&#xA;Note: This page does not show all feedback. To view more, please go to GitHub.</sys:String>
-    <sys:String x:Key="Setup.Feedback.Submit.Open">New feedback</sys:String>
-    <sys:String x:Key="Setup.Feedback.Submit.Title">Submit feedback</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.CheckFailed.Action">Check again</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.CheckFailed.Message">Update checking failed, so feedback cannot be sent.&#xA;Connect to the internet, check for updates, confirm that the problem still occurs on the latest version, then send feedback.</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.NotLatest.Action">Update</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.NotLatest.Message">You are not using the latest version of BCCL, so feedback cannot be sent.&#xA;Update BCCL, confirm that the problem still occurs on the latest version, then send feedback.</sys:String>
-    <sys:String x:Key="Setup.Feedback.Unavailable.Title">Cannot send feedback</sys:String>
-    <sys:String x:Key="Setup.Feedback.Uncategorized">Uncategorised</sys:String>
 
-    <!-- Setup.Feedback.Status -->
 
-    <sys:String x:Key="Setup.Feedback.Status.Completed">Completed</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Declined">Declined</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Duplicate">Duplicate</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Ignored">Ignored</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Paused">Paused</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Processing">Processing</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.UpNext">Up next</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.Waiting">Waiting</sys:String>
-    <sys:String x:Key="Setup.Feedback.Status.WaitingProcess">Awaiting processing</sys:String>
 
     <!-- Setup.GameManage -->
 
@@ -2626,6 +2591,9 @@
     <sys:String x:Key="Setup.Launch.Advanced.DisableCrashAnalysis">Disable automatic crash analysis</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableCrashAnalysis.ToolTip">When enabled, the crash analysis page will no longer automatically appear when the game crashes.</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableJlw">Disable Java Launch Wrapper</sys:String>
+    <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Checking">Vulkan: Checking…</sys:String>
+    <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Supported">Vulkan: Supported</sys:String>
+    <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Unsupported">Vulkan: Not supported</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableJlw.Arm64Notice">Do not wrap with Java Wrapper when launching the game.&#xA;Java Wrapper has been forcibly disabled because the system is ARM64 architecture.</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableJlw.Arm64ToolTip">Do not use Java Wrapper when launching the game.&#xA;Java Wrapper is disabled because this system uses ARM64 architecture.</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.DisableJlw.ToolTip">BCCL uses Java Launch Wrapper to fix issues where older Java versions cannot launch from paths containing Chinese characters.&#xA;If it is blocked by anti-cheat or causes other issues, you can disable it.</sys:String>
@@ -2737,10 +2705,6 @@
     <sys:String x:Key="Setup.Left.Category.About">About</sys:String>
     <sys:String x:Key="Setup.Left.Category.Game">Game</sys:String>
     <sys:String x:Key="Setup.Left.Category.Launcher">Launcher</sys:String>
-    <sys:String x:Key="Setup.Left.Feedback.Message">Please check the feedback list for similar issues before submitting new feedback to avoid duplicate submissions.</sys:String>
-    <sys:String x:Key="Setup.Left.Feedback.SubmitNew">New feedback</sys:String>
-    <sys:String x:Key="Setup.Left.Feedback.Title">Feedback</sys:String>
-    <sys:String x:Key="Setup.Left.Feedback.ViewList">Feedback list</sys:String>
     <sys:String x:Key="Setup.Left.Refreshing">Refreshing...</sys:String>
     <sys:String x:Key="Setup.Left.Reset.GameManage.Message">Do you want to initialise all settings on the Game – Management page? This action cannot be undone.</sys:String>
     <sys:String x:Key="Setup.Left.Reset.Language.Message">Do you want to initialise all settings on the Launcher – Language page? This action cannot be undone.</sys:String>
@@ -2752,7 +2716,6 @@
     <!-- Setup.Left.Item -->
 
     <sys:String x:Key="Setup.Left.Item.About">About</sys:String>
-    <sys:String x:Key="Setup.Left.Item.Feedback">Feedback</sys:String>
     <sys:String x:Key="Setup.Left.Item.GameManage">Management</sys:String>
     <sys:String x:Key="Setup.Left.Item.Java">Java</sys:String>
     <sys:String x:Key="Setup.Left.Item.Launch">Launch</sys:String>
@@ -2946,7 +2909,6 @@
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.Export">Export</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.FeatureHide">Feature hiding</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.FeatureHide.ToolTip">Only this tab will be hidden. Disabled content settings are still valid.&#xA;This can avoid feature hiding being changed whilst keeping the Personalisation page.</sys:String>
-    <sys:String x:Key="Setup.Ui.FeatureHide.Item.Feedback">Feedback</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.GameManage">Management</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.InstanceSelect">Selection</sys:String>
     <sys:String x:Key="Setup.Ui.FeatureHide.Item.InstanceSelect.ToolTip">Hide the selection and properties buttons below the Launch button.</sys:String>
@@ -3130,7 +3092,7 @@
 
     <sys:String x:Key="SystemDialog.Browser.OpenFailed.Message">BCCL could not open this link. The link was copied to the clipboard and can be opened manually.&#xA;&#xA;Link: {0}</sys:String>
     <sys:String x:Key="SystemDialog.Browser.OpenFailed.Title">Failed to open link</sys:String>
-    <sys:String x:Key="SystemDialog.Fatal.Message.WithFeedbackGuidance">{0}&#xA;&#xA;If you think this is a launcher issue, please submit feedback so it can be investigated.&#xA;Export logs: Settings → View logs → Export all logs</sys:String>
+    <sys:String x:Key="SystemDialog.Fatal.Message.WithLogExportGuidance">{0}&#xA;&#xA;Export logs: Settings → View logs → Export all logs</sys:String>
     <sys:String x:Key="SystemDialog.Fatal.Title">Fatal error</sys:String>
     <sys:String x:Key="SystemDialog.File.AllFilesFilter">All files|*.*</sys:String>
     <sys:String x:Key="SystemDialog.File.OpenFailed.Message">Failed to open the file or programme.&#xA;&#xA;Path: {0}</sys:String>
@@ -3171,7 +3133,7 @@
     <sys:String x:Key="Tools.Daily.Server.Title">Server recommendations</sys:String>
     <sys:String x:Key="Tools.Daily.Server.OnlinePlayers">Players online now</sys:String>
     <sys:String x:Key="Tools.Daily.Server.Latency">Java server status response time measured from this device</sys:String>
-    <sys:String x:Key="Tools.Daily.Server.Accelerator">A game accelerator is needed for smooth play</sys:String>
+    <sys:String x:Key="Tools.Daily.Server.Accelerator">A game network accelerator may be needed</sys:String>
     <sys:String x:Key="Tools.Daily.Server.RegionSource">Server region is estimated from its IP address by DB-IP.com</sys:String>
     <sys:String x:Key="Tools.Daily.Server.LastPlayers">Last known player count.</sys:String>
     <sys:String x:Key="Tools.Daily.Server.DirectoryPlayers">Latest player count reported by the directory.</sys:String>
@@ -3427,9 +3389,6 @@
     <sys:String x:Key="Update.Action">Update</sys:String>
     <sys:String x:Key="Update.Available">A new launcher version is available ({0} -&gt; {1})&#xA;Update now?</sys:String>
     <sys:String x:Key="Update.Check.Failed">Unable to get latest version information. Please check your network connection.</sys:String>
-    <sys:String x:Key="Update.CommunityNotice.Body">You are using BCCL from BCCL-Community. Please DO NOT report issues to the original repository!&#xA;BCCL-Community and its members are not affiliated with LTCat (龙腾猫跃), and do not guarantee your usage.&#xA;&#xA;If you downloaded BCCL by mistake, we recommend using the original BCCL instead.&#xA;If you downloaded BCCL by mistake, we recommend using the original BCCL instead.&#xA;If you downloaded BCCL by mistake, we recommend using the original BCCL instead.&#xA;&#xA;Differences from the original version:&#xA;- Themes: only some fixed blue themes; no plans to add new themes.&#xA;- Toolbox: some content from the original version is missing (Echo Cave, Don't Click).&#xA;&#xA;This message will be shown once after a launcher update.</sys:String>
-    <sys:String x:Key="Update.CommunityNotice.Confirm">I understand</sys:String>
-    <sys:String x:Key="Update.CommunityNotice.Title">BCCL notice</sys:String>
     <sys:String x:Key="Update.Error.FetchFailed">Failed to get launcher update. Please check your network connection.</sys:String>
     <sys:String x:Key="Update.Error.FileNotFound">Update file not found</sys:String>
     <sys:String x:Key="Update.Error.OperationFailed">An update operation failed. See the details below.</sys:String>
@@ -3488,7 +3447,7 @@
     <sys:String x:Key="Watcher.WindowMaximized">Minecraft window maximised: {0}</sys:String>
 
     <sys:String x:Key="Setup.Ui.Basic.LiquidGlass">Liquid Glass</sys:String>
-    <sys:String x:Key="Setup.Ui.Basic.LiquidGlass.ToolTip">Keep text crisp with refractive edges, pointer highlights and click feedback. Adjust transparency below or enable automatic CPU/GPU load control.</sys:String>
+    <sys:String x:Key="Setup.Ui.Basic.LiquidGlass.ToolTip">Keeps text sharp and adds edge refraction, pointer highlights and click feedback. Adjust transparency below or turn on auto-adjust.</sys:String>
     <sys:String x:Key="Tools.Test.Memory.Title">Optimize memory</sys:String>
     <sys:String x:Key="Tools.Test.Memory.ToolTip">Reduce physical memory usage across the system, including Minecraft. The amount varies with current usage.&#10;This may briefly cause severe stuttering on mechanical disks. Administrator approval may be required.&#10;Start BCCL with --memory as administrator to run silently.</sys:String>
     <sys:String x:Key="Tools.Test.Memory.Busy">Memory optimization is still running. Please wait.</sys:String>
@@ -3519,7 +3478,7 @@
     <sys:String x:Key="Launch.Account.Microsoft.Settings.Description">Enter the application (client) ID registered for BCCL, with personal accounts and public client flows enabled. No password or client secret is needed. Complete authorization on the Microsoft website.</sys:String>
     <sys:String x:Key="Launch.Account.Microsoft.Settings.SaveFailed">Could not save login settings. Check the application ID and write permissions.</sys:String>
     <sys:String x:Key="Launch.Account.Microsoft.OfficialSessionHint">Signing in to the official launcher does not sign you in to BCCL. Official session import is not available yet.</sys:String>
-    <sys:String x:Key="Launch.Account.Microsoft.ClientIdHint">Enter your Client ID in Microsoft sign-in settings, then sign in and authorise on the Microsoft website.</sys:String>
+    <sys:String x:Key="Launch.Account.Microsoft.SignInHint">Start verification and follow the prompts on the Microsoft website to sign in.</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Mint">Mint</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Emerald">Emerald</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Forest">Forest Green</sys:String>
@@ -3546,4 +3505,93 @@
     <sys:String x:Key="Setup.Ui.Theme.Color.Charcoal">Charcoal</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Lemon">Lemon yellow</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Color.Cobalt">Cobalt blue</sys:String>
+    <sys:String x:Key="Tools.Capture.Title">Capture and share</sys:String>
+    <sys:String x:Key="Tools.Skins.Title">Skin library</sys:String>
+    <sys:String x:Key="Tools.Skins.OpenWebsite">Open the BCCL skin library website</sys:String>
+    <sys:String x:Key="Tools.Skins.Loading">Loading skins from LittleSkin…</sys:String>
+    <sys:String x:Key="Tools.Skins.LoadFailed">Could not load skins from LittleSkin.</sys:String>
+    <sys:String x:Key="Tools.Skins.Retry">Retry</sys:String>
+    <sys:String x:Key="Tools.Skins.Empty">No public skins are available.</sys:String>
+    <sys:String x:Key="Tools.Skins.End">All public skins are displayed.</sys:String>
+    <sys:String x:Key="Tools.Skins.SaveOriginal">Save original PNG</sys:String>
+    <sys:String x:Key="Setup.Skins.LoadLimit">Number of skins to load</sys:String>
+    <sys:String x:Key="Setup.Skins.More" xml:space="preserve">For more skins, visit </sys:String>
+    <sys:String x:Key="Tools.Capture.ScreenshotSettings">Screenshot settings</sys:String>
+    <sys:String x:Key="Tools.Capture.RecordingSettings">Recording settings</sys:String>
+    <sys:String x:Key="Tools.Capture.TakeScreenshot">Take screenshot</sys:String>
+    <sys:String x:Key="Tools.Capture.Start">Start recording</sys:String>
+    <sys:String x:Key="Tools.Capture.Stop">Stop recording</sys:String>
+    <sys:String x:Key="Tools.Capture.Pause">Pause recording</sys:String>
+    <sys:String x:Key="Tools.Capture.Waiting">Waiting to start…</sys:String>
+    <sys:String x:Key="Tools.Capture.Recording">Recording</sys:String>
+    <sys:String x:Key="Tools.Capture.Paused">Recording paused</sys:String>
+    <sys:String x:Key="Tools.Capture.Finishing">Saving recording…</sys:String>
+    <sys:String x:Key="Tools.Capture.Quality">Resolution</sys:String>
+    <sys:String x:Key="Tools.Capture.Quality8K">8K (use with care)</sys:String>
+    <sys:String x:Key="Tools.Capture.CustomQuality">Custom resolution</sys:String>
+    <sys:String x:Key="Tools.Capture.Width">Width (px)</sys:String>
+    <sys:String x:Key="Tools.Capture.Height">Height (px)</sys:String>
+    <sys:String x:Key="Tools.Capture.FrameRate">Frame rate (FPS)</sys:String>
+    <sys:String x:Key="Tools.Capture.AdaptiveFps">Adaptive FPS</sys:String>
+    <sys:String x:Key="Tools.Capture.Fps500">500 FPS (use with care)</sys:String>
+    <sys:String x:Key="Tools.Capture.CustomFps">Custom FPS</sys:String>
+    <sys:String x:Key="Tools.Capture.Area">Capture area</sys:String>
+    <sys:String x:Key="Tools.Capture.Screen">Full screen</sys:String>
+    <sys:String x:Key="Tools.Capture.Rectangle">Rectangle</sys:String>
+    <sys:String x:Key="Tools.Capture.Window">Window</sys:String>
+    <sys:String x:Key="Tools.Capture.Polygon">Polygon</sys:String>
+    <sys:String x:Key="Tools.Capture.Selected">Selected {0}!</sys:String>
+    <sys:String x:Key="Tools.Capture.Delay">Delay</sys:String>
+    <sys:String x:Key="Tools.Capture.DelayUnit">Delay unit</sys:String>
+    <sys:String x:Key="Tools.Capture.Milliseconds">Milliseconds</sys:String>
+    <sys:String x:Key="Tools.Capture.Seconds">Seconds</sys:String>
+    <sys:String x:Key="Tools.Capture.Minutes">Minutes</sys:String>
+    <sys:String x:Key="Tools.Capture.SaveLocation">Save location</sys:String>
+    <sys:String x:Key="Tools.Capture.Browse">Browse…</sys:String>
+    <sys:String x:Key="Tools.Capture.ResizePanels">Resize the screenshot and recording panels</sys:String>
+    <sys:String x:Key="Tools.Capture.NumberRange">Enter a whole number from 1 to {0}.</sys:String>
+    <sys:String x:Key="Tools.Capture.SelectWindow">Select a window to capture</sys:String>
+    <sys:String x:Key="Tools.Capture.NoWindow">No windows are available to capture.</sys:String>
+    <sys:String x:Key="Tools.Capture.PickRectangle">Drag to select a rectangle. Press Esc to cancel.</sys:String>
+    <sys:String x:Key="Tools.Capture.PickPolygon">Click to add points. Double-click or press Enter to finish. Right-click to undo a point or press Esc to cancel.</sys:String>
+    <sys:String x:Key="Tools.Capture.InvalidDelay">The delay is too long. Enter a smaller number.</sys:String>
+    <sys:String x:Key="Tools.Capture.InvalidFolder">Enter a full folder path or choose one with Browse.</sys:String>
+    <sys:String x:Key="Tools.Capture.EncoderUnavailable">These recording settings require FFmpeg with libx264. You can also try a lower resolution and frame rate.</sys:String>
+    <sys:String x:Key="Tools.Capture.TargetUnavailable">The selected area could not be captured. Make sure the target window is open and restored.</sys:String>
+    <sys:String x:Key="Tools.Capture.Failed">Capture or save failed. See the launcher log for details.</sys:String>
+    <sys:String x:Key="Tools.Capture.Saved">Your file {0} has been saved! You can:</sys:String>
+    <sys:String x:Key="Tools.Capture.SaveAs">Save as</sys:String>
+    <sys:String x:Key="Tools.Capture.ShareQQ">Share via QQ</sys:String>
+    <sys:String x:Key="Tools.Capture.ShareWeChat">Share via WeChat</sys:String>
+    <sys:String x:Key="Tools.Capture.WeChat">WeChat</sys:String>
+    <sys:String x:Key="Tools.Capture.SavedCopy">Saved a copy as {0}.</sys:String>
+    <sys:String x:Key="Tools.Capture.Copied">File copied. Paste it in {0}.</sys:String>
+    <sys:String x:Key="Tools.Capture.CopyFailed">Could not copy the file to the clipboard. Try again shortly.</sys:String>
+    <sys:String x:Key="Tools.Capture.FileMissing">The file was moved or deleted.</sys:String>
+    <sys:String x:Key="Tools.Capture.ChatUnavailable">File copied. Could not open {0}.</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Transparency">Transparency</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Automatic">Auto-adjust</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Automatic.On">Auto-adjust on</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Automatic.ToolTip">Checks CPU and GPU use every 3 seconds. It reduces transparency and refraction under load and restores them when idle. Click again to return to manual control.</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Disabled">Liquid Glass is off</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Status.Automatic">Auto-adjust · Transparency {0}% · {1}</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Status.Manual">Transparency {0}% · Text stays sharp while edge refraction and highlights change with intensity</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.Usage">CPU {0} · GPU {1}</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.Unavailable">unavailable</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.GpuUnavailable">unavailable, effects reduced</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.Sampling">Measuring CPU and GPU load…</sys:String>
+    <sys:String x:Key="Setup.Ui.Glass.Load.Failed">Load data unavailable, effects reduced</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Preparing">Preparing multiplayer…</sys:String>
+    <sys:String x:Key="Setup.Ui.Basic.GlassButtons">Liquid Glass buttons</sys:String>
+    <sys:String x:Key="Setup.Ui.Basic.GlassButtons.ToolTip">Adds translucency, edge refraction and click feedback to buttons. Requires Liquid Glass.</sys:String>
+    <sys:String x:Key="Setup.Ui.Basic.CapsuleButtons">Pill-shaped buttons and dropdowns</sys:String>
+    <sys:String x:Key="Setup.Ui.Basic.CapsuleButtons.ToolTip">Rounds buttons and dropdowns based on their height.</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Label">Shortcut</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Unset">Not set</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.ScreenshotTitle">Set screenshot shortcut</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.RecordTitle">Set recording shortcut</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Help">Press a key combination. It works while the launcher is running. The recording shortcut starts and stops recording. Press Backspace to clear it.</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Invalid">Use a Ctrl or Alt combination, or press F1–F11 or F13–F24 on its own.</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Conflict">This shortcut is in use or reserved by Windows. Choose another one.</sys:String>
+    <sys:String x:Key="Tools.Capture.Hotkey.Unavailable">{0} (unavailable)</sys:String>
 </ResourceDictionary>

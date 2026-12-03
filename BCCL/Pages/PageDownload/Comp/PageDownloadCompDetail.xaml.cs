@@ -1,10 +1,10 @@
-using System.Collections;
 using System.Collections.ObjectModel;
 using System.Diagnostics.Eventing.Reader;
 using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using FluentValidation;
 using BCCL.Core.App;
 using BCCL.Core.App.Localization;
@@ -23,19 +23,23 @@ public partial class PageDownloadCompDetail
     // 资源下载；整合包另存为
     public static Dictionary<ModComp.CompType, string> cachedFolder = new(); // 仅在本次缓存的下载文件夹
     private MyCompItem _compItem;
-    private bool _isFirstInit = true;
 
     private void Init()
     {
         ModAnimation.AniControlEnabled += 1;
-        _project = ModMain.frmMain.pageCurrent.additional.Value.CompProject;
+        var additional = ModMain.frmMain.pageCurrent.additional.Value;
+        _project = additional.CompProject;
+        _targetInstance = additional.TargetVersion;
+        _targetLoader = additional.TargetLoader;
+        _pageType = additional.ResourceType;
+        _expandedTitles = additional.ExpandedTitles;
         PanBack.ScrollToHome();
-        // 重启加载器
-        if (_isFirstInit)
-            // 在 Me.Initialized 已经初始化了加载器，不再重复初始化
-            _isFirstInit = false;
+
+        if (_compFileLoader.State == ModBase.LoadState.Waiting)
+            PageLoaderInit(Load, PanLoad, PanMain, CardIntro, _compFileLoader, _ => Load_OnFinish(),
+                inputInvoke: () => _project);
         else
-            PageLoaderRestart(isForceRestart: true);
+            PageLoaderRestart();
         // 放置当前工程
         if (_compItem is not null)
             PanIntro.Children.Remove(_compItem);
@@ -130,7 +134,7 @@ public partial class PageDownloadCompDetail
             ModBase.Log(
                 ex,
                 "下载资源整合包失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Comp.Error.OperationFailed"));
         }
     }
@@ -249,7 +253,7 @@ public partial class PageDownloadCompDetail
             ModBase.Log(
                 ex,
                 "下载世界资源失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Comp.Error.OperationFailed"));
         }
     }
@@ -402,7 +406,7 @@ public partial class PageDownloadCompDetail
                 ModBase.Log(
                     ex,
                     "保存资源文件失败",
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Download.Comp.Error.OperationFailed"));
             }
         }, "Download CompDetail Save");
@@ -442,23 +446,41 @@ public partial class PageDownloadCompDetail
 
     #region 加载器
 
-    private readonly ModLoader.LoaderTask<int, List<ModComp.CompFile>> _compFileLoader;
+    private readonly ModLoader.LoaderTask<ModComp.CompProject, ModComp.CompFileCatalog> _compFileLoader;
+    private ModComp.CompFileCatalog? _versionCatalog;
+    private CancellationTokenSource? _remainingVersions;
 
     public PageDownloadCompDetail()
     {
-        _compFileLoader = new ModLoader.LoaderTask<int, List<ModComp.CompFile>>("Comp File", task =>
+        _compFileLoader = new ModLoader.LoaderTask<ModComp.CompProject, ModComp.CompFileCatalog>("Comp File", task =>
         {
-            LoadTargetFromAdditional();
-            var result = ModComp.CompFilesGet(_project.Id, _project.FromCurseForge);
-            if (task.IsAborted)
-                return;
-            task.output = result;
+            var project = task.input;
+            var token = task.AbortedToken;
+            try
+            {
+                var catalog = ModComp.CompFilesGetFirstAsync(project, token).GetAwaiter().GetResult();
+                if (!task.IsAborted) task.output = catalog;
+            }
+            catch (Exception ex) when (!token.IsCancellationRequested)
+            {
+                ModBase.Log(ex, $"[Comp] 版本列表首页加载失败：{project.Id}", ModBase.LogLevel.Normal);
+                throw;
+            }
         });
-        Initialized += PageDownloadCompDetail_Inited;
-        Loaded += (_, _) => LoadTargetFromAdditional();
         PageEnter += Init;
+        PageExit += () =>
+        {
+            _compFileLoader.Abort();
+            _versionCatalog = null;
+            _remainingVersions?.Cancel();
+            _remainingVersions = null;
+        };
         InitializeComponent();
-        Load.StateChanged += Load_State;
+        BtnRetryVersions.Click += (_, _) =>
+        {
+            if (_versionCatalog is { HasMore: true } catalog && _remainingVersions is null)
+                _ = LoadRemainingVersionsAsync(catalog);
+        };
         BtnIntroWeb.Click += BtnIntroWeb_Click;
         BtnIntroWiki.Click += BtnIntroWiki_Click;
         BtnIntroCopy.Click += BtnIntroCopy_Click;
@@ -466,51 +488,15 @@ public partial class PageDownloadCompDetail
         BtnTranslate.Click += BtnTranslate_Click;
     }
 
-    // 初始化加载器信息
-    private void PageDownloadCompDetail_Inited(object sender, EventArgs e)
-    {
-        LoadTargetFromAdditional();
-        PageLoaderInit(Load, PanLoad, PanMain, CardIntro, _compFileLoader, _ => Load_OnFinish());
-    }
-
-    public void LoadTargetFromAdditional()
-    {
-        var additional = ModMain.frmMain.pageCurrent.additional.Value;
-        _project = additional.CompProject;
-        _targetInstance = additional.TargetVersion;
-        _targetLoader = additional.TargetLoader;
-        _pageType = additional.ResourceType;
-    }
-
     private ModComp.CompProject _project;
     private string _targetInstance;
     private ModComp.CompLoaderType _targetLoader;
+    private List<string> _expandedTitles;
 
     /// <summary>
     ///     当前页面应展示的内容类别。可能为 Any。
     /// </summary>
     private ModComp.CompType _pageType;
-
-    // 自动重试
-    private void Load_State(object sender, MyLoading.MyLoadingState state, MyLoading.MyLoadingState oldState)
-    {
-        switch (_compFileLoader.State)
-        {
-            case ModBase.LoadState.Failed:
-            {
-                var errorMessage = "";
-                if (_compFileLoader.Error is not null)
-                    errorMessage = _compFileLoader.Error.Message;
-                if (errorMessage.Contains(Lang.Text("Common.Error.InvalidJson")))
-                {
-                    ModBase.Log("[Comp] 下载的文件 Json 列表损坏，已自动重试", ModBase.LogLevel.Debug);
-                    PageLoaderRestart();
-                }
-
-                break;
-            }
-        }
-    }
 
     // 结果 UI 化
     private class CardSorter : IComparer<string>
@@ -553,14 +539,15 @@ public partial class PageDownloadCompDetail
 
     private string? _instanceFilter;
     private string? _modLoaderFilter;
+    private List<ModComp.CompFile> _visibleFiles;
+    private Lazy<Task> _dependencyProjects;
     private bool groupedDrop; // 是否按 Drop 筛选（1.21 / 1.20 / 1.19 / ...）而非小版本号（1.21.1 / 1.21 / 1.20.4 / ...）
 
     private bool groupedOld; // 是否折叠远古版本为一个选项
 
     // 筛选类型相同的结果（Modrinth 会返回 Mod、服务端插件、数据包混合的列表）
-    private List<ModComp.CompFile> GetResults()
+    private List<ModComp.CompFile> GetResults(List<ModComp.CompFile> results)
     {
-        var results = _compFileLoader.output;
         if (_pageType == ModComp.CompType.Any)
         {
             results = results.Where(r => r.Type != ModComp.CompType.Plugin).ToList();
@@ -579,42 +566,96 @@ public partial class PageDownloadCompDetail
 
     private void Load_OnFinish()
     {
-        var results = GetResults();
+        var catalog = _versionCatalog = _compFileLoader.output;
+        PanMoreVersions.Visibility = Visibility.Collapsed;
+        ApplyFiles(catalog.Files);
+        if (catalog.HasMore)
+            _ = LoadRemainingVersionsAsync(catalog);
+    }
+
+    private async Task LoadRemainingVersionsAsync(ModComp.CompFileCatalog catalog)
+    {
+        using var cancellation = new CancellationTokenSource();
+        _remainingVersions = cancellation;
+        PanMoreVersions.Visibility = Visibility.Visible;
+        LabMoreVersions.SetResourceReference(TextBlock.TextProperty, "Download.Comp.Detail.LoadingMoreVersions");
+        BtnRetryVersions.Visibility = Visibility.Collapsed;
+        var previousFiles = catalog.Files;
+        try
+        {
+            await catalog.LoadRemainingAsync(cancellation.Token);
+            await Dispatcher.Yield(DispatcherPriority.Background);
+            if (cancellation.IsCancellationRequested || !ReferenceEquals(_versionCatalog, catalog)) return;
+
+            if (catalog.Files.Count != previousFiles.Count || !catalog.HasMore)
+                ApplyFiles(catalog.Files, preserveFilters: true);
+
+            if (catalog.HasMore)
+                ShowRemainingVersionsError();
+            else
+                PanMoreVersions.Visibility = Visibility.Collapsed;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            ModBase.Log(ex, "[Comp] 旧版本列表加载失败", ModBase.LogLevel.Normal);
+            if (ReferenceEquals(_versionCatalog, catalog)) ShowRemainingVersionsError();
+        }
+        finally
+        {
+            if (ReferenceEquals(_remainingVersions, cancellation)) _remainingVersions = null;
+        }
+    }
+
+    private void ShowRemainingVersionsError()
+    {
+        LabMoreVersions.SetResourceReference(TextBlock.TextProperty, "Download.Comp.Detail.MoreVersionsFailed");
+        BtnRetryVersions.Visibility = Visibility.Visible;
+    }
+
+    private void ApplyFiles(List<ModComp.CompFile> files, bool preserveFilters = false)
+    {
+        var results = _visibleFiles = GetResults(files);
+        var project = _project;
+        _dependencyProjects = new Lazy<Task>(() => ModComp.CompFileDependencyProjectsLoadAsync(project, results));
+        var selectedInstance = preserveFilters ? _instanceFilter : _targetInstance;
+        var selectedLoader = preserveFilters ? _modLoaderFilter : _targetLoader.ToString();
+        if (preserveFilters)
+            _expandedTitles = PanResults.Children.OfType<MyCard>().Where(card => !card.IsSwapped)
+                .Select(card => card.Title).ToList();
+        _instanceFilter = _modLoaderFilter = null;
+        var updateOnCheck = false;
 
         // 初始化筛选器
-        List<string> instanceFilters = null;
-        List<string> modLoaderFilters = null;
-
-        void updateFilters()
-        {
-            instanceFilters = results.SelectMany(v => v.GameVersions)
+        var gameVersions = results.SelectMany(v => v.GameVersions).Distinct().ToList();
+        var modLoaderFilters = results.SelectMany(v => v.ModLoaders).Distinct().Select(l => l.ToString())
+            .OrderByDescending(s => s).ToList();
+        List<string> GetInstanceFilters() =>
+            gameVersions
                 .Select(v => GetGroupedVersionName(v, groupedDrop, groupedOld)).Distinct()
                 .OrderByDescending(s => s, new McVersionComparer.VersionComparer()).ToList();
-            modLoaderFilters = results.SelectMany(v => v.ModLoaders).Select(l => l.ToString()).Distinct()
-                .OrderByDescending(s => s).ToList();
-        }
-
-        ;
 
         // 确定分组方式
         groupedDrop = false;
         groupedOld = false;
-        updateFilters();
+        var instanceFilters = GetInstanceFilters();
         if (instanceFilters.Count >= 9)
         {
             groupedDrop = true;
             groupedOld = false;
-            updateFilters();
+            instanceFilters = GetInstanceFilters();
             if (instanceFilters.Count >= 9)
             {
                 groupedDrop = false;
                 groupedOld = true;
-                updateFilters();
+                instanceFilters = GetInstanceFilters();
                 if (instanceFilters.Count >= 9)
                 {
                     groupedDrop = true;
                     groupedOld = true;
-                    updateFilters();
+                    instanceFilters = GetInstanceFilters();
                 }
             }
         }
@@ -675,7 +716,7 @@ public partial class PageDownloadCompDetail
                 newButton.Check += (sender, raiseByMouse) =>
                 {
                     _instanceFilter = sender.Text == Lang.Text("Common.Option.All") ? null : sender.Text;
-                    UpdateFilterResult();
+                    if (updateOnCheck) UpdateFilterResult();
                 };
                 PanInstanceFilter.Children.Add(newButton);
             }
@@ -693,72 +734,33 @@ public partial class PageDownloadCompDetail
                     newButton.Check += (sender, raiseByMouse) =>
                     {
                         _modLoaderFilter = sender.Text == Lang.Text("Common.Option.All") ? null : sender.Text;
-                        UpdateFilterResult();
+                        if (updateOnCheck) UpdateFilterResult();
                     };
                     PanModLoaderFilter.Children.Add(newButton);
                 }
 
-            // 自动选择
-            MyRadioButton instanceToCheck = null;
-            MyRadioButton modLoaderToCheck = null;
-            if (!string.IsNullOrEmpty(_targetInstance))
+            if (selectedInstance is not null && !instanceFilters.Contains(selectedInstance) &&
+                (preserveFilters || gameVersions.Contains(selectedInstance)))
+                selectedInstance = GetGroupedVersionName(selectedInstance, groupedDrop, groupedOld);
+            var instanceButtons = PanInstanceFilter.Children.OfType<MyRadioButton>();
+            (instanceButtons.FirstOrDefault(button => button.Text == selectedInstance) ?? instanceButtons.First())
+                .Checked = true;
+            if (_pageType == ModComp.CompType.Mod)
             {
-                var targetFile = results.FirstOrDefault(v => v.GameVersions.Contains(_targetInstance));
-                if (targetFile is not null)
-                {
-                    var targetGroup = GetGroupedVersionName(_targetInstance, groupedDrop, groupedOld);
-                    var children = _pageType == ModComp.CompType.Mod
-                        ? PanInstanceFilter.Children.Cast<UIElement>().Skip(1)
-                        : PanInstanceFilter.Children.Cast<UIElement>();
-                    foreach (MyRadioButton button in (IEnumerable)children)
-                    {
-                        if ((button.Text ?? "") != (targetGroup ?? ""))
-                            continue;
-                        instanceToCheck = button;
-                        break;
-                    }
-                }
+                var loaderButtons = PanModLoaderFilter.Children.OfType<MyRadioButton>();
+                (loaderButtons.FirstOrDefault(button => button.Text == selectedLoader) ?? loaderButtons.First())
+                    .Checked = true;
             }
-
-            if (_pageType == ModComp.CompType.Mod)
-                if (_targetLoader != ModComp.CompLoaderType.Any)
-                {
-                    var targetFile = results.FirstOrDefault(v => v.ModLoaders.Contains(_targetLoader));
-                    if (targetFile is not null)
-                    {
-                        var children = _pageType == ModComp.CompType.Mod
-                            ? PanInstanceFilter.Children.Cast<UIElement>().Skip(1)
-                            : PanInstanceFilter.Children.Cast<UIElement>();
-                        foreach (MyRadioButton button in (IEnumerable)children)
-                        {
-                            if ((button.Text ?? "") != (_targetLoader.ToString() ?? ""))
-                                continue;
-                            modLoaderToCheck = button;
-                            break;
-                        }
-                    }
-                }
-
-            // 注意：在 Mod 下 index 0 是 TextBlock
-            var index = _pageType == ModComp.CompType.Mod ? 1 : 0;
-            if (instanceToCheck is null)
-                instanceToCheck = (MyRadioButton)PanInstanceFilter.Children[index];
-            if (modLoaderToCheck is null && (_pageType == ModComp.CompType.Mod))
-                modLoaderToCheck = (MyRadioButton)PanModLoaderFilter.Children[index];
-            instanceToCheck.Checked = true;
-            if (_pageType == ModComp.CompType.Mod)
-                modLoaderToCheck.Checked = true;
         }
 
         // 更新筛选结果（文件列表 UI 化）
+        updateOnCheck = true;
         UpdateFilterResult();
     }
 
     private void UpdateFilterResult()
     {
-        var results = GetResults();
-        if (results is null)
-            return;
+        var results = _visibleFiles;
 
         // 1. 预处理基础变量
         var targetVersionText = _targetLoader != ModComp.CompLoaderType.Any ? _targetLoader + " " : "";
@@ -774,8 +776,7 @@ public partial class PageDownloadCompDetail
         var hasMultipleLoaders = _project.ModLoaders.Count > 1;
 
         // 2. 核心数据归类 (使用 Dictionary 配合 HashSet 去重)
-        var dict = new SortedDictionary<string, List<ModComp.CompFile>>(new CardSorter(targetCardName));
-        dict.Add(Lang.Text("Download.Comp.Detail.VersionGroup.Other"), new List<ModComp.CompFile>());
+        var dict = new Dictionary<string, List<ModComp.CompFile>>();
 
         // 用于记录每个卡片内已存在的 version，防止 Contains(version) 的 O(n) 消耗
         var versionDuplicateChecker = new Dictionary<string, HashSet<ModComp.CompFile>>();
@@ -844,12 +845,9 @@ public partial class PageDownloadCompDetail
         try
         {
             PanResults.Children.Clear();
-            var additional = ModMain.frmMain.pageCurrent.additional;
-            var additionalTitles = additional is not null
-                ? additional.Value.ExpandedTitles
-                : new List<string>();
+            var dependencyProjects = _dependencyProjects;
 
-            foreach (var pair in dict)
+            foreach (var pair in dict.OrderBy(pair => pair.Key, new CardSorter(targetCardName)))
             {
                 if (pair.Value.Count == 0)
                     continue;
@@ -891,26 +889,25 @@ public partial class PageDownloadCompDetail
                         {
                             foreach (var item in list)
                                 stack.Children.Add(item.ToListItem(
-                                    (sender, e) => ModMain.frmDownloadCompDetail.Install_Click((MyListItem)sender, e),
-                                    ModMain.frmDownloadCompDetail.Save_Click, badDisplayName));
+                                    (sender, e) => Install_Click((MyListItem)sender, e), Save_Click, badDisplayName));
                             break;
                         }
                         case ModComp.CompType.World:
                         {
                             foreach (var item in list)
                                 stack.Children.Add(item.ToListItem(
-                                    (sender, e) =>
-                                        ModMain.frmDownloadCompDetail.InstallWorld_Click((MyListItem)sender, e),
-                                    ModMain.frmDownloadCompDetail.Save_Click, badDisplayName));
+                                    (sender, e) => InstallWorld_Click((MyListItem)sender, e), Save_Click, badDisplayName));
                             break;
                         }
 
                         default:
                         {
-                            ModComp.CompFilesCardPreload(stack, list);
                             foreach (var item in list)
-                                stack.Children.Add(item.ToListItem(ModMain.frmDownloadCompDetail.Save_Click,
+                                stack.Children.Add(item.ToListItem(Save_Click,
                                     badDisplayName: badDisplayName));
+                            if (list.Any(file => file.RawDependencies.Count > 0 || file.RawOptionalDependencies.Count > 0 ||
+                                                 file.Dependencies.Count > 0 || file.OptionalDependencies.Count > 0))
+                                _ = ShowFileDependenciesAsync(newCard, stack, list, dependencyProjects);
                             break;
                         }
                     }
@@ -919,7 +916,7 @@ public partial class PageDownloadCompDetail
                 PanResults.Children.Add(newCard);
 
                 // 展开逻辑
-                if ((currentKey ?? "") == (targetCardName ?? "") || additionalTitles.Contains(newCard.Title))
+                if ((currentKey ?? "") == (targetCardName ?? "") || _expandedTitles.Contains(newCard.Title))
                     newCard.StackInstall();
                 else
                     newCard.IsSwapped = true;
@@ -936,6 +933,8 @@ public partial class PageDownloadCompDetail
 
             // 单卡片自动展开
             if (PanResults.Children.Count == 1) ((MyCard)PanResults.Children[0]).IsSwapped = false;
+            else if (PanResults.Children.Count == 0 && _versionCatalog?.HasMore != true)
+                PanResults.Children.Add(new MyHint { Text = Lang.Text("Download.Comp.QuickDownload.Hint.NoFile") });
         }
 
         catch (Exception ex)
@@ -943,15 +942,33 @@ public partial class PageDownloadCompDetail
             ModBase.Log(
                 ex,
                 "可视化工程下载列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Comp.Error.OperationFailed"));
+        }
+    }
+
+    private async Task ShowFileDependenciesAsync(MyCard card, StackPanel stack, List<ModComp.CompFile> files,
+        Lazy<Task> dependencyProjects)
+    {
+        try
+        {
+            await dependencyProjects.Value;
+            if (card.Parent != PanResults || !ReferenceEquals(dependencyProjects, _dependencyProjects))
+                return;
+            var panel = new StackPanel();
+            ModComp.CompFilesCardPreload(panel, files);
+            if (panel.Children.Count > 0) stack.Children.Insert(0, panel);
+        }
+        catch (Exception ex)
+        {
+            ModBase.Log(ex, "[Comp] 显示资源前置信息失败", ModBase.LogLevel.Debug);
         }
     }
 
     /// <summary>
     ///     辅助方法：向字典添加数据并处理去重
     /// </summary>
-    private void AddVersionToDict(SortedDictionary<string, List<ModComp.CompFile>> dict,
+    private void AddVersionToDict(Dictionary<string, List<ModComp.CompFile>> dict,
         Dictionary<string, HashSet<ModComp.CompFile>> checker, string key, ModComp.CompFile version)
     {
         if (!dict.ContainsKey(key))

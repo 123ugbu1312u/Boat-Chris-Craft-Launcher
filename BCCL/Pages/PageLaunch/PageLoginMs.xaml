@@ -27,8 +27,8 @@
                         Height="28" Width="100" Margin="0,0,0,0" Grid.Row="2" Grid.Column="0" />
         <local:MyTextButton x:Name="BtnLoginSettings" Text="{DynamicResource Launch.Account.Microsoft.Settings.Title}"
                             Grid.Row="3" Grid.ColumnSpan="2" HorizontalAlignment="Center" Margin="0,14,0,0" />
-        <TextBlock x:Name="LabOfficialLoginHint" Grid.Row="4" Grid.ColumnSpan="2"
-                   Text="{DynamicResource Launch.Account.Microsoft.ClientIdHint}"
+        <TextBlock Grid.Row="4" Grid.ColumnSpan="2"
+                   Text="{DynamicResource Launch.Account.Microsoft.SignInHint}"
                    Foreground="{DynamicResource ColorBrush1}" Opacity="0.7" FontSize="11"
                    TextWrapping="Wrap" TextAlignment="Center" LineHeight="16" Margin="8,12,8,0" />
         <Grid Grid.Row="5" Grid.ColumnSpan="2" Opacity="0.3" Margin="2,18,2,0" HorizontalAlignment="Center">

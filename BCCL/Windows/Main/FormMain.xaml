@@ -117,7 +117,7 @@
                                 <local:MyRadioButton x:Name="BtnTitleSelect3" Text="{DynamicResource Main.Tab.Tools}" Tag="3"
                                                      IsNavigationItem="True" Height="44"
                                                      Margin="0,0,0,8" Check="BtnTitleSelect_Click" SvgIcon="lucide/wrench" />
-                                <local:MyRadioButton x:Name="BtnTitleSelect4" Text="联机" Tag="4"
+                                <local:MyRadioButton x:Name="BtnTitleSelect4" Text="{DynamicResource Tools.Left.Multiplayer}" Tag="4"
                                                      IsNavigationItem="True" Height="44"
                                                      Margin="0,0,0,8" Check="BtnTitleSelect_Click" SvgIcon="lucide/network" />
                             </StackPanel>
@@ -204,7 +204,7 @@
                 <Border x:Name="MultiplayerPreparation" Visibility="Collapsed" HorizontalAlignment="Right"
                         VerticalAlignment="Top" Margin="20" Padding="16,10" CornerRadius="12"
                         Background="{DynamicResource WorkbenchContextFill}">
-                    <TextBlock Text="正在准备联机界面…" />
+                    <TextBlock Text="{DynamicResource Main.Multiplayer.Preparing}" />
                 </Border>
                 </Grid>
                 <StackPanel x:Name="PanHint" UseLayoutRounding="True"

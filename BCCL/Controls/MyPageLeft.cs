@@ -58,7 +58,7 @@ public class MyPageLeft : Grid
             foreach (var ElementRaw in GetAllAnimControls(true))
             {
                 var element = MyVirtualizingElement.TryInit(ElementRaw);
-                if (element.Visibility == Visibility.Collapsed)
+                if (element.Visibility != Visibility.Visible)
                 {
                     // 还原之前的隐藏动画可能导致的改变（#2436）
                     element.Opacity = 1d;
@@ -137,7 +137,7 @@ public class MyPageLeft : Grid
     private void GetAllAnimControls(FrameworkElement element, ref List<FrameworkElement> allControls,
         bool ignoreInvisibility)
     {
-        if (!ignoreInvisibility && element.Visibility == Visibility.Collapsed)
+        if (!ignoreInvisibility && element.Visibility != Visibility.Visible)
             return;
         if (element is MyTextButton)
             allControls.Add(element);

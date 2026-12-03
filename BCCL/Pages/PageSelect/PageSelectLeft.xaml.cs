@@ -381,7 +381,7 @@ public partial class PageSelectLeft : IRefreshable
             ModBase.Log(
                 ex,
                 Lang.Text("Select.Folder.Error.Add", newFolder),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Select.Folder.Error.Add", newFolder));
         }
     }
@@ -473,7 +473,7 @@ public partial class PageSelectLeft : IRefreshable
                 ModBase.Log(
                     ex,
                     Lang.Text("Select.Folder.Error.AddNew"),
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Select.Folder.Error.AddNew"));
             }
         }); // 加上斜杠……
@@ -568,7 +568,7 @@ public partial class PageSelectLeft : IRefreshable
             ModBase.Log(
                 ex,
                 Lang.Text("Select.Folder.Error.Remove"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Select.Folder.Error.Remove"));
         }
     }
@@ -713,7 +713,7 @@ public partial class PageSelectLeft : IRefreshable
             ModBase.Log(
                 ex,
                 Lang.Text("Select.Folder.Error.Rename"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Select.Folder.Error.Rename"));
         }
     }
@@ -888,7 +888,7 @@ public partial class PageSelectLeft : IRefreshable
             ModBase.Log(
                 ex,
                 Lang.Text("Select.Folder.Error.DragDrop"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Select.Folder.Error.DragDrop"));
         }
         finally

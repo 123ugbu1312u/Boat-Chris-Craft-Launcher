@@ -104,6 +104,11 @@
                 </local:MyListItem.Buttons>
             </local:MyListItem>
 
+            <local:MyListItem x:Name="ItemSkinLibrary" IsScaleAnimationEnabled="False" Tag="12" MinPaddingRight="35"
+                              Check="PageCheck" Height="36" VerticalAlignment="Top"
+                              Title="{DynamicResource Tools.Skins.Title}" Type="RadioBox" LogoScale="0.9"
+                              SvgIcon="lucide/shirt" />
+
             <TextBlock Text="{DynamicResource Setup.Left.Category.About}" Margin="13,5,5,3" Opacity="0.6" FontSize="12" x:Name="TextAboutCategory" />
 
             <local:MyListItem x:Name="ItemUpdate" IsScaleAnimationEnabled="False" Tag="8" MinPaddingRight="35"

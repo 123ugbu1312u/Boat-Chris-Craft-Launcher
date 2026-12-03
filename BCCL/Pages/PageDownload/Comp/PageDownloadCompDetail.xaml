@@ -42,6 +42,13 @@
                 </StackPanel>
             </local:MyCard>
             <StackPanel Grid.Row="1" Grid.RowSpan="2" Name="PanMain" Grid.IsSharedSizeScope="True">
+                <StackPanel x:Name="PanMoreVersions" Orientation="Horizontal" Visibility="Collapsed"
+                            Margin="7,0,0,12">
+                    <TextBlock x:Name="LabMoreVersions" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <local:MyIconTextButton x:Name="BtnRetryVersions" Margin="8,0,0,0"
+                                           Text="{DynamicResource Tools.Daily.Retry}" SvgIcon="lucide/refresh-cw"
+                                           Visibility="Collapsed" />
+                </StackPanel>
                 <local:MyCard Margin="0,0,0,15" x:Name="CardFilter">
                     <StackPanel>
                         <StackPanel x:Name="PanInstanceFilter" Margin="10,10,0,5" Orientation="Horizontal"
@@ -54,7 +61,9 @@
             </StackPanel>
             <local:MyCard Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
                           SnapsToDevicePixels="True" x:Name="PanLoad" UseAnimation="False" Margin="0,0,0,8">
-            <local:MyLoading Text="{DynamicResource Download.Version.LoadingList}" Margin="20,20,20,17" x:Name="Load" HorizontalAlignment="Center"
+            <local:MyLoading Text="{DynamicResource Download.Version.LoadingList}"
+                             TextError="{DynamicResource Download.Comp.Detail.VersionListFailed}"
+                             TextErrorInherit="False" Margin="20,20,20,17" x:Name="Load" HorizontalAlignment="Center"
                              VerticalAlignment="Center" />
             </local:MyCard>
         </Grid>

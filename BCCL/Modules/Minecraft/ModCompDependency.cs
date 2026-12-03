@@ -70,7 +70,7 @@ internal static class ModCompDependency
                 var choice = Ask("Mismatch", "Update", "Older");
                 if (choice == 2)
                 {
-                    var older = CompFilesGet(project.Id, project.FromCurseForge, includeDependencyProjects: false)
+                    var older = CompFilesGet(project.Id, project.FromCurseForge)
                         .Where(candidate => candidate.Available && candidate.Type == file.Type
                             && candidate.ReleaseDate < file.ReleaseDate
                             && (candidate.RawGameVersions.Contains(gameVersion, StringComparer.OrdinalIgnoreCase) ||
@@ -428,7 +428,7 @@ internal static class ModCompDependency
         public List<CompFile> GetFiles(string projectId)
         {
             if (!_files.TryGetValue(projectId, out var files))
-                _files[projectId] = files = CompFilesGet(projectId, fromCurseForge, includeDependencyProjects: false)
+                _files[projectId] = files = CompFilesGet(projectId, fromCurseForge)
                     .Where(file => file.Type == CompType.Mod && file.FromCurseForge == fromCurseForge).ToList();
             return files;
         }

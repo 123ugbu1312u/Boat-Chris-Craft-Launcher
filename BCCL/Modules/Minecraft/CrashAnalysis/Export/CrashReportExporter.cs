@@ -31,7 +31,7 @@ internal sealed class CrashReportExporter
         if (File.Exists(targetZipPath))
             File.Delete(targetZipPath);
 
-        ModBase.FeedbackInfo();
+        ModBase.LogDiagnosticInfo();
 
         var reportFolder = Path.Combine(context.TempFolder, ReportFolderName);
 

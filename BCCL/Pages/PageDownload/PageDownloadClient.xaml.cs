@@ -89,24 +89,13 @@ public partial class PageDownloadClient
             cardInfo.Children.Add(panInfo);
             PanMain.Children.Add(cardInfo);
 
-            foreach (var Pair in dict)
+            foreach (var (category, categoryVersions) in dict)
             {
-                if (!Pair.Value.Any())
+                if (categoryVersions.Count == 0)
                     continue;
 
-                var newCard = new MyCard
-                    { Title = McVersionClassifier.GetCategoryDisplayName(Pair.Key) + " (" + Pair.Value.Count + ")", Margin = new Thickness(0d, 0d, 0d, 15d) };
-                var newStack = new StackPanel
-                {
-                    Margin = new Thickness(20d, MyCard.SwapedHeight, 18d, 0d),
-                    VerticalAlignment = VerticalAlignment.Top, RenderTransform = new TranslateTransform(0d, 0d),
-                    Tag = Pair.Value
-                };
-                newCard.Children.Add(newStack);
-                newCard.SwapControl = newStack;
-                newCard.InstallMethod = PutMethod;
-                newCard.IsSwapped = true;
-                PanMain.Children.Add(newCard);
+                PanMain.Children.Add(ModDownloadLib.McDownloadCategoryCard(category, categoryVersions, PanBack,
+                    ModDownloadLib.McDownloadMenuSave, saveOnly: true));
             }
         }
         catch (Exception ex)
@@ -114,7 +103,7 @@ public partial class PageDownloadClient
             ModBase.Log(
                 ex,
                 "可视化 MC 版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Error.OperationFailed"));
         }
     }

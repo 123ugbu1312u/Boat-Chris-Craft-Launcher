@@ -26,6 +26,7 @@ public class EnvironmentInteropGenerator : IIncrementalGenerator
                 from key in (
                     from key in envs.Keys.Cast<string>()
                     where !string.IsNullOrWhiteSpace(key) && key.StartsWith(SecretPrefix) && key != "BCCL_WRITE_SECRET"
+                        && !key.Equals("BCCL_MS_CLIENT_ID", StringComparison.OrdinalIgnoreCase)
                         && !key.Equals("BCCL_SENTRY_DSN", StringComparison.OrdinalIgnoreCase)
                         && !key.Equals("BCCL_TELEMETRY_KEY", StringComparison.OrdinalIgnoreCase)
                         && !key.Equals("BCCL_TelemetryKey", StringComparison.OrdinalIgnoreCase)

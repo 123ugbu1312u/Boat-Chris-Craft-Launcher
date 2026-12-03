@@ -1,0 +1,110 @@
+<UserControl x:Class="BCCL.CaptureSettings"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:BCCL">
+    <UserControl.Resources>
+        <Style x:Key="ModeButton" TargetType="RadioButton">
+            <Setter Property="Margin" Value="2,0,2,3" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
+            <Setter Property="ToolTip" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Face" CornerRadius="8"
+                                Background="{DynamicResource GlassCardFill}"
+                                BorderBrush="{DynamicResource WorkbenchDivider}" BorderThickness="1">
+                            <Grid>
+                                <Border x:Name="Shade" CornerRadius="7" Background="#38000000" Opacity="0" />
+                                <TextBlock Text="{TemplateBinding Content}" TextAlignment="Center" TextWrapping="WrapWithOverflow"
+                                           TextTrimming="CharacterEllipsis" Margin="3,4"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource ColorBrush3}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Shade" Property="Opacity" Value="1" />
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource ColorBrush3}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Face" Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <TextBlock Text="{DynamicResource Tools.Capture.Quality}" Margin="0,11,0,4" />
+        <local:MyComboBox x:Name="Quality" Height="30" SelectedIndex="1" SelectionChanged="QualityChanged"
+                          AutomationProperties.Name="{DynamicResource Tools.Capture.Quality}">
+            <ComboBoxItem Content="720p" />
+            <ComboBoxItem Content="1080p" />
+            <ComboBoxItem Content="2K" />
+            <ComboBoxItem Content="4K" />
+            <ComboBoxItem Tag="Tools.Capture.Quality8K" />
+            <ComboBoxItem Tag="Tools.Capture.CustomQuality" PreviewMouseLeftButtonDown="CustomQualityClick" />
+        </local:MyComboBox>
+        <StackPanel x:Name="FrameRatePanel" Visibility="Collapsed">
+            <TextBlock Text="{DynamicResource Tools.Capture.FrameRate}" Margin="0,11,0,4" />
+            <local:MyComboBox x:Name="FrameRate" Height="30" SelectedIndex="0" SelectionChanged="FrameRateChanged"
+                              AutomationProperties.Name="{DynamicResource Tools.Capture.FrameRate}">
+                <ComboBoxItem Content="30 fps" />
+                <ComboBoxItem Content="60 fps" />
+                <ComboBoxItem Content="120 fps" />
+                <ComboBoxItem Tag="Tools.Capture.AdaptiveFps" />
+                <ComboBoxItem Tag="Tools.Capture.Fps500" />
+                <ComboBoxItem Tag="Tools.Capture.CustomFps" PreviewMouseLeftButtonDown="CustomFrameRateClick" />
+            </local:MyComboBox>
+        </StackPanel>
+        <TextBlock Text="{DynamicResource Tools.Capture.Area}" Margin="0,11,0,4" />
+        <UniformGrid Columns="4" Margin="-2,0">
+            <RadioButton x:Name="FullScreen" Content="{DynamicResource Tools.Capture.Screen}" Style="{StaticResource ModeButton}"
+                         Tag="Screen" IsChecked="True" Checked="ModeChecked" Unchecked="ModeUnchecked" />
+            <RadioButton Content="{DynamicResource Tools.Capture.Rectangle}" Style="{StaticResource ModeButton}"
+                         Tag="Rectangle" Checked="ModeChecked" Unchecked="ModeUnchecked" />
+            <RadioButton Content="{DynamicResource Tools.Capture.Window}" Style="{StaticResource ModeButton}"
+                         Tag="Window" Checked="ModeChecked" Unchecked="ModeUnchecked" />
+            <RadioButton Content="{DynamicResource Tools.Capture.Polygon}" Style="{StaticResource ModeButton}"
+                         Tag="Polygon" Checked="ModeChecked" Unchecked="ModeUnchecked" />
+        </UniformGrid>
+        <TextBlock Text="{DynamicResource Tools.Capture.Delay}" Margin="0,11,0,4" />
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <local:MyTextBox x:Name="DelayValue" Text="0" MaxLength="10" Height="30" Margin="0,0,6,0"
+                             AutomationProperties.Name="{DynamicResource Tools.Capture.Delay}" />
+            <local:MyComboBox x:Name="DelayUnit" Grid.Column="1" Height="30" MinWidth="76" SelectedIndex="1"
+                              AutomationProperties.Name="{DynamicResource Tools.Capture.DelayUnit}">
+                <ComboBoxItem Tag="Tools.Capture.Milliseconds" />
+                <ComboBoxItem Tag="Tools.Capture.Seconds" />
+                <ComboBoxItem Tag="Tools.Capture.Minutes" />
+            </local:MyComboBox>
+        </Grid>
+        <DockPanel Margin="0,11,0,0">
+            <TextBlock DockPanel.Dock="Left" Text="{DynamicResource Tools.Capture.Hotkey.Label}"
+                       Margin="0,0,8,0" VerticalAlignment="Center" />
+            <Button x:Name="HotkeyButton" Style="{StaticResource LauncherActionButton}" Click="EditHotkey"
+                    ToolTip="{DynamicResource Tools.Capture.Hotkey.Help}" />
+        </DockPanel>
+        <Border BorderBrush="{DynamicResource WorkbenchDivider}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,12,0,2">
+            <StackPanel>
+                <TextBlock Text="{DynamicResource Tools.Capture.SaveLocation}" Margin="0,0,0,4" />
+                <DockPanel>
+                    <local:MyButton x:Name="Browse" DockPanel.Dock="Right" Text="{DynamicResource Tools.Capture.Browse}" Height="30"
+                                    Padding="10,0" Margin="6,0,0,0" Click="BrowseClick" />
+                    <local:MyTextBox x:Name="Folder" Height="30" LostKeyboardFocus="FolderChanged"
+                                     AutomationProperties.Name="{DynamicResource Tools.Capture.SaveLocation}" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

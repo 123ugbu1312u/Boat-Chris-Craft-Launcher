@@ -84,6 +84,7 @@
             <Visibility x:Key="GlassButtonVisibility">Visible</Visibility>
             <Visibility x:Key="GlassButtonBorderVisibility">Visible</Visibility>
             <Color x:Key="GlassButtonBorderTint">Transparent</Color>
+            <SolidColorBrush x:Key="CaptureSplitterBrush">White</SolidColorBrush>
             <LinearGradientBrush x:Key="GlassNavigationButtonBorderBrush" StartPoint="0,0" EndPoint="1,1">
                 <GradientStop Color="#f2ffffff" Offset="0" />
                 <GradientStop Color="#35ffffff" Offset="0.48" />
@@ -193,6 +194,36 @@
                 <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
                 <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                 <Setter Property="FontFamily" Value="{DynamicResource LaunchFontFamily}" />
+            </Style>
+
+            <Style x:Key="LauncherActionButton" TargetType="Button">
+                <Setter Property="MinHeight" Value="28" />
+                <Setter Property="Padding" Value="9,3" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid Background="Transparent">
+                                <local:MyButton x:Name="Face" Focusable="False" IsHitTestVisible="False"
+                                                Text="{TemplateBinding Content}" Padding="{TemplateBinding Padding}" />
+                                <Border x:Name="Hover" CornerRadius="{Binding CornerRadius, ElementName=Face}"
+                                        BorderBrush="{DynamicResource ColorBrush3}" BorderThickness="1"
+                                        IsHitTestVisible="False" Visibility="Collapsed" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Hover" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Hover" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Face" Property="Opacity" Value="0.82" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
 
             <!-- ScrollViewer -->

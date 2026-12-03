@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Text;
 using BCCL.Core.Utils.Exts;
 using BCCL.Core.Utils.OS;
 
@@ -17,18 +18,31 @@ public static class Secrets
         get
         {
             // A public OAuth application identifier may be supplied to Release builds too.
-            var runtimeId = Environment.GetEnvironmentVariable("BCCL_MS_CLIENT_ID");
-            if (!string.IsNullOrWhiteSpace(runtimeId)) return runtimeId.Trim();
-            var localId = MicrosoftOAuthConfiguration.Read(MicrosoftOAuthConfiguration.FilePath);
-            if (!string.IsNullOrWhiteSpace(localId)) return localId;
-            if (!string.IsNullOrWhiteSpace(EmbeddedMSOAuthClientId)) return EmbeddedMSOAuthClientId.Trim();
-            return EnvironmentInterop.GetSecret("MS_CLIENT_ID", readEnv: false)?.Trim() ?? string.Empty;
+            var runtimeId = MicrosoftOAuthConfiguration.NormalizeOrEmpty(Environment.GetEnvironmentVariable("BCCL_MS_CLIENT_ID"));
+            if (runtimeId.Length > 0) return runtimeId;
+            if (HasBundledMicrosoftOAuthClientId) return EmbeddedMSOAuthClientId;
+            return MicrosoftOAuthConfiguration.Read(MicrosoftOAuthConfiguration.FilePath);
         }
     }
 
-    private static readonly string? EmbeddedMSOAuthClientId = typeof(Secrets).Assembly
-        .GetCustomAttributes<AssemblyMetadataAttribute>()
-        .FirstOrDefault(attribute => attribute.Key == "BCCL.MicrosoftOAuthClientId")?.Value;
+    public static bool HasBundledMicrosoftOAuthClientId => EmbeddedMSOAuthClientId.Length > 0;
+
+    private static readonly string EmbeddedMSOAuthClientId = ReadBundledMicrosoftOAuthClientId();
+
+    private static string ReadBundledMicrosoftOAuthClientId()
+    {
+        var encodedId = typeof(Secrets).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(attribute => attribute.Key == "BCCL.MicrosoftOAuthClientIdBase64")?.Value;
+        if (string.IsNullOrEmpty(encodedId)) return string.Empty;
+        try
+        {
+            return MicrosoftOAuthConfiguration.NormalizeOrEmpty(Encoding.UTF8.GetString(Convert.FromBase64String(encodedId)));
+        }
+        catch (FormatException)
+        {
+            return string.Empty;
+        }
+    }
 
     /// <summary>
     /// CurseForge API 的 Client ID

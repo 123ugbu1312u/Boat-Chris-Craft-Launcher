@@ -72,15 +72,26 @@ public sealed class Logger : IAsyncDisposable
             if (!Configuration.AutoDeleteOldFile)
                 return;
 
-            var logFiles = Directory.GetFiles(
-                Configuration.StoreFolder,
-                "*.log",
-                SearchOption.TopDirectoryOnly);
-            var needToDelete = logFiles.Select(x => new FileInfo(x))
-                .OrderBy(x => x.CreationTime)
-                .Take(logFiles.Length - Configuration.MaxKeepOldFile);
-            foreach (var logFile in needToDelete)
-                logFile.Delete();
+            try
+            {
+                var logFiles = Directory.GetFiles(Configuration.StoreFolder, "*.log", SearchOption.TopDirectoryOnly);
+                var needToDelete = logFiles.Select(x => new FileInfo(x))
+                    .OrderBy(x => x.CreationTime)
+                    .Take(logFiles.Length - Configuration.MaxKeepOldFile);
+                foreach (var logFile in needToDelete)
+                {
+                    if (string.Equals(logFile.Name, filename, StringComparison.OrdinalIgnoreCase)) continue;
+                    try { logFile.Delete(); }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                    {
+                        Debug($"[Log] 跳过暂时无法删除的旧日志 {logFile.Name}：{error.Message}");
+                    }
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                Debug($"[Log] 无法清理旧日志：{error.Message}");
+            }
         });
     }
 

@@ -94,9 +94,7 @@ public partial class Application
                 States.Tool.DownloadFolder = downloadFolder;
             var updateBranchCfg = Config.Update.UpdateChannelConfig;
             if (updateBranchCfg.IsDefault())
-                updateBranchCfg.SetValue(ModBase.versionBaseName.Contains("beta")
-                    ? Core.App.UpdateChannel.Beta
-                    : Core.App.UpdateChannel.Release);
+                updateBranchCfg.SetValue((Core.App.UpdateChannel)UpdateManager.DefaultChannel);
 
             // 删除旧日志
             for (var i = 1; i <= 5; i++)
@@ -166,7 +164,7 @@ public partial class Application
             e.Handled = true;
             if (ModBase.isProgramEnded) return;
 
-            ModBase.FeedbackInfo();
+            ModBase.LogDiagnosticInfo();
 
             var detail = e.Exception.ToString();
 

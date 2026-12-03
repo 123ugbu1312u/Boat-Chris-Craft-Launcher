@@ -44,9 +44,7 @@ public class JsonFileProvider : CommonFileProvider, IEnumerableKeyProvider
             }
             else
             {
-                using var stream = new FileStream(FilePath, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite);
                 _rootElement = new JsonObject();
-                JsonSerializer.Serialize(stream, _rootElement, _SerializerOptions);
             }
         }
         catch (Exception ex)

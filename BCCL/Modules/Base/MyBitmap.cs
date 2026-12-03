@@ -59,12 +59,15 @@ public class MyBitmap
                             // 调用 WIC 转换，需要系统内置 WebP 组件，专治各种精简系统
                             using (var ms = picStream.FromWebpToPng())
                             {
-                                pic = new Bitmap(ms);
+                                using var decoded = new Bitmap(ms);
+                                pic = new Bitmap(decoded);
                             }
                         }
                         else
                         {
-                            pic = new Bitmap(picStream);
+                            picStream.Position = 0;
+                            using var decoded = new Bitmap(picStream);
+                            pic = new Bitmap(decoded);
                         }
                     }
                 }

@@ -148,18 +148,54 @@ public static class ModSkin
     /// </summary>
     public static string McSkinDownload(string address)
     {
-        var skinName = ModBase.GetFileNameFromPath(address);
         var fileAddress = ModBase.pathTemp + @"Cache\Skin\" + ModBase.GetHash(address) + ".png";
         lock (mcSkinDownloadLock)
         {
-            if (!File.Exists(fileAddress))
+            if (File.Exists(fileAddress))
             {
-                FileDownloader.DownloadAsync(address, fileAddress).GetAwaiter().GetResult();
-                ModBase.Log("[Minecraft] 皮肤下载成功：" + fileAddress);
+                try
+                {
+                    ValidateSkin(fileAddress);
+                    return fileAddress;
+                }
+                catch (Exception ex)
+                {
+                    ModBase.Log(ex, $"[Skin] 读取皮肤缓存失败，重新获取：{fileAddress}", ModBase.LogLevel.Debug);
+                }
             }
 
-            return fileAddress;
+            var temporary = fileAddress + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                FileDownloader.DownloadAsync(address, temporary, enableParallelChunks: false).GetAwaiter().GetResult();
+                ValidateSkin(temporary);
+                File.Move(temporary, fileAddress, overwrite: true);
+                ModBase.Log("[Minecraft] 皮肤下载成功：" + fileAddress);
+                return fileAddress;
+            }
+            finally
+            {
+                try { File.Delete(temporary); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    ModBase.Log(ex, "[Skin] 无法清理皮肤临时缓存", ModBase.LogLevel.Debug);
+                }
+            }
         }
+    }
+
+    private static void ValidateSkin(string path)
+    {
+        using var skin = new MyBitmap(path).pic;
+        _ = GetSkinHeadScale(skin);
+    }
+
+    internal static int GetSkinHeadScale(System.Drawing.Bitmap skin)
+    {
+        var scale = Math.Max(1, (int)Math.Round(skin.Width / 64d));
+        if (skin.Width < 32 || skin.Height < 32 || skin.Height < scale * 16)
+            throw new InvalidDataException("Invalid dimensions for a Minecraft skin.");
+        return scale;
     }
 
     /// <summary>

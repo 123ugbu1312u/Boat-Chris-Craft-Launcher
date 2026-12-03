@@ -1,3 +1,5 @@
+using BCCL.Core.Utils;
+
 namespace BCCL;
 
 public class VersionDataModel
@@ -8,4 +10,8 @@ public class VersionDataModel
     public int VersionCode { get; set; }
     public string VersionName { get; set; }
     public string DownloadUrl { get; set; }
+    internal string? UnavailableReason { get; init; }
+
+    internal bool IsNewerThan(SemVer current) => UnavailableReason is null &&
+        (this is WebsiteVersionDataModel website ? website.TagVersion > current : SemVer.Parse(VersionName) > current);
 }

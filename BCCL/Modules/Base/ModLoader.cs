@@ -84,7 +84,7 @@ public static class ModLoader
             ModBase.Log(
                 ex,
                 "刷新任务栏进度显示失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Application.Loader.Error.OperationFailed"));
         }
     }
@@ -107,7 +107,7 @@ public static class ModLoader
             ModBase.Log(
                 ex,
                 "获取任务栏进度出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Application.Loader.Error.OperationFailed"));
             return 0.5d;
         }
@@ -257,7 +257,7 @@ public static class ModLoader
                     ModBase.Log(
                         ex,
                         "获取父加载器失败（" + name + "）",
-                        ModBase.LogLevel.Feedback,
+                        ModBase.LogLevel.ErrorDialog,
                         userSummary: Lang.Text("Application.Loader.Error.OperationFailed"));
                     return null;
                 }
@@ -629,7 +629,7 @@ public static class ModLoader
 
             // 如果线程是因为判断到 IsAborted 而提前中止，则代表已有新线程被重启，此时不应当改为 Aborted
             // 如果线程是在没有 IsAborted 时手动引发了 ThreadInterruptedException，则代表没有重启线程，这通常代表用户手动取消，应当改为 Aborted
-            lastRunningTask = Task.Run(() =>
+            var runningTask = new Task(() =>
             {
                 try
                 {
@@ -649,6 +649,7 @@ public static class ModLoader
                     if (ModBase.modeDebug)
                         ModBase.Log($"[Loader] 加载线程 {name} ({Task.CurrentId}) 已完成");
                     RaisePreviewFinish();
+                    if (IsAborted) return;
                     State = ModBase.LoadState.Finished;
                     lastFinishedTime = TimeUtils.GetTimeTick();
                 }
@@ -675,8 +676,10 @@ public static class ModLoader
                     Error = ex;
                     State = ModBase.LoadState.Failed;
                 }
-            }, (cancelToken ??= new CancellationTokenSource()).Token); // 未中断，本次输出有效
-            // LastRunningTask.Start(); // 不能使用 RunInNewThread，否则在函数返回前线程就会运行完，导致误判 IsAborted
+            }, (cancelToken ??= new CancellationTokenSource()).Token, TaskCreationOptions.DenyChildAttach);
+            // Cache hits can finish immediately, so publish the task ID before its callback can run.
+            lastRunningTask = runningTask;
+            runningTask.Start(TaskScheduler.Default);
         }
 
         public override void Abort()

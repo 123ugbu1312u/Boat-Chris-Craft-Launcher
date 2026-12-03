@@ -229,10 +229,10 @@ public static partial class RegexPatterns
     #region Minecraft 下载信息
 
     /// <summary>
-    /// 匹配 NeoForge 版本列表 JSON 中的版本号
+    /// 匹配 NeoForge 版本号
     /// </summary>
     public static readonly Regex DlNeoForgeVersion = _DlNeoForgeVersion();
-    [GeneratedRegex(@"(?<="")(1\.20\.1-)?\d+\.[^\.]+\.\d+(\.\d+)?(-(beta|alpha)(\.\d+)?)?(\+snapshot-\d+)?(\+pre-\d+)?(?="")", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\A(1\.20\.1-)?\d+\.[^.]+\.\d+(\.\d+)?(-(beta|alpha)(\.\d+)?)?(\+snapshot-\d+)?(\+pre-\d+)?\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex _DlNeoForgeVersion();
 
     #endregion

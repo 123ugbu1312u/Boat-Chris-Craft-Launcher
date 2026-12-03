@@ -184,6 +184,37 @@ public partial class MyListItem : IMyRadio
     // 指向背景
     private Border _RectBack;
 
+    public static readonly DependencyProperty CapsuleHighlightProperty = DependencyProperty.Register(
+        nameof(CapsuleHighlight), typeof(bool), typeof(MyListItem),
+        new PropertyMetadata(false, (owner, change) =>
+        {
+            var item = (MyListItem)owner;
+            if ((bool)change.NewValue)
+                item.SizeChanged += item.CapsuleHighlight_SizeChanged;
+            else
+                item.SizeChanged -= item.CapsuleHighlight_SizeChanged;
+            item.UpdateHighlightRadius();
+        }));
+
+    public bool CapsuleHighlight
+    {
+        get => (bool)GetValue(CapsuleHighlightProperty);
+        set => SetValue(CapsuleHighlightProperty, value);
+    }
+
+    private CornerRadius GetHighlightRadius(double originalRadius) => new(
+        CapsuleHighlight && ActualWidth > 0 && ActualHeight > 0
+            ? Math.Min(ActualWidth, ActualHeight) / 2
+            : originalRadius);
+
+    private void CapsuleHighlight_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateHighlightRadius();
+
+    private void UpdateHighlightRadius()
+    {
+        if (_RectBack is not null)
+            _RectBack.CornerRadius = GetHighlightRadius(IsScaleAnimationEnabled || Height > 40d ? 6 : 0);
+    }
+
     public Border RectBack
     {
         get
@@ -193,7 +224,7 @@ public partial class MyListItem : IMyRadio
                 var rect = new Border
                 {
                     Name = "RectBack",
-                    CornerRadius = new CornerRadius(IsScaleAnimationEnabled || Height > 40d ? 6 : 0),
+                    CornerRadius = GetHighlightRadius(IsScaleAnimationEnabled || Height > 40d ? 6 : 0),
                     RenderTransform = IsScaleAnimationEnabled ? new ScaleTransform(0.8d, 0.8d) : null,
                     RenderTransformOrigin = new Point(0.5d, 0.5d),
                     BorderThickness = new Thickness(ModBase.GetWPFSize(1d)),
@@ -335,7 +366,7 @@ public partial class MyListItem : IMyRadio
         {
             field = value;
             if (_RectBack is not null)
-                RectBack.CornerRadius = new CornerRadius(value ? 6 : 0);
+                RectBack.CornerRadius = GetHighlightRadius(value ? 6 : 0);
         }
     } = true;
 

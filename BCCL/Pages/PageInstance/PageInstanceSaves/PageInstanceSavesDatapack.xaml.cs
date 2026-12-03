@@ -235,7 +235,7 @@ public partial class PageInstanceSavesDatapack : IRefreshable
             ModBase.Log(
                 ex,
                 "加载数据包列表 UI 失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Saves.Error.OperationFailed"));
         }
     }
@@ -1103,7 +1103,7 @@ public partial class PageInstanceSavesDatapack : IRefreshable
                 ModBase.Log(
                     ex,
                     $"未找到需要重命名的数据包（{datapackEntity.path ?? "null"}）",
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Instance.Saves.Error.OperationFailed"));
                 ReloadDatapackFileList(true);
                 return;
@@ -1500,7 +1500,7 @@ public partial class PageInstanceSavesDatapack : IRefreshable
             ModBase.Log(
                 ex,
                 "删除数据包出现未知错误",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Saves.Error.OperationFailed"));
             ReloadDatapackFileList(true);
         }
@@ -1589,7 +1589,7 @@ public partial class PageInstanceSavesDatapack : IRefreshable
             ModBase.Log(
                 ex,
                 "获取数据包详情失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Saves.Error.OperationFailed"));
         }
     }
@@ -1607,7 +1607,7 @@ public partial class PageInstanceSavesDatapack : IRefreshable
             ModBase.Log(
                 ex,
                 "打开数据包文件位置失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Saves.Error.OperationFailed"));
         }
     }

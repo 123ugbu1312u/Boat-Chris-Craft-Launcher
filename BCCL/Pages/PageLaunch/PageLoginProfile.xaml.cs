@@ -54,7 +54,7 @@ public partial class PageLoginProfile
             ModBase.Log(
                 ex,
                 Lang.Text("Launch.Account.Profile.Error.Read"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Launch.Account.Profile.Error.Read"));
         }
 

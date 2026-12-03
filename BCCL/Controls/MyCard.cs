@@ -380,7 +380,7 @@ public class MyCard : AnimatedBackgroundGrid
                 return;
 
             // 更新控件的可见性和高度
-            SwapControl.Visibility = Visibility.Visible;
+            SwapControl.Visibility = IsSwapped && !UseAnimation ? Visibility.Collapsed : Visibility.Visible;
             TriggerForceResize();
 
             // 根据折叠状态旋转箭头图标

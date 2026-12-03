@@ -48,6 +48,18 @@ public class LocalizationTest
     }
 
     [TestMethod]
+    public void CaptureAndGlassControlsShouldBeTranslatedInEveryLanguage()
+    {
+        var expected = LoadKeys("zh-CN").Where(key => key.StartsWith("Tools.Capture.", StringComparison.Ordinal) ||
+            key.StartsWith("Tools.Daily.", StringComparison.Ordinal) || key.StartsWith("Setup.Ui.Glass.", StringComparison.Ordinal));
+        foreach (var language in LanguageFiles)
+        {
+            var missing = expected.Except(LoadKeys(language)).ToArray();
+            Assert.IsEmpty(missing, $"{language} 缺少语言键：{string.Join(", ", missing)}");
+        }
+    }
+
+    [TestMethod]
     public void LanguageKeysShouldUseDotNaming()
     {
         foreach (var language in LanguageFiles)

@@ -8,6 +8,7 @@ namespace BCCL;
 public partial class PageSetupLeft
 {
     private bool isLoad;
+    private PageSetupSkinLibrary? skinLibrary;
     private bool isPageSwitched; // 如果在 Loaded 前切换到其他页面，会导致触发 Loaded 时再次切换一次
 
     private void PageSetupLeft_Loaded(object sender, RoutedEventArgs e)
@@ -48,12 +49,12 @@ public partial class PageSetupLeft
             ItemLauncherLanguage.SetChecked(true, false, false);
         else if (!hideCfg.SetupLauncherMisc) 
             ItemLauncherMisc.SetChecked(true, false, false);
-        else if (!hideCfg.SetupUpdate) 
+        else if (!hideCfg.SetupUpdate)
             ItemUpdate.SetChecked(true, false, false);
-        else if (!hideCfg.SetupLog) 
+        else if (!hideCfg.SetupLog)
             ItemLog.SetChecked(true, false, false);
-        else 
-            ItemLaunch.SetChecked(true, false, false);
+        else
+            ItemSkinLibrary.SetChecked(true, false, false);
     }
 
     private void PageOtherLeft_Unloaded(object sender, RoutedEventArgs e)
@@ -173,7 +174,7 @@ public partial class PageSetupLeft
         else if (!hideCfg.SetupLog)
             pageID = FormMain.PageSubType.SetupLog;
         else
-            pageID = FormMain.PageSubType.SetupLaunch;
+            pageID = FormMain.PageSubType.SetupSkinLibrary;
         AnimatedControl = PanItem;
         Loaded += PageSetupLeft_Loaded;
         Unloaded += PageOtherLeft_Unloaded;
@@ -251,6 +252,8 @@ public partial class PageSetupLeft
                     ModMain.frmSetupJava = new PageSetupJava();
                 return ModMain.frmSetupJava;
             }
+            case FormMain.PageSubType.SetupSkinLibrary:
+                return skinLibrary ??= new PageSetupSkinLibrary();
 
             default:
             {
@@ -280,7 +283,7 @@ public partial class PageSetupLeft
             ModBase.Log(
                 ex,
                 $"切换分页面失败（ID {(int)id}）",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Setup.Error.OperationFailed"));
         }
         finally

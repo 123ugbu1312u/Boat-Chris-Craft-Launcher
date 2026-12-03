@@ -1352,7 +1352,7 @@ public partial class PageInstanceInstall
                 ModBase.Log(
                     ex,
                     "可视化安装版本列表出错",
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Instance.Install.Error.OperationFailed"));
             }
         } while (false);
@@ -1478,7 +1478,7 @@ public partial class PageInstanceInstall
             ModBase.Log(
                 ex,
                 "可视化 OptiFine 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Install.Error.OperationFailed"));
         }
     }
@@ -1563,7 +1563,7 @@ public partial class PageInstanceInstall
             ModBase.Log(
                 ex,
                 "可视化 LiteLoader 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Install.Error.OperationFailed"));
         }
     }
@@ -1669,7 +1669,7 @@ public partial class PageInstanceInstall
             ModBase.Log(
                 ex,
                 "可视化 Forge 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Install.Error.OperationFailed"));
         }
     }
@@ -1755,7 +1755,7 @@ public partial class PageInstanceInstall
             ModBase.Log(
                 ex,
                 "可视化 NeoForge 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Install.Error.OperationFailed"));
         }
     }
@@ -1841,7 +1841,7 @@ public partial class PageInstanceInstall
             ModBase.Log(
                 ex,
                 "可视化 Cleanroom 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Install.Error.OperationFailed"));
         }
     }
@@ -1933,7 +1933,7 @@ public partial class PageInstanceInstall
             ModBase.Log(
                 ex,
                 "可视化 Fabric 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Install.Error.OperationFailed"));
         }
     }
@@ -2101,7 +2101,7 @@ public partial class PageInstanceInstall
             ModBase.Log(
                 ex,
                 "可视化 Fabric API 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Install.Error.OperationFailed"));
         }
     }
@@ -2186,7 +2186,7 @@ public partial class PageInstanceInstall
             ModBase.Log(
                 ex,
                 "可视化 LegacyFabric 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Install.Error.OperationFailed"));
         }
     }
@@ -2318,7 +2318,7 @@ public partial class PageInstanceInstall
             ModBase.Log(
                 ex,
                 "可视化 Legacy Fabric API 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Install.Error.OperationFailed"));
         }
     }
@@ -2454,7 +2454,7 @@ public partial class PageInstanceInstall
             ModBase.Log(
                 ex,
                 "可视化 OptiFabric 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Install.Error.OperationFailed"));
         }
     }
@@ -2564,7 +2564,7 @@ public partial class PageInstanceInstall
             ModBase.Log(
                 ex,
                 "可视化 LabyMod 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Install.Error.OperationFailed"));
         }
     }

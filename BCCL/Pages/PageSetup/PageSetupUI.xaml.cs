@@ -174,7 +174,7 @@ public partial class PageSetupUI
             ModBase.Log(
                 ex,
                 Lang.Text("Setup.Ui.Error.LoadFailed"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Setup.Ui.Error.LoadFailed"));
         }
     }
@@ -211,7 +211,7 @@ public partial class PageSetupUI
             BtnGlassAutomatic.IsEnabled = LiquidGlassTheme.IsEnabled;
             CheckGlassButtons.IsEnabled = LiquidGlassTheme.IsEnabled;
             SliderGlassTransparency.Value = automatic ? LiquidGlassTheme.EffectiveTransparency : Math.Clamp(Config.Preference.GlassTransparency, 0, 100);
-            BtnGlassAutomatic.Text = automatic ? "智能调节：已开启" : "智能调节";
+            BtnGlassAutomatic.SetResourceReference(MyButton.TextProperty, automatic ? "Setup.Ui.Glass.Automatic.On" : "Setup.Ui.Glass.Automatic");
             LabGlassStatus.Text = LiquidGlassTheme.Status;
             LabGlassStatus.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1");
         } finally { refreshingGlass = false; }
@@ -448,7 +448,7 @@ public partial class PageSetupUI
             ModBase.Log(
                 ex,
                 "刷新背景内容时出现未知错误",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Setup.Ui.Error.OperationFailed"));
         }
     }
@@ -815,7 +815,7 @@ public partial class PageSetupUI
                 {
                     (ModMain.frmSetupLeft.TextGameCategory,
                         !(conf.SetupLaunch && conf.SetupJava && conf.SetupGameManage)),
-                    (ModMain.frmSetupLeft.TextLauncherCategory, !(conf.SetupUi && conf.SetupLauncherLanguage && conf.SetupLauncherMisc)),
+                    (ModMain.frmSetupLeft.TextLauncherCategory, true),
                     (ModMain.frmSetupLeft.TextAboutCategory,
                         !(conf.SetupUpdate && conf.SetupLog))
                 };
@@ -829,7 +829,7 @@ public partial class PageSetupUI
                 }
 
                 // 统计设置页可用项数量
-                var setupCount = 0;
+                var setupCount = 1;
                 if (!conf.SetupLaunch)
                     setupCount += 1;
                 if (!conf.SetupUi)
@@ -872,7 +872,7 @@ public partial class PageSetupUI
             ModBase.Log(
                 ex,
                 "刷新功能隐藏项目失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Setup.Ui.Error.OperationFailed"));
         }
     }

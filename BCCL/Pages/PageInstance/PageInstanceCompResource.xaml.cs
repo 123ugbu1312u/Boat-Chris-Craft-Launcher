@@ -590,7 +590,7 @@ public partial class PageInstanceCompResource : IRefreshable
             ModBase.Log(
                 ex,
                 $"加载 {currentCompType} 列表 UI 失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Resource.Error.OperationFailed"));
         }
     }
@@ -2115,7 +2115,7 @@ public partial class PageInstanceCompResource : IRefreshable
                 ModBase.Log(
                     ex,
                     $"未找到需要重命名的 Mod（{modEntity.path ?? "null"}）",
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Instance.Resource.Error.OperationFailed"));
                 ReloadCompFileList(true);
                 return false;
@@ -2522,7 +2522,7 @@ public partial class PageInstanceCompResource : IRefreshable
             ModBase.Log(
                 ex,
                 "删除资源出现未知错误",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Resource.Error.OperationFailed"));
             ReloadCompFileList(true);
         }
@@ -2761,7 +2761,7 @@ public partial class PageInstanceCompResource : IRefreshable
             ModBase.Log(
                 ex,
                 "获取资源详情失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Resource.Error.OperationFailed"));
         }
     }
@@ -2781,7 +2781,7 @@ public partial class PageInstanceCompResource : IRefreshable
             ModBase.Log(
                 ex,
                 "打开资源文件位置失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Resource.Error.OperationFailed"));
         }
     }
@@ -2852,7 +2852,7 @@ public partial class PageInstanceCompResource : IRefreshable
                         ModBase.Log(
                             ex,
                             "显示原理图详情失败",
-                            ModBase.LogLevel.Feedback,
+                            ModBase.LogLevel.ErrorDialog,
                             userSummary: Lang.Text("Instance.Resource.Error.OperationFailed"));
                     }
                 });
@@ -2862,7 +2862,7 @@ public partial class PageInstanceCompResource : IRefreshable
                 ModBase.Log(
                     ex,
                     "加载原理图 NBT 数据失败",
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Instance.Resource.Error.OperationFailed"));
             }
         });

@@ -2,7 +2,7 @@
 
 # Boat Chris Craft Launcher
 
-**BCCL Alpha 0.2.2**，Windows Minecraft 启动器。
+**BCCL Beta 0.3.0**，Windows Minecraft 启动器。
 
 个性化提供 13 种常驻配色，浅色与深色模式可分别选择；原“龙猫蓝”显示为“PCL蓝”，已有配色设置继续沿用。联机原生窗口进入时使用 240 毫秒的轻微上移过渡，切换页面保留后台会话和预加载，液态玻璃效果及选项不变。
 
@@ -74,7 +74,7 @@ Push-Location ThirdParty/MCTier
 npm ci
 Pop-Location
 ./scripts/MCTier/Build-Embedded.ps1
-./scripts/Publish-BCCL.ps1 -AllowUnconfiguredMicrosoftLogin
+./scripts/Publish-BCCL.ps1
 ```
 
 `Prepare-Assets.ps1` 从固定上游提交下载内置表情资源，并校验 SHA-256；该大文件不直接纳入本源码仓库。`Prepare-Runtime.ps1` 校验官方便携包和 EXE 后提取 EasyTier、Wintun、WinDivert。语音依赖及模型由原版准备脚本下载并校验。运行时仍保留原版组件校验。
@@ -85,7 +85,7 @@ Pop-Location
 
 BCCL 主界面首次显示后，在后台准备并预加载联机。原生窗口保持隐藏，页面完成初始化和主题同步后才允许嵌入显示；加载底色跟随启动器，避免白底、黑底交替。预加载与提前点击联机共用同一次启动，自动加入大厅仅在进入联机页后触发，退出 BCCL 同时清理后台组件。
 
-Microsoft 正版登录的公开 Client ID 可在启动器“正版登录设置”中填写，也可通过构建参数 `-MicrosoftClientId` 提供。无内置 ID 时使用上述 `-AllowUnconfiguredMicrosoftLogin`，之后在界面配置。不要提交本地 OAuth 配置、令牌或密钥。
+发布者通过环境变量 `BCCL_MS_CLIENT_ID`、`scripts/MicrosoftOAuth.local.json` 或发布参数 `-MicrosoftClientId` 提供 BCCL 的公开应用 ID。Release 和 Beta 在打包时对它编码并置入 EXE，用户可直接在 Microsoft 网页授权。`-AllowUnconfiguredMicrosoftLogin` 用于本地测试包。请勿提交本地 OAuth 配置、令牌或密钥。
 
 ## 验证与许可
 

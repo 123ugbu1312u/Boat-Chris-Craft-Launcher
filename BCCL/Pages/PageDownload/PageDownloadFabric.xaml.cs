@@ -40,7 +40,7 @@ public partial class PageDownloadFabric
             ModBase.Log(
                 ex,
                 "可视化 Fabric 版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Error.OperationFailed"));
         }
     }

@@ -24,7 +24,6 @@ public class UpdatesGitReleaseModel : IUpdateSource
     private readonly string apiUrl;
     private readonly Uri repository;
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromMinutes(5) };
-    private VersionDataModel? selected;
     public string SourceName { get; set; }
 
     protected UpdatesGitReleaseModel(string apiUrl, string repositoryUrl, string sourceName)
@@ -35,35 +34,44 @@ public class UpdatesGitReleaseModel : IUpdateSource
     }
 
     public bool IsAvailable() => true;
-    public bool RefreshCache() { selected = FetchRelease(); return true; }
+    public bool RefreshCache() { FetchRelease(UpdateChannel.beta); return true; }
     public VersionDataModel GetLatestVersion(UpdateChannel channel, UpdateArch arch)
     {
         if (arch != UpdateArch.x64) throw new NotSupportedException("此更新源暂未提供 ARM64 更新包");
-        return selected = FetchRelease();
+        return FetchRelease(channel);
     }
     public bool IsLatest(UpdateChannel channel, UpdateArch arch, SemVer currentVersion, int currentVersionCode) =>
-        SemVer.Parse(GetLatestVersion(channel, arch).VersionName) <= currentVersion;
+        !GetLatestVersion(channel, arch).IsNewerThan(currentVersion);
     public VersionAnnouncementDataModel GetAnnouncementList() => new() { Content = new() };
 
-    public List<ModLoader.LoaderBase> GetDownloadLoader(UpdateChannel channel, UpdateArch arch, string output)
+    public List<ModLoader.LoaderBase> GetDownloadLoader(UpdateChannel channel, UpdateArch arch, string output) =>
+        GetDownloadLoader(GetLatestVersion(channel, arch), output);
+
+    internal List<ModLoader.LoaderBase> GetDownloadLoader(VersionDataModel release, string output,
+        CancellationToken selectionToken = default)
     {
-        var release = selected ?? GetLatestVersion(channel, arch);
+        if (release.UnavailableReason is { } reason) throw new InvalidDataException(reason);
         return new List<ModLoader.LoaderBase>
         {
-            new ModLoader.LoaderTask<int, int>("下载 BCCL 更新", _ =>
+            new ModLoader.LoaderTask<int, int>("下载 BCCL 更新", loader =>
             {
+                using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(loader.AbortedToken, selectionToken);
+                cancellation.CancelAfter(TimeSpan.FromMinutes(5));
+                var token = cancellation.Token;
                 var temp = output + ".download";
                 try
                 {
-                    using var response = Client.GetAsync(release.DownloadUrl, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult();
+                    using var response = Client.GetAsync(release.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, token).GetAwaiter().GetResult();
                     response.EnsureSuccessStatusCode();
-                    using var input = response.Content.ReadAsStream();
-                    using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None)) input.CopyTo(file);
+                    using var input = response.Content.ReadAsStream(token);
+                    using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+                        input.CopyToAsync(file, token).GetAwaiter().GetResult();
                     using var stream = File.OpenRead(temp);
-                    var hash = Convert.ToHexString(SHA256.HashData(stream));
+                    var hash = Convert.ToHexString(SHA256.HashDataAsync(stream, token).AsTask().GetAwaiter().GetResult());
                     if (!string.Equals(hash, release.Sha256, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("更新包 SHA-256 校验失败");
                     stream.Dispose();
+                    token.ThrowIfCancellationRequested();
                     File.Move(temp, output, true);
                 }
                 finally { if (File.Exists(temp)) File.Delete(temp); }
@@ -71,7 +79,7 @@ public class UpdatesGitReleaseModel : IUpdateSource
         };
     }
 
-    private VersionDataModel FetchRelease()
+    private VersionDataModel FetchRelease(UpdateChannel channel)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
         request.Headers.UserAgent.ParseAdd("BCCL-Updater/1.0");
@@ -79,10 +87,10 @@ public class UpdatesGitReleaseModel : IUpdateSource
         response.EnsureSuccessStatusCode();
         var releases = JsonNode.Parse(response.Content.ReadAsStringAsync().GetAwaiter().GetResult()) as JsonArray
             ?? throw new InvalidDataException(SourceName + " 发行版信息无效");
-        return SelectRelease(releases);
+        return SelectRelease(releases, channel);
     }
 
-    internal VersionDataModel SelectRelease(JsonArray releases)
+    internal VersionDataModel SelectRelease(JsonArray releases, UpdateChannel channel)
     {
         VersionDataModel? best = null;
         foreach (var item in releases)
@@ -91,6 +99,8 @@ public class UpdatesGitReleaseModel : IUpdateSource
             var tag = item?["tag_name"]?.GetValue<string>() ?? "";
             var name = tag.StartsWith('v') ? tag[1..] : tag;
             if (!SemVer.TryParse(name, out var version)) continue;
+            if (channel == UpdateChannel.stable &&
+                (item?["prerelease"]?.GetValue<bool>() == true || version!.Prerelease.Length > 0)) continue;
             if (best is not null && version <= SemVer.Parse(best.VersionName)) continue;
             var assets = item?["assets"] as JsonArray;
             var asset = assets?.FirstOrDefault(a => a?["name"]?.GetValue<string>() is
@@ -104,6 +114,8 @@ public class UpdatesGitReleaseModel : IUpdateSource
             best = new VersionDataModel { VersionName = name, Sha256 = digest[7..].ToUpperInvariant(),
                 DownloadUrl = address, Changelog = item?["body"]?.GetValue<string>() ?? "", Source = SourceName };
         }
-        return best ?? throw new InvalidDataException("没有找到包含有效校验值的 BCCL 更新包");
+        if (best is not null) return best;
+        if (channel == UpdateChannel.stable) return new VersionDataModel { UnavailableReason = "暂无正式版" };
+        throw new InvalidDataException("没有找到包含有效校验值的 BCCL 更新包");
     }
 }

@@ -94,7 +94,7 @@ public partial class PageInstanceSavesLeft : IRefreshable
             ModBase.Log(
                 ex,
                 Lang.Text("Instance.Saves.Left.SwitchFailed", (int)id),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Instance.Saves.Left.SwitchFailed", (int)id));
         }
         finally

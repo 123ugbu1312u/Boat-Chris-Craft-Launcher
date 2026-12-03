@@ -11,6 +11,7 @@ if ($stamp.sha256 -ne (Get-FileHash -LiteralPath $built -Algorithm SHA256).Hash)
 $destination = Join-Path ([IO.Path]::GetFullPath($OutputDirectory)) 'Extensions/Multiplayer/MCTier'
 New-Item -ItemType Directory -Path $destination -Force | Out-Null
 Copy-Item -LiteralPath $built -Destination (Join-Path $destination 'MCTier.exe') -Force
+& (Join-Path $PSScriptRoot 'Prepare-Dependencies.ps1') -OutputDirectory $destination
 Copy-Item -LiteralPath $stampPath -Destination (Join-Path $destination 'embedded-build.json') -Force
 $licenses = Join-Path $destination 'licenses'
 New-Item -ItemType Directory -Path $licenses -Force | Out-Null

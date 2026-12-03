@@ -34,54 +34,77 @@ public class FileConfigStorage : ConfigStorage
         _writeActionCts = new CancellationTokenSource();
         Task.Run(async () =>
         {
-            const long syncInterval = 10000; // ms
-            var lastSyncTick = 0L;
+            const int syncInterval = 10000;
+            const int deniedRetryInterval = 60000;
+            var nextSync = 0L;
+            var dirty = false;
+            var reported = false;
             var cancelToken = _writeActionCts.Token;
-            var writeActionMap = new Dictionary<string, Action>();
             var reader = _writeActionChannel.Reader;
             try
             {
                 while (!cancelToken.IsCancellationRequested)
                 {
-                    // 读入并合并暂存操作
-                    var (key, action) = await reader.ReadAsync(cancelToken);
-                    writeActionMap[key] = action;
-                    if (Environment.TickCount64 - lastSyncTick < syncInterval || cancelToken.IsCancellationRequested) continue;
-                    // 同步文件
-                    Sync();
-                    lastSyncTick = Environment.TickCount64;
-                    writeActionMap.Clear();
+                    if (!dirty && !await reader.WaitToReadAsync(cancelToken).ConfigureAwait(false)) break;
+                    var delay = nextSync - Environment.TickCount64;
+                    if (delay > 0) await Task.Delay((int)delay, cancelToken).ConfigureAwait(false);
+                    ApplyPending();
+                    if (dirty) Save(notify: true);
                 }
             }
             catch (OperationCanceledException) { /* ignoring*/ }
             finally
             {
-                // 停止前先排空通道中尚未被 ReadAsync 读取的写入：
-                // 取消令牌会让 ReadAsync 直接抛出，通道里剩余的操作若不取出，会在缓存被驱逐时随实例一起丢弃
-                while (reader.TryRead(out var pendingItem))
-                    writeActionMap[pendingItem.Item1] = pendingItem.Item2;
-                // 结束时执行一次同步
-                Sync();
-                _writeStopEvent.Set();
+                try
+                {
+                    ApplyPending();
+                    if (dirty) Save(notify: false);
+                }
+                finally { _writeStopEvent.Set(); }
             }
-            void Sync()
+
+            void ApplyPending()
+            {
+                var pending = new Dictionary<string, Action>();
+                while (reader.TryRead(out var item)) pending[item.Item1] = item.Item2;
+                foreach (var action in pending.Values)
+                {
+                    try
+                    {
+                        action();
+                        dirty = true;
+                    }
+                    catch (Exception ex)
+                    {
+                        Report(ex, notify: true);
+                    }
+                }
+            }
+
+            void Save(bool notify)
             {
                 try
                 {
                     LogWrapper.Trace("Config", $"正在保存 {File.FilePath}");
-                    foreach (var action in writeActionMap.Values) action();
                     File.Sync();
+                    dirty = false;
+                    reported = false;
+                    nextSync = Environment.TickCount64 + syncInterval;
                 }
                 catch (Exception ex)
                 {
-                    LogWrapper.Error(ex, "Config", "配置文件保存失败");
-                    var summary = Lang.Text("Config.Error.SaveFailed.Message", File.FilePath);
-                    var message = ExceptionDetails.Compose(summary, ex);
-                    MsgBoxWrapper.Show(
-                        message,
-                        Lang.Text("Config.Error.SaveFailed.Title"),
-                        MsgBoxTheme.Error);
+                    nextSync = Environment.TickCount64 + (ex is UnauthorizedAccessException ? deniedRetryInterval : syncInterval);
+                    Report(ex, notify);
                 }
+            }
+
+            void Report(Exception ex, bool notify)
+            {
+                if (reported) return;
+                reported = true;
+                LogWrapper.Warn(ex, "Config", $"配置文件保存失败：{File.FilePath}");
+                if (notify)
+                    HintWrapper.Show(Lang.Text("Config.Error.SaveFailed.RetryHint", File.FilePath), HintTheme.Warning);
             }
         });
     }

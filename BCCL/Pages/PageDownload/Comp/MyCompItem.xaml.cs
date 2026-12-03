@@ -257,7 +257,7 @@ public partial class MyCompItem
         var titles = new List<string>();
         if (ModMain.frmMain.pageCurrent.page == FormMain.PageType.CompDetail)
         {
-            foreach (MyCard Card in ModMain.frmDownloadCompDetail.PanResults.Children)
+            foreach (var Card in ModMain.frmDownloadCompDetail.PanResults.Children.OfType<MyCard>())
                 if (!string.IsNullOrEmpty(Card.Title) && !Card.IsSwapped)
                     titles.Add(Card.Title);
             ModBase.Log("[Comp] 记录当前已展开的卡片：" + string.Join("、", titles));

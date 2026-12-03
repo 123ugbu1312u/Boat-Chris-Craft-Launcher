@@ -60,6 +60,7 @@ public partial class PageToolsDailyRecommendations
     }
 
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(30) };
+    private readonly MyScrollViewer RankingScroll;
     private readonly DataTemplate _rowTemplate;
     private readonly DataTemplate _serverTemplate;
     private CompType? _category;
@@ -74,6 +75,9 @@ public partial class PageToolsDailyRecommendations
     public PageToolsDailyRecommendations()
     {
         InitializeComponent();
+        Projects.ApplyTemplate();
+        RankingScroll = (MyScrollViewer)Projects.Template.FindName("RankingScroll", Projects);
+        PanScroll = RankingScroll;
         _rowTemplate = (DataTemplate)FindResource("RecommendationRow");
         _serverTemplate = (DataTemplate)FindResource("ServerRow");
         InitializeMotion();
@@ -194,8 +198,7 @@ public partial class PageToolsDailyRecommendations
             _serverItems = snapshot.Entries.Select(server => new ServerItem(server)).ToArray();
             foreach (var item in _serverItems)
                 item.UpdateStatus(RecommendedServers.GetInitialStatus(item.Server));
-            PresentRows(_serverItems.Select(item => (item.Server.Address, (object)item)),
-                _serverTemplate, lazy: false, animate);
+            PresentRows(_serverItems.Select(item => (item.Server.Address, (object)item)), _serverTemplate, animate);
             RefreshServerStatus();
         }
 
@@ -299,6 +302,14 @@ public partial class PageToolsDailyRecommendations
                 }
             }
 
+            if (!alreadyLoaded && _displayedRanking?.UsesDailyIncrease != true && IsCurrent(category, date))
+            {
+                var ready = await Task.WhenAny(load.DailyPreview, load.Completion);
+                if (ready == load.DailyPreview && IsCurrent(category, date) &&
+                    DailyResourceRecommendations.IsLatest(category, load))
+                    ShowRanking(load.DailyPreview.Result);
+            }
+
             var ranking = await load.Completion;
             if (IsCurrent(category, date) && DailyResourceRecommendations.IsLatest(category, load))
                 ShowRanking(ranking, animate: !alreadyLoaded);
@@ -319,7 +330,8 @@ public partial class PageToolsDailyRecommendations
         if (ReferenceEquals(_displayedRanking, ranking))
             return;
 
-        if (ranking.IsPreview && _displayedRanking is not null)
+        if (ranking.IsPreview && _displayedRanking is not null &&
+            (!ranking.UsesDailyIncrease || _displayedRanking.UsesDailyIncrease))
             return;
 
         if (ranking.Projects.Count == 0)
@@ -340,11 +352,12 @@ public partial class PageToolsDailyRecommendations
         _displayedRanking = ranking;
         PresentRows(ranking.Projects.Select(project =>
                 ($"{project.FromCurseForge}:{project.Id}", (object)new RecommendationItem(project))),
-            _rowTemplate, lazy: true, animate: animate && !ranking.IsCached);
+            _rowTemplate, animate: animate && !ranking.IsCached);
         var status = (ranking.IsCached, ranking.IsPreview, ranking.SourceFailed, ranking.UsesDailyIncrease) switch
         {
             (true, true, _, _) => "Tools.Daily.CachedUpdating",
             (true, false, _, _) => "Tools.Daily.CachedOffline",
+            (_, true, _, true) => "Tools.Daily.Estimate",
             (_, true, _, _) => "Tools.Daily.Updating",
             (_, _, true, true) => "Tools.Daily.Partial",
             (_, _, _, true) => "Tools.Daily.Estimate",

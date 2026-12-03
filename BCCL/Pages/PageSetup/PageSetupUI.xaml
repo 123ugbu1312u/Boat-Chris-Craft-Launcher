@@ -76,9 +76,9 @@
                         <Grid Margin="0,2,0,12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                            <TextBlock Text="透明效果" VerticalAlignment="Center" Margin="0,0,20,0"/>
+                            <TextBlock Text="{DynamicResource Setup.Ui.Glass.Transparency}" VerticalAlignment="Center" Margin="0,0,20,0"/>
                             <local:MySlider x:Name="SliderGlassTransparency" Grid.Column="1" MaxValue="100" ValueByKey="5" Change="GlassTransparencyChanged" Margin="0,0,16,0"/>
-                            <local:MyButton x:Name="BtnGlassAutomatic" Grid.Column="2" Text="智能调节" Padding="12,0" Height="30" Click="GlassAutomaticClick" ToolTip="每 3 秒检查 CPU 与 GPU 占用，繁忙时减弱透明与折射，空闲后平稳恢复。开启后由系统自动监管，手动滑块将锁定；再次点击可恢复手动设置。GPU 监测不可用时采用保守效果并显示提示。"/>
+                            <local:MyButton x:Name="BtnGlassAutomatic" Grid.Column="2" Text="{DynamicResource Setup.Ui.Glass.Automatic}" Padding="12,0" Height="30" Click="GlassAutomaticClick" ToolTip="{DynamicResource Setup.Ui.Glass.Automatic.ToolTip}"/>
                             <TextBlock x:Name="LabGlassStatus" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,5,0,0" FontSize="12" TextWrapping="Wrap"/>
                         </Grid>
                         <local:MyCheckBox Text="{DynamicResource Setup.Ui.Basic.GlassButtons}" Margin="-1,0,0,7" Height="22"

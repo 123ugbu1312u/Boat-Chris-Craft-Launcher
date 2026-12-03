@@ -85,7 +85,7 @@ public partial class PageDownloadLiteLoader
             ModBase.Log(
                 ex,
                 "可视化 LiteLoader 版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Error.OperationFailed"));
         }
     }

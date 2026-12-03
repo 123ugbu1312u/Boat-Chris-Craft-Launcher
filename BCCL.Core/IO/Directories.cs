@@ -11,6 +11,21 @@ using System.Threading.Tasks;
 using Logging;
 
 public static class Directories {
+    public static void CheckWriteAccess(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        if (IsSystemProtectedFolder(Path.TrimEndingDirectorySeparator(path)))
+            throw new UnauthorizedAccessException($"无法访问受保护的系统文件夹：{path}");
+        if (!Directory.Exists(path))
+            throw new DirectoryNotFoundException($"文件夹不存在：{path}");
+
+        var probe = Path.Combine(path, $".bccl-write-test-{Guid.NewGuid():N}");
+        using var stream = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1,
+            FileOptions.DeleteOnClose);
+        stream.WriteByte(0);
+        stream.Flush();
+    }
+
     /// <summary>
     /// 异步检查是否拥有对指定文件夹的读写权限。
     /// 如果文件夹不存在或没有权限，返回 false，不修改文件系统。

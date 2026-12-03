@@ -971,7 +971,7 @@ public partial class PageDownloadInstall
             ModBase.Log(
                 ex,
                 "可视化安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Install.Error.OperationFailed"));
         }
     }
@@ -1070,22 +1070,8 @@ public partial class PageDownloadInstall
             if (versions.Count == 0)
                 continue;
 
-            var card = new MyCard
-            {
-                Title = $"{McVersionClassifier.GetCategoryDisplayName(category)} ({versions.Count})",
-                Margin = new Thickness(0d, 0d, 0d, 15d)
-            };
-
-            var stack = _CreateVersionStack(versions);
-
-            card.Children.Add(stack);
-            card.SwapControl = stack;
-
-            // 不能使用 AddressOf，这导致了 #535，原因完全不明，疑似是编译器 Bug
-            card.InstallMethod = _StackInstall;
-            card.IsSwapped = true;
-
-            PanMinecraft.Children.Add(card);
+            PanMinecraft.Children.Add(ModDownloadLib.McDownloadCategoryCard(category, versions, PanBack,
+                (sender, e) => MinecraftSelected((MyListItem)sender, e), saveOnly: false));
         }
     }
 
@@ -1232,7 +1218,7 @@ public partial class PageDownloadInstall
             ModBase.Log(
                 ex,
                 "可视化 OptiFine 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Install.Error.OperationFailed"));
         }
     }
@@ -1317,7 +1303,7 @@ public partial class PageDownloadInstall
             ModBase.Log(
                 ex,
                 "可视化 LiteLoader 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Install.Error.OperationFailed"));
         }
     }
@@ -1423,7 +1409,7 @@ public partial class PageDownloadInstall
             ModBase.Log(
                 ex,
                 "可视化 Forge 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Install.Error.OperationFailed"));
         }
     }
@@ -1509,7 +1495,7 @@ public partial class PageDownloadInstall
             ModBase.Log(
                 ex,
                 "可视化 NeoForge 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Install.Error.OperationFailed"));
         }
     }
@@ -1595,7 +1581,7 @@ public partial class PageDownloadInstall
             ModBase.Log(
                 ex,
                 "可视化 Cleanroom 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Install.Error.OperationFailed"));
         }
     }
@@ -1685,7 +1671,7 @@ public partial class PageDownloadInstall
             ModBase.Log(
                 ex,
                 "可视化 Fabric 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Install.Error.OperationFailed"));
         }
     }
@@ -1817,7 +1803,7 @@ public partial class PageDownloadInstall
             ModBase.Log(
                 ex,
                 "可视化 Fabric API 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Install.Error.OperationFailed"));
         }
     }
@@ -1902,7 +1888,7 @@ public partial class PageDownloadInstall
             ModBase.Log(
                 ex,
                 "可视化 LegacyFabric 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Install.Error.OperationFailed"));
         }
     }
@@ -2034,7 +2020,7 @@ public partial class PageDownloadInstall
             ModBase.Log(
                 ex,
                 "可视化 Legacy Fabric API 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Install.Error.OperationFailed"));
         }
     }
@@ -2169,7 +2155,7 @@ public partial class PageDownloadInstall
             ModBase.Log(
                 ex,
                 "可视化 OptiFabric 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Install.Error.OperationFailed"));
         }
     }
@@ -2279,7 +2265,7 @@ public partial class PageDownloadInstall
             ModBase.Log(
                 ex,
                 "可视化 LabyMod 安装版本列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Install.Error.OperationFailed"));
         }
     }

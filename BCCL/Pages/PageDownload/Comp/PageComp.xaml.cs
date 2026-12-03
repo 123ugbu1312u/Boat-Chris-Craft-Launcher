@@ -68,7 +68,7 @@ public partial class PageComp
             ModBase.Log(
                 ex,
                 $"可视化{TypeNameSpaced}列表出错",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Download.Comp.Error.OperationFailed"));
         }
     }

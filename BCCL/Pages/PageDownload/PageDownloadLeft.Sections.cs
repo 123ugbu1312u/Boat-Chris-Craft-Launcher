@@ -33,7 +33,8 @@ public partial class PageDownloadLeft
         sectionRevisions[group] = sectionRevisions.GetValueOrDefault(group) + 1;
         foreach (var item in PanItem.Children.OfType<MyListItem>().Where(item => SectionFor(item) == group))
         {
-            item.Visibility = group.IsExpanded ? Visibility.Visible : Visibility.Collapsed;
+            // A closed row keeps its desired width while the reveal panel allocates it zero height.
+            item.Visibility = group.IsExpanded ? Visibility.Visible : Visibility.Hidden;
             item.BeginAnimation(MyRevealStackPanel.RevealProgressProperty, null);
             MyRevealStackPanel.SetRevealProgress(item, group.IsExpanded ? 1 : 0);
             item.BeginAnimation(OpacityProperty, null);
@@ -72,7 +73,7 @@ public partial class PageDownloadLeft
             {
                 // An old completion must never hide a section that was reopened.
                 if (sectionRevisions[group] != revision) return;
-                item.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+                item.Visibility = expanded ? Visibility.Visible : Visibility.Hidden;
                 MyRevealStackPanel.SetRevealProgress(item, target);
                 item.BeginAnimation(MyRevealStackPanel.RevealProgressProperty, null);
                 item.BeginAnimation(OpacityProperty, null);

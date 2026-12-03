@@ -101,7 +101,7 @@ public partial class FormMain
 
     private void SetNavigationExpanded(bool expanded)
     {
-        if (navigationExpanded == expanded) return;
+        if (!IsHitTestVisible || navigationExpanded == expanded) return;
         navigationExpanded = expanded;
         PanTitle.Width = GetNavigationExpandedWidth();
         var target = expanded ? PanTitle.Width : NavigationEdgeWidth;

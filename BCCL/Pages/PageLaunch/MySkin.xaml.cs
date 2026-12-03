@@ -150,108 +150,96 @@ public partial class MySkin
     {
         try
         {
-            // 检查文件存在
-            Address = loader.output;
-            if (string.IsNullOrEmpty(Address))
-                throw new Exception("皮肤加载器 " + loader.name + " 没有输出");
-            if (!Address.StartsWith(ModBase.pathImage) && !File.Exists(Address))
-                throw new FileNotFoundException("皮肤文件未找到", Address);
-            // 加载
-            MyBitmap image;
-            try
-            {
-                image = new MyBitmap(Address);
-            }
-            catch (Exception ex) // #2272
-            {
-                ModBase.Log(
-                    ex,
-                    Lang.Text("Launch.Skin.Load.Error.Corrupted", Address),
-                    ModBase.LogLevel.Hint,
-                    userSummary: Lang.Text("Launch.Skin.Load.Error.Corrupted", Address));
-                File.Delete(Address);
-                return;
-            }
-
-            ImgBack.Tag = Address;
-            // 大小检查
-            var scale = (int)Math.Round(image.pic.Width / 64d);
-            if (image.pic.Width < 32 || image.pic.Height < 32)
-            {
-                ImgFore.Source = null;
-                ImgBack.Source = null;
-                throw new Exception("图片大小不足，长为 " + image.pic.Height + "，宽为 " + image.pic.Width);
-            }
-
-            MyBitmap skinHead = null;
-            // 头发层（附加层）
-            if (image.pic.Width >= 64 && image.pic.Height >= 32)
-            {
-                if (image.pic.GetPixel(1, 1).A == 0 ||
-                    image.pic.GetPixel(image.pic.Width - 1, image.pic.Height - 1).A == 0 ||
-                    image.pic.GetPixel(image.pic.Width - 2, (int)Math.Round(image.pic.Height / 2d - 2d)).A == 0 ||
-                    (image.pic.GetPixel(1, 1) != image.pic.GetPixel(scale * 41, scale * 9) &&
-                     image.pic.GetPixel(image.pic.Width - 1, image.pic.Height - 1) !=
-                     image.pic.GetPixel(scale * 41, scale * 9) &&
-                     image.pic.GetPixel(image.pic.Width - 2, (int)Math.Round(image.pic.Height / 2d - 2d)) !=
-                     image.pic.GetPixel(scale * 41, scale * 9))) // 如果图片中有任何透明像素（避免纯色白底）
-                    // 或是头部颜色和透明区均不一样
-                {
-                    ImgFore.Source = image.Clip(scale * 40, scale * 8, scale * 8, scale * 8);
-                    skinHead = image.Clip(scale * 40, scale * 8, scale * 8, scale * 8);
-                }
-                else
-                {
-                    ImgFore.Source = null;
-                }
-            }
-            else
-            {
-                ImgFore.Source = null;
-            }
-
-            // 脸层
-            ImgBack.Source = image.Clip(scale * 8, scale * 8, scale * 8, scale * 8);
-            // 用于显示档案列表头像的图片
-            var skinHeadId = Address.Between(new[] { Address.Contains("Images/Skins/") ? "Skins/" : @"Skin\" }[0],
-                ".png");
-            var cachePath = ModBase.pathTemp + $@"Cache\Skin\Head\{skinHeadId}.png";
-            if (ProfileService.Current is { } profile)
-            {
-                var updated = profile.Clone();
-                updated.SkinHeadId = skinHeadId;
-                ProfileService.Update(profile, updated);
-                ProfileService.Select(updated);
-            }
-            var completeHead = new Bitmap(56, 56);
-            using (var g = Graphics.FromImage(completeHead))
-            {
-                g.InterpolationMode = InterpolationMode.NearestNeighbor;
-                g.PixelOffsetMode = PixelOffsetMode.Half;
-                using (Bitmap faceBitmap = image.Clip(scale * 8, scale * 8, scale * 8, scale * 8))
-                {
-                    g.DrawImage(faceBitmap, new Rectangle(4, 4, 48, 48));
-                }
-
-                if (ImgFore.Source is not null)
-                {
-                    using Bitmap hairBitmap = image.Clip(scale * 40, scale * 8, scale * 8, scale * 8);
-                    g.DrawImage(hairBitmap, new Rectangle(0, 0, 56, 56));
-                }
-            }
-
-            if (!Directory.Exists(ModBase.pathTemp + @"Cache\Skin\Head"))
-                Directory.CreateDirectory(ModBase.pathTemp + @"Cache\Skin\Head");
-            completeHead.Save(cachePath, ImageFormat.Png);
+            Address = loader?.output ?? "";
+            if (string.IsNullOrEmpty(Address)) return;
+            RenderSkin(Address);
             ModBase.Log("[Skin] 载入头像成功：" + loader.name);
         }
         catch (Exception ex)
         {
-            ModBase.Log(
-                ex,
-                Lang.Text("Launch.Skin.Load.Error.Avatar", $"{(Address ?? "null")},{loader.name}"),
-                ModBase.LogLevel.Hint,
-                userSummary: Lang.Text("Launch.Skin.Load.Error.Avatar", $"{(Address ?? "null")},{loader.name}"));
+            ModBase.Log(ex, $"[Skin] 无法显示皮肤 {Address}，使用默认头像", ModBase.LogLevel.Debug);
+            Address = ModBase.pathImage + "Skins/Steve.png";
+            try { RenderSkin(Address); }
+            catch (Exception fallbackError)
+            {
+                ModBase.Log(fallbackError, "[Skin] 无法载入默认头像", ModBase.LogLevel.Debug);
+                Clear();
+            }
+        }
+    }
+
+    private void RenderSkin(string address)
+    {
+        var image = new MyBitmap(address);
+        using var skin = image.pic;
+        var scale = ModSkin.GetSkinHeadScale(skin);
+        using Bitmap face = image.Clip(scale * 8, scale * 8, scale * 8, scale * 8);
+        using Bitmap? hair = skin.Width >= scale * 48 && skin.Height >= scale * 16 &&
+            (skin.GetPixel(1, 1).A == 0 ||
+             skin.GetPixel(skin.Width - 1, skin.Height - 1).A == 0 ||
+             skin.GetPixel(skin.Width - 2, skin.Height / 2 - 2).A == 0 ||
+             (skin.GetPixel(1, 1) != skin.GetPixel(scale * 41, scale * 9) &&
+              skin.GetPixel(skin.Width - 1, skin.Height - 1) != skin.GetPixel(scale * 41, scale * 9) &&
+              skin.GetPixel(skin.Width - 2, skin.Height / 2 - 2) != skin.GetPixel(scale * 41, scale * 9)))
+            ? image.Clip(scale * 40, scale * 8, scale * 8, scale * 8).pic
+            : null;
+
+        ImgBack.Source = (MyBitmap)face;
+        ImgFore.Source = (MyBitmap)hair;
+        ImgBack.Tag = address;
+
+        var skinHeadId = Path.GetFileNameWithoutExtension(address);
+        if (TrySaveHead(skinHeadId, face, hair) && ProfileService.Current is { } profile &&
+            profile.SkinHeadId != skinHeadId)
+        {
+            var updated = profile.Clone();
+            updated.SkinHeadId = skinHeadId;
+            ProfileService.Update(profile, updated);
+            ProfileService.Select(updated);
+        }
+    }
+
+    private static bool TrySaveHead(string skinHeadId, Bitmap face, Bitmap? hair)
+    {
+        var directory = Path.Combine(ModBase.pathTemp, "Cache", "Skin", "Head");
+        var path = Path.Combine(directory, skinHeadId + ".png");
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        var created = false;
+        try
+        {
+            if (File.Exists(path) && new FileInfo(path).Length > 24) return true;
+            Directory.CreateDirectory(directory);
+            using var head = new Bitmap(56, 56);
+            using (var graphics = Graphics.FromImage(head))
+            {
+                graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
+                graphics.PixelOffsetMode = PixelOffsetMode.Half;
+                graphics.DrawImage(face, new Rectangle(4, 4, 48, 48));
+                if (hair is not null) graphics.DrawImage(hair, new Rectangle(0, 0, 56, 56));
+            }
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                created = true;
+                head.Save(stream, ImageFormat.Png);
+            }
+            File.Move(temporary, path, overwrite: true);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.ExternalException)
+        {
+            ModBase.Log(ex, "[Skin] 无法写入头像缓存", ModBase.LogLevel.Debug);
+            return false;
+        }
+        finally
+        {
+            if (created)
+            {
+                try { File.Delete(temporary); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    ModBase.Log(ex, "[Skin] 无法清理头像临时缓存", ModBase.LogLevel.Debug);
+                }
+            }
         }
     }
 
@@ -349,7 +337,7 @@ public partial class MySkin
                 ModBase.Log(
                     ex,
                     Lang.Text("Launch.Skin.Change.Error.MsRefresh"),
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Launch.Skin.Change.Error.MsRefresh"));
             }
         });
@@ -448,7 +436,7 @@ public partial class MySkin
                         ModBase.Log(
                             ex,
                             Lang.Text("Launch.Skin.Cape.Error.List"),
-                            ModBase.LogLevel.Feedback,
+                            ModBase.LogLevel.ErrorDialog,
                             userSummary: Lang.Text("Launch.Skin.Cape.Error.List"));
                     }
                 });

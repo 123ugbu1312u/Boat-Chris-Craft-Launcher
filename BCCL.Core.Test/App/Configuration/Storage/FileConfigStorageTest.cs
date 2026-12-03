@@ -1,6 +1,11 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using BCCL.Core.App.Configuration.Storage;
+using BCCL.Core.IO;
 
 namespace BCCL.Core.Test.App.Configuration.Storage;
 
@@ -19,9 +24,77 @@ public class FileConfigStorageTest
         Assert.AreEqual("-Xmx2G", provider.Get<string>("JvmArgs"));
     }
 
+    [TestMethod]
+    public void Stop_RetriesUnsavedSettingsAndSkipsCleanFiles()
+    {
+        using var failed = new ManualResetEventSlim();
+        var provider = new TestFileProvider { OnSync = count =>
+        {
+            if (count != 1) return;
+            failed.Set();
+            throw new IOException("Temporary sharing conflict");
+        } };
+        var storage = new FileConfigStorage(provider);
+        storage.SetValue("TestSetting", "pending");
+        try { Assert.IsTrue(failed.Wait(TimeSpan.FromSeconds(5))); }
+        finally { storage.Stop(); }
+        Assert.AreEqual(2, provider.SyncCount);
+        Assert.AreEqual("pending", provider.Get<string>("TestSetting"));
+
+        var clean = new TestFileProvider();
+        new FileConfigStorage(clean).Stop();
+        Assert.AreEqual(0, clean.SyncCount);
+    }
+
+    [TestMethod]
+    public void QueuedWriteIsFlushedWithoutAnotherConfigChange()
+    {
+        using var first = new ManualResetEventSlim();
+        using var second = new ManualResetEventSlim();
+        var provider = new TestFileProvider { OnSync = count => (count == 1 ? first : second).Set() };
+        var storage = new FileConfigStorage(provider);
+        try
+        {
+            storage.SetValue("TestSetting", "first");
+            Assert.IsTrue(first.Wait(TimeSpan.FromSeconds(5)));
+            storage.SetValue("TestSetting", "second");
+            Assert.IsTrue(second.Wait(TimeSpan.FromSeconds(15)));
+            Assert.AreEqual("second", provider.Get<string>("TestSetting"));
+        }
+        finally { storage.Stop(); }
+    }
+
+    [TestMethod]
+    public void AtomicConfigWriteAndPermissionProbePreserveExistingFiles()
+    {
+        var root = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var sentinel = Path.Combine(root, "CheckPermission");
+            File.WriteAllText(sentinel, "keep");
+            for (var i = 0; i < 5; i++) Directories.CheckWriteAccess(root);
+            Assert.AreEqual("keep", File.ReadAllText(sentinel));
+
+            var path = Path.Combine(root, "config.v1.json");
+            File.WriteAllText(path, "{\"test\":\"old\"}");
+            var provider = new TestAtomicFileProvider(path);
+            provider.Set("test", "new");
+            Assert.ThrowsExactly<IOException>(provider.Sync);
+            Assert.AreEqual("old", new JsonFileProvider(path).Get<string>("test"));
+            Assert.AreEqual(2, Directory.EnumerateFiles(root).Count());
+            provider.FailWrite = false;
+            provider.Sync();
+            Assert.AreEqual("new", new JsonFileProvider(path).Get<string>("test"));
+            Assert.AreEqual("old", new JsonFileProvider(path + ".bak").Get<string>("test"));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
     private sealed class TestFileProvider : IKeyValueFileProvider
     {
         private readonly Dictionary<string, object?> _values = [];
+        public Action<int>? OnSync { get; init; }
+        public int SyncCount { get; private set; }
 
         public string FilePath => "test://config";
 
@@ -33,6 +106,26 @@ public class FileConfigStorageTest
 
         public void Remove(string key) => _values.Remove(key);
 
-        public void Sync() { }
+        public void Sync()
+        {
+            SyncCount++;
+            OnSync?.Invoke(SyncCount);
+        }
+    }
+
+    private sealed class TestAtomicFileProvider(string path) : JsonFileProvider(path)
+    {
+        public bool FailWrite { get; set; } = true;
+
+        protected override void WriteToStream(Stream stream)
+        {
+            if (!FailWrite)
+            {
+                base.WriteToStream(stream);
+                return;
+            }
+            stream.WriteByte(0);
+            throw new IOException("Temporary write interrupted");
+        }
     }
 }

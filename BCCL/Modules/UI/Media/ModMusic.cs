@@ -193,7 +193,7 @@ public static class ModMusic
             ModBase.Log(
                 ex,
                 "初始化音乐列表失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Music.Error.OperationFailed"));
         }
     }
@@ -273,7 +273,7 @@ public static class ModMusic
                 ModBase.Log(
                     ex,
                     "刷新背景音乐 UI 失败",
-                    ModBase.LogLevel.Feedback,
+                    ModBase.LogLevel.ErrorDialog,
                     userSummary: Lang.Text("Music.Error.OperationFailed"));
             }
         });
@@ -410,7 +410,7 @@ public static class ModMusic
             ModBase.Log(
                 ex,
                 "刷新背景音乐播放失败",
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Music.Error.OperationFailed"));
         }
     }

@@ -364,7 +364,7 @@ public partial class PageSelectRight
             ModBase.Log(
                 ex,
                 Lang.Text("Select.Instance.Error.UiUpdate"),
-                ModBase.LogLevel.Feedback,
+                ModBase.LogLevel.ErrorDialog,
                 userSummary: Lang.Text("Select.Instance.Error.UiUpdate"));
         }
     }

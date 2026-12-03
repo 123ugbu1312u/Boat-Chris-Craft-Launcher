@@ -25,6 +25,14 @@
                           Title="{DynamicResource Tools.Daily.Title}" Check="PageCheck"
                           LogoScale="0.9"
                           SvgIcon="lucide/sparkles" />
+        <local:MyListItem x:Name="ItemCapture" IsScaleAnimationEnabled="False"
+                          Type="RadioBox" Tag="5" MinPaddingRight="5" Height="36"
+                          Title="{DynamicResource Tools.Capture.Title}" Check="PageCheck"
+                          LogoScale="0.9" SvgIcon="lucide/image" />
+        <local:MyListItem x:Name="ItemSkinLibrary" IsScaleAnimationEnabled="False"
+                          Type="RadioBox" Tag="6" MinPaddingRight="5" Height="36"
+                          Title="{DynamicResource Tools.Skins.Title}" Check="PageCheck"
+                          LogoScale="0.9" SvgIcon="lucide/shirt" />
 
     </StackPanel>
 </local:MyPageLeft>

@@ -129,6 +129,10 @@ public static partial class ModAnimation
                 // 循环每个动画
                 while (ii < entry.data.Count)
                 {
+                    // An earlier callback can cancel or replace a group the enumerator has already read.
+                    if (!aniGroups.TryGetValue(pair.Key, out var activeEntry) || !ReferenceEquals(entry, activeEntry))
+                        break;
+
                     var anim = entry.data[ii];
                     // 执行种类
                     if (!anim.isAfter) // 之前
