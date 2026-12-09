@@ -119,7 +119,7 @@
                                                      Margin="0,0,0,8" Check="BtnTitleSelect_Click" SvgIcon="lucide/wrench" />
                                 <local:MyRadioButton x:Name="BtnTitleSelect4" Text="{DynamicResource Tools.Left.Multiplayer}" Tag="4"
                                                      IsNavigationItem="True" Height="44"
-                                                     Margin="0,0,0,8" Check="BtnTitleSelect_Click" SvgIcon="lucide/network" />
+                                                     Margin="0,0,0,8" Check="BtnTitleSelect_Click" MouseEnter="MultiplayerIntent" SvgIcon="lucide/network" />
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>
@@ -183,6 +183,9 @@
                 </Grid>
                 <Grid x:Name="WorkspaceViewport" Grid.Row="1" Grid.Column="1" ClipToBounds="True">
                 <Grid x:Name="PanMain" VerticalAlignment="Top" ClipToBounds="True">
+                    <Grid.RenderTransform>
+                        <TranslateTransform x:Name="WorkspaceEntrySlide" />
+                    </Grid.RenderTransform>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition x:Name="WorkspaceContextColumn" Width="Auto" />
                         <ColumnDefinition x:Name="WorkspaceContentColumn" Width="1*" />
@@ -201,11 +204,6 @@
                 </Grid>
                 <!-- Keep the native surface outside animated/replaced page hosts. -->
                 <Border x:Name="MultiplayerSurface" ClipToBounds="True" IsHitTestVisible="False" />
-                <Border x:Name="MultiplayerPreparation" Visibility="Collapsed" HorizontalAlignment="Right"
-                        VerticalAlignment="Top" Margin="20" Padding="16,10" CornerRadius="12"
-                        Background="{DynamicResource WorkbenchContextFill}">
-                    <TextBlock Text="{DynamicResource Main.Multiplayer.Preparing}" />
-                </Border>
                 </Grid>
                 <StackPanel x:Name="PanHint" UseLayoutRounding="True"
                             SnapsToDevicePixels="True" HorizontalAlignment="Right" VerticalAlignment="Bottom"

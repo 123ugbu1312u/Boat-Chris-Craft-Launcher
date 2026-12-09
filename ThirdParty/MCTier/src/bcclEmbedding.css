@@ -55,12 +55,19 @@ html[data-bccl-embedded='true'] .main-window-content {
 
 html[data-bccl-embedded='true'] .main-window-actions { margin-bottom: 0; }
 
-/* The launcher already supplies a title bar and navigation. No empty second frame. */
-/* A preloaded page must not begin another fade from an empty frame when shown. */
+/* Stage the lobby while parked, then animate its content over the fixed backdrop. */
 html[data-bccl-embedded='true'] .main-window-content,
 html[data-bccl-embedded='true'] .main-window-content > * {
   opacity: 1 !important;
   transform: none !important;
+}
+html[data-bccl-embedded='true'][data-bccl-workspace-active] .main-window-content {
+  transition: opacity 190ms ease-out, scale 190ms ease-out;
+    transition-duration: 190ms !important;
+}
+html[data-bccl-embedded='true']:not([data-bccl-workspace-active]) .main-window-content {
+  opacity: 0.68 !important;
+  scale: 0.985;
 }
 html[data-bccl-embedded='true'] .settings-drag-area { display: none; }
 html[data-bccl-embedded='true'] .settings-window-scroll { min-height: 0; }

@@ -48,13 +48,21 @@ void Reject((byte[] Archive, byte[] Manifest) payload, string directory, string 
 
 var valid = MakePayload(contents);
 var cache = Path.Combine(root, "中文 path with spaces");
+var checkOnly = Open(valid, () => throw new Exception("cache check opened the archive"));
+Check(MCTierPayload.CheckInstalledCache(cache, checkOnly) is null && !Directory.Exists(cache),
+    "checking missing cache never installs anything");
 var exe = MCTierPayload.EnsureAvailable(cache, Open(valid));
 Check(File.ReadAllBytes(exe).SequenceEqual(contents["MCTier.exe"]), "first run extracts the embedded executable in a Chinese/spaced path");
 Check(File.Exists(Path.Combine(Path.GetDirectoryName(exe)!, "runtime/driver.sys")), "runtime and license directories are installed");
 var before = File.GetLastWriteTimeUtc(exe);
 var reused = MCTierPayload.EnsureAvailable(cache, Open(valid, () => throw new Exception("unnecessary re-extraction")));
 Check(reused == exe && File.GetLastWriteTimeUtc(exe) == before, "healthy cache reuses validated files without opening the archive");
-File.WriteAllText(exe, "corrupt");
+Check(MCTierPayload.CheckInstalledCache(cache, checkOnly) == exe, "checking healthy cache returns the validated path");
+var corrupt = new byte[contents["MCTier.exe"].Length];
+File.WriteAllBytes(exe, corrupt);
+File.SetLastWriteTimeUtc(exe, before);
+Check(MCTierPayload.CheckInstalledCache(cache, checkOnly) is null && File.ReadAllBytes(exe).SequenceEqual(corrupt),
+    "checking corrupt cache hashes the bytes and leaves repair for page entry");
 File.Delete(Path.Combine(Path.GetDirectoryName(exe)!, "licenses/LICENSE"));
 MCTierPayload.EnsureAvailable(cache, Open(valid));
 Check(File.ReadAllBytes(exe).SequenceEqual(contents["MCTier.exe"]) &&

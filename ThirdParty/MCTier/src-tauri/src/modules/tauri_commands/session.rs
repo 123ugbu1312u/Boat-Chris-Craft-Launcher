@@ -1180,6 +1180,7 @@ pub async fn set_always_on_top(always_on_top: bool, window: tauri::Window) -> Re
 /// * `Err(String)` - 错误信息
 #[tauri::command]
 pub async fn toggle_mini_mode(mini_mode: bool, window: tauri::Window) -> Result<(), String> {
+    if crate::modules::bccl_embedding::enabled() { return Ok(()); }
     log::info!("切换迷你模式: {}", mini_mode);
 
     if mini_mode {

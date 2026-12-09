@@ -4,6 +4,9 @@
     xmlns:local="clr-namespace:BCCL" xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d" x:Class="BCCL.PageSetupLeft"
     d:DesignWidth="152">
+    <local:MyPageLeft.Resources>
+        <Style TargetType="local:MyListItem" BasedOn="{StaticResource SidebarNavigationItemStyle}" />
+    </local:MyPageLeft.Resources>
     <local:MyScrollViewer SmoothScrolling="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
                           Style="{StaticResource ScrollViewerFullMargin}" Margin="0,12,6,12">
         <StackPanel x:Name="PanItem">

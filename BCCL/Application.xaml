@@ -81,6 +81,9 @@
             <sys:Double x:Key="GlassStrength">0.6</sys:Double>
             <sys:Boolean x:Key="GlassButtonsEnabled">True</sys:Boolean>
             <sys:Boolean x:Key="CapsuleButtonsEnabled">True</sys:Boolean>
+            <Style x:Key="SidebarNavigationItemStyle" TargetType="local:MyListItem">
+                <Setter Property="CapsuleHighlight" Value="{DynamicResource CapsuleButtonsEnabled}" />
+            </Style>
             <Visibility x:Key="GlassButtonVisibility">Visible</Visibility>
             <Visibility x:Key="GlassButtonBorderVisibility">Visible</Visibility>
             <Color x:Key="GlassButtonBorderTint">Transparent</Color>
@@ -663,6 +666,35 @@
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
+            </Style>
+
+            <Style x:Key="CaptureWindowListItem" TargetType="ListBoxItem">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Padding" Value="6,3" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="1" CornerRadius="3" Padding="{TemplateBinding Padding}"
+                                    SnapsToDevicePixels="True">
+                                <ContentPresenter />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource ColorBrush8}" />
+                    </Trigger>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource ColorBrush6}" />
+                    </Trigger>
+                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                        <Setter Property="BorderBrush" Value="{DynamicResource ColorBrush2}" />
+                    </Trigger>
+                </Style.Triggers>
             </Style>
 
             <!-- ContextMenu -->

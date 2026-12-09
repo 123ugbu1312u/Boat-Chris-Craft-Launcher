@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Windows;
 using System.Windows.Media;
 using BCCL.Core.App;
 using BCCL.Core.App.Localization;
@@ -14,19 +15,35 @@ internal static class MCTierAppearance
     public static Color BackgroundColor => ThemeManager.AppResources["WorkbenchSceneFill"] is SolidColorBrush fill
         ? fill.Color : ThemeManager.IsDarkMode ? Color.FromRgb(24, 32, 43) : Colors.White;
 
+    private static (Color Top, Color Bottom) GetWorkspaceColors(Color background) =>
+        ModMain.frmMain?.PanForm.Background is LinearGradientBrush scene && scene.GradientStops.Count > 0
+            ? (scene.GradientStops[0].Color, scene.GradientStops[^1].Color)
+            : (background, background);
+
+    internal static Brush CreateWorkspaceBackground(Size size)
+    {
+        var (top, bottom) = GetWorkspaceColors(BackgroundColor);
+        if (top == bottom || size.Width <= 0 || size.Height <= 0)
+            return new SolidColorBrush(top);
+
+        // Match the embedded WebView's CSS linear-gradient(150deg, top, bottom).
+        var direction = new Vector(0.5, Math.Sqrt(3) / 2);
+        var halfLine = direction * ((size.Width * direction.X + size.Height * direction.Y) / 2);
+        var center = new Point(size.Width / 2, size.Height / 2);
+        var brush = new LinearGradientBrush(top, bottom, center - halfLine, center + halfLine)
+        {
+            MappingMode = BrushMappingMode.Absolute
+        };
+        brush.Freeze();
+        return brush;
+    }
+
     public static void Publish()
     {
         try
         {
-            var resources = ThemeManager.AppResources;
             var background = BackgroundColor;
-            var top = background;
-            var bottom = background;
-            if (ModMain.frmMain?.PanForm.Background is LinearGradientBrush scene && scene.GradientStops.Count > 0)
-            {
-                top = scene.GradientStops[0].Color;
-                bottom = scene.GradientStops[^1].Color;
-            }
+            var (top, bottom) = GetWorkspaceColors(background);
             string Hex(Color color) => $"#{color.R:X2}{color.G:X2}{color.B:X2}";
             var json = JsonSerializer.Serialize(new
             {

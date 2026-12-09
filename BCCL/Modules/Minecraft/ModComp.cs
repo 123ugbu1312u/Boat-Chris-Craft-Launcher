@@ -2557,6 +2557,8 @@ public static class ModComp
         /// </summary>
         public List<string> DownloadUrls;
 
+        private readonly long _fileSize = -1;
+
         /// <summary>
         ///     Mod 版本号。
         ///     不一定是标准格式。CurseForge 上默认为 Nothing。
@@ -2585,6 +2587,7 @@ public static class ModComp
                 Status = (CompFileStatus)data["Status"].ToObject<int>();
                 if (data.ContainsKey("FileName"))
                     FileName = data["FileName"].ToString();
+                _fileSize = data["FileSize"]?.GetValue<long>() ?? -1;
                 if (data.ContainsKey("DownloadUrls"))
                     DownloadUrls = data["DownloadUrls"].ToObject<List<string>>();
                 if (data.ContainsKey("ModLoaders"))
@@ -2625,6 +2628,7 @@ public static class ModComp
                     Status = (CompFileStatus)data["releaseType"].ToObject<int>();
                     DownloadCount = (int)data["downloadCount"];
                     FileName = (string)data["fileName"];
+                    _fileSize = data["fileLength"]?.GetValue<long>() ?? -1;
                     Hash =
                         (string)((JsonArray)data["hashes"]).ToList().FirstOrDefault(s => s["algo"].ToObject<int>() == 1)?[
                             "value"];
@@ -2704,6 +2708,7 @@ public static class ModComp
                     {
                         var file = data["files"][0];
                         FileName = (string)file["filename"];
+                        _fileSize = file["size"]?.GetValue<long>() ?? -1;
                         DownloadUrls = ModDownload.DlSourceModDownloadGet(file["url"].ToString()); // 同时添加了镜像源
                         Hash = (string)file["hashes"]["sha1"];
                     }
@@ -2889,7 +2894,7 @@ public static class ModComp
             
             return new DownloadFile(HandleModrinthDownloadUrls(DownloadUrls, reason, version, modLoader),
                 localAddress + (localAddress.EndsWithF(@"\") ? CompFileNameSanitize(FileName) : ""),
-                new ModBase.FileChecker(hash: Hash), true);
+                new ModBase.FileChecker(actualSize: _fileSize, hash: Hash), true);
         }
 
         /// <summary>
@@ -2963,6 +2968,8 @@ public static class ModComp
             json.Add("Status", (int)Status);
             if (FileName is not null)
                 json.Add("FileName", FileName);
+            if (_fileSize >= 0)
+                json.Add("FileSize", _fileSize);
             if (DownloadUrls is not null)
                 json.Add("DownloadUrls", new JsonArray(DownloadUrls.Select(s => (JsonNode)s).ToArray()));
             if (Hash is not null)

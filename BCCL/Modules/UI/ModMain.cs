@@ -91,7 +91,6 @@ public static class ModMain
     public static PageHomepageNewsView? frmHomepageNews;
 
     public static MySlider? dragControl = null;
-    private static int timer4Count;
     private static int timer150Count;
     private static DispatcherTimer? mainTimer;
 
@@ -121,23 +120,6 @@ public static class ModMain
                 "短程主时钟执行异常",
                 ModBase.LogLevel.Critical,
                 userSummary: Lang.Text("Main.Error.OperationFailed"));
-        }
-
-        timer4Count += 1;
-        if (timer4Count == 4)
-        {
-            timer4Count = 0;
-            try
-            {
-                #region 每 250ms 执行一次的代码
-            }
-
-            #endregion
-
-            catch (Exception ex)
-            {
-                ModBase.Log(ex, "中程主时钟执行异常");
-            }
         }
 
         timer150Count += 1;

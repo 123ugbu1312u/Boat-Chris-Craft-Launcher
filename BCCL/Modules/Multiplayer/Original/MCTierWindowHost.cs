@@ -1,7 +1,8 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Threading;
 using static BCCL.Multiplayer.Original.MCTierEmbeddedSession;
 
@@ -10,38 +11,59 @@ namespace BCCL.Multiplayer.Original;
 /// <summary>Hosts MCTier's own WebView window; no launcher recreation of its UI or protocols.</summary>
 internal sealed class MCTierWindowHost : HwndHost
 {
+    private static readonly TimeSpan InitialPaintTime = TimeSpan.FromMilliseconds(240);
+    private const uint WorkspaceVisibilityChanged = 0x8000 + 0x4D;
     private readonly DispatcherTimer timer;
+    private readonly MCTierWindowHost? coordinator;
+    private MCTierWindowHost? detachedSurface;
     private nint container;
     private nint attached;
     private DateTime started;
-    private readonly string entranceAnimation = "Multiplayer native entrance " + ModBase.GetUuid();
-    private double entranceProgress = 1;
-    private (int Width, int Height, int Offset) lastPosition;
+    private long paintStarted;
+    private (int X, int Y, int Width, int Height) lastContainerPosition;
+    private (int Width, int Height) lastPosition;
     private Rect bounds;
     private bool workspaceActive;
     private bool frameReady;
+    private bool canAttachBeforeReady = true;
     private readonly TaskCompletionSource firstFrame = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public event Action<string?>? StatusChanged;
+    internal event Action<bool>? DetachRequested;
+    internal bool HasPreparedFrame => frameReady && attached != 0 && Native.IsWindow(attached);
+    internal bool IsSharing => attached != 0 && Native.GetProp(attached, "BCCL_WORKSPACE_SHARING") == 1;
 
-    public MCTierWindowHost()
+    public MCTierWindowHost(MCTierWindowHost? coordinator = null)
     {
-        timer = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background,
+        this.coordinator = coordinator;
+        Focusable = true;
+        timer = new DispatcherTimer(TimeSpan.FromMilliseconds(30), DispatcherPriority.Background,
             (_, _) => Attach(), Dispatcher);
         timer.Stop();
-        IsVisibleChanged += (_, _) =>
-        {
-            if (attached != 0)
-            {
-                if (IsVisible && workspaceActive && frameReady) ShowWithEntrance();
-                else
-                {
-                    ModAnimation.AniStop(entranceAnimation);
-                    Native.RemoveProp(attached, "BCCL_WORKSPACE_ACTIVE");
-                    PositionContainer();
-                }
-            }
-        };
+        IsVisibleChanged += (_, _) => UpdateWorkspaceVisibility();
     }
+
+    internal void RestoreInputFocus() =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => FocusWebView()));
+
+    private bool FocusWebView()
+    {
+        var owner = coordinator ?? this;
+        var webView = owner.attached;
+        if (!owner.frameReady || !(owner.detachedSurface is not null || owner.workspaceActive) ||
+            (owner.detachedSurface ?? owner) != this || container == 0 || webView == 0 ||
+            Native.GetAncestor(webView, 1) != container ||
+            Native.GetAncestor(container, 2) != Native.GetForegroundWindow())
+            return false;
+
+        // The Tauri HWND handles WM_SETFOCUS by giving focus to its WebView2 controller.
+        // Focusing the controller through its host also preserves normal IME processing.
+        if (!Native.IsChild(webView, Native.GetFocus()))
+            Native.SetFocus(webView);
+        var focus = Native.GetFocus();
+        return focus == webView || Native.IsChild(webView, focus);
+    }
+
+    protected override bool TabIntoCore(TraversalRequest request) => FocusWebView();
 
     protected override HandleRef BuildWindowCore(HandleRef parent)
     {
@@ -53,8 +75,11 @@ internal sealed class MCTierWindowHost : HwndHost
         started = DateTime.UtcNow;
         try
         {
-            timer.Start();
-            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(Attach));
+            if (coordinator is null)
+            {
+                timer.Start();
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(Attach));
+            }
         }
         catch (Exception error) { StatusChanged?.Invoke(error.Message); }
         return new HandleRef(this, container);
@@ -63,9 +88,8 @@ internal sealed class MCTierWindowHost : HwndHost
     private void Attach()
     {
         if (container == 0) return;
-        // Start/extraction is shared by the launcher's preload operation.
-        // Never attach the initial 1x1/unthemed native window.
-        if (!Current.Ready)
+        var window = Current.FindWindow();
+        if (window == 0)
         {
             if (attached != 0 && !Current.Running)
             {
@@ -74,18 +98,17 @@ internal sealed class MCTierWindowHost : HwndHost
                 StatusChanged?.Invoke("联机组件已关闭，点击重新打开即可继续使用。");
                 timer.Stop();
             }
-            return;
-        }
-        var window = Current.FindWindow();
-        if (window == 0)
-        {
-            if (!Current.Running) { StatusChanged?.Invoke("联机组件已关闭，点击重新打开即可继续使用。"); timer.Stop(); }
-            else if ((DateTime.UtcNow - started).TotalSeconds > 40)
+            else if (Current.Running && (DateTime.UtcNow - started).TotalSeconds > 40)
                 StatusChanged?.Invoke("联机组件仍在启动，请稍候。日志位于 LocalAppData/com.bccl.mctier.embedded/mctier.log。");
             return;
         }
+        var rendererReady = Native.GetProp(window, "BCCL_WORKSPACE_READY") == 1;
         if (attached != window)
         {
+            if (bounds.Width < 2 || bounds.Height < 2 ||
+                (!rendererReady && (!canAttachBeforeReady || !HasBrowserWindow(window)))) return;
+            frameReady = false;
+            timer.Interval = TimeSpan.FromMilliseconds(30);
             Native.ShowWindow(window, 0);
             var style = Native.GetWindowLong(window, -16).ToInt64();
             Native.SetWindowLong(window, -16, (nint)((style & ~0x80CF0000L) | 0x40000000L));
@@ -96,7 +119,16 @@ internal sealed class MCTierWindowHost : HwndHost
             var error = Marshal.GetLastWin32Error();
             if (error != 0)
             {
-                StatusChanged?.Invoke($"无法内嵌联机窗口：{new System.ComponentModel.Win32Exception(error).Message}");
+                Native.SetWindowLong(window, -16, (nint)style);
+                Native.SetWindowLong(window, -20, (nint)extendedStyle);
+                if (!rendererReady)
+                {
+                    canAttachBeforeReady = false;
+                    return;
+                }
+                var failure = new System.ComponentModel.Win32Exception(error);
+                firstFrame.TrySetException(new InvalidOperationException($"无法内嵌联机窗口：{failure.Message}", failure));
+                timer.Stop();
                 return;
             }
             attached = window;
@@ -106,46 +138,86 @@ internal sealed class MCTierWindowHost : HwndHost
             Native.DwmSetWindowAttribute(window, 33, ref disabled, sizeof(int));
             var noBorder = unchecked((int)0xFFFFFFFE);
             Native.DwmSetWindowAttribute(window, 34, ref noBorder, sizeof(int));
-            Fit(frameChanged: true);
             PositionContainer();
-            // A hidden WebView commits React but can defer its first actual
-            // paint. Keep this child shown outside the client area at its final
-            // size, so layout/painting finishes before the user enters the page.
-            Native.ShowWindow(attached, 4);
-            _ = FinishFirstFrameAsync(window);
+            // Paint at the final size outside the viewport while React finishes loading.
+            Fit(frameChanged: true, show: true);
+            paintStarted = Stopwatch.GetTimestamp();
         }
         Fit();
+        if (!frameReady && rendererReady && Stopwatch.GetElapsedTime(paintStarted) >= InitialPaintTime)
+            FinishFirstFrame();
+        if (frameReady)
+        {
+            var request = Native.RemoveProp(window, "BCCL_WORKSPACE_DETACH_REQUEST");
+            if (request != 0) DetachRequested?.Invoke(request == 1);
+        }
     }
 
-    internal Task PrepareFrameAsync() => firstFrame.Task.WaitAsync(TimeSpan.FromSeconds(45));
-
-    private async Task FinishFirstFrameAsync(nint window)
+    private static bool HasBrowserWindow(nint window)
     {
-        // Wait for a nonzero measured viewport, then allow WebView2 to paint.
-        while (attached == window && container != 0 && (bounds.Width < 2 || bounds.Height < 2))
-            await Task.Delay(16);
-        await Task.Delay(240);
-        if (attached != window || container == 0) return;
+        var webView = Native.FindWindowEx(window, 0, "WRY_WEBVIEW", null);
+        return webView != 0 && Native.FindWindowEx(webView, 0, "Chrome_WidgetWin_0", null) != 0;
+    }
+
+    internal Task PrepareFrameAsync()
+    {
+        // Startup has already observed the readiness flag, so don't wait for the maintenance timer.
+        Attach();
+        return firstFrame.Task.WaitAsync(TimeSpan.FromSeconds(45));
+    }
+
+    internal void StopPreparing() => timer.Stop();
+
+    private void FinishFirstFrame()
+    {
         frameReady = true;
+        timer.Interval = TimeSpan.FromMilliseconds(200);
         ModBase.Log($"[Multiplayer] 原生界面已预绘制：{bounds.Width:0}x{bounds.Height:0}", ModBase.LogLevel.Debug);
+        UpdateWorkspaceVisibility();
         firstFrame.TrySetResult();
         StatusChanged?.Invoke(null);
-        if (workspaceActive) ShowWithEntrance();
     }
 
     internal void SetWorkspaceActive(bool value)
     {
         if (workspaceActive == value) return;
         workspaceActive = value;
-        if (value && frameReady && attached != 0) ShowWithEntrance();
-        else
+        UpdateWorkspaceVisibility();
+    }
+
+    internal bool SetDetachedSurface(MCTierWindowHost? surface)
+    {
+        var destination = surface?.container ?? container;
+        if (surface is not null && (attached == 0 || destination == 0)) return false;
+        var frameChanged = false;
+        if (attached != 0 && Native.IsWindow(attached))
         {
-            ModAnimation.AniStop(entranceAnimation);
-            entranceProgress = 1;
-            if (attached != 0) Native.RemoveProp(attached, "BCCL_WORKSPACE_ACTIVE");
-            PositionContainer();
-            Fit();
+            Marshal.SetLastPInvokeError(0);
+            Native.SetParent(attached, destination);
+            var error = Marshal.GetLastPInvokeError();
+            // WebView's window library can change WS_CHILD while handling a resize.
+            // Verify the actual parent when changing hosts, even if Win32 reports an error.
+            if (destination == 0 ? error != 0 : Native.GetAncestor(attached, 1) != destination)
+            {
+                ModBase.Log($"[Multiplayer] 无法切换联机窗口（Win32 {error}）", ModBase.LogLevel.Debug);
+                return false;
+            }
+            if (destination != 0)
+            {
+                var style = Native.GetWindowLong(attached, -16).ToInt64();
+                var childStyle = (style & ~0x80CF0000L) | 0x40000000L;
+                frameChanged = childStyle != style;
+                if (frameChanged) Native.SetWindowLong(attached, -16, (nint)childStyle);
+            }
+            if (surface is null) Native.RemoveProp(attached, "BCCL_WORKSPACE_DETACHED");
+            else Native.SetProp(attached, "BCCL_WORKSPACE_DETACHED", 1);
         }
+        detachedSurface = surface;
+        lastPosition = default;
+        surface?.PositionContainer();
+        if (frameChanged) Fit(frameChanged: true);
+        UpdateWorkspaceVisibility();
+        return true;
     }
 
     private void PositionContainer()
@@ -153,41 +225,56 @@ internal sealed class MCTierWindowHost : HwndHost
         if (container == 0) return;
         var width = Math.Max(1, (int)Math.Ceiling(bounds.Width));
         var height = Math.Max(1, (int)Math.Ceiling(bounds.Height));
-        var visible = workspaceActive && frameReady && IsVisible;
-        Native.SetWindowPos(container, 0, visible ? (int)bounds.X : -width - 16,
-            visible ? (int)bounds.Y : -height - 16, width, height, 0x14);
+        var visible = IsVisible && (coordinator is not null ||
+            (detachedSurface is null && workspaceActive && frameReady));
+        var position = (X: visible ? (int)bounds.X : -width - 16,
+            Y: visible ? (int)bounds.Y : -height - 16, Width: width, Height: height);
+        if (position == lastContainerPosition) return;
+        var flags = 0x14u;
+        // Revealing a prepainted surface moves it into view at the same size.
+        if (width == lastContainerPosition.Width && height == lastContainerPosition.Height) flags |= 0x01u;
+        if (Native.SetWindowPos(container, 0, position.X, position.Y, width, height, flags))
+            lastContainerPosition = position;
     }
 
-    private void Fit(bool frameChanged = false)
+    private void Fit(bool frameChanged = false, bool show = false)
     {
-        if (attached == 0 || !Native.GetClientRect(container, out var rect)) return;
-        var offset = (int)Math.Round(MCTierWindowTransition.DistanceDip * (1 - entranceProgress) * VisualTreeHelper.GetDpi(this).DpiScaleY);
-        var position = (Width: Math.Max(1, rect.Right), Height: Math.Max(1, rect.Bottom), Offset: offset);
+        var parent = detachedSurface?.container ?? container;
+        if (attached == 0 || parent == 0 || !Native.GetClientRect(parent, out var rect)) return;
+        var position = (Width: Math.Max(1, rect.Right), Height: Math.Max(1, rect.Bottom));
         // Mini-window commands can resize the child without changing the WPF
         // viewport. The cached target alone cannot prove that it still fits.
-        if (!frameChanged && position == lastPosition && Native.GetWindowRect(attached, out var actual))
+        if (!frameChanged && !show && position == lastPosition && Native.GetWindowRect(attached, out var actual))
         {
-            Native.MapWindowPoints(0, container, ref actual, 2);
-            if (actual.Left == 0 && actual.Top == offset &&
-                actual.Right == position.Width && actual.Bottom == offset + position.Height) return;
+            Native.MapWindowPoints(0, parent, ref actual, 2);
+            if (actual.Left == 0 && actual.Top == 0 &&
+                actual.Right == position.Width && actual.Bottom == position.Height) return;
         }
-        if (Native.SetWindowPos(attached, 0, 0, offset, position.Width, position.Height, frameChanged ? 0x34u : 0x14u))
+        var flags = 0x14u;
+        if (frameChanged) flags |= 0x20u;
+        if (show) flags |= 0x40u;
+        if (Native.SetWindowPos(attached, 0, 0, 0, position.Width, position.Height, flags))
             lastPosition = position;
     }
 
-    private void ShowWithEntrance()
+    private void UpdateWorkspaceVisibility()
     {
-        ModAnimation.AniStop(entranceAnimation);
-        var animation = MCTierWindowTransition.Create(progress =>
-        {
-            entranceProgress = progress;
-            Fit();
-        });
-        Native.SetProp(attached, "BCCL_WORKSPACE_ACTIVE", 1);
+        var visible = frameReady && (detachedSurface is not null || (workspaceActive && IsVisible));
+        var revealing = visible && attached != 0 && Native.GetProp(attached, "BCCL_WORKSPACE_ACTIVE") != 1;
+        // The parked child is already shown. Leave its WebView surface alone when only the container moves.
+        Fit(show: revealing && !Native.IsWindowVisible(attached));
         PositionContainer();
-        Native.ShowWindow(attached, 4);
-        ModBase.Log($"[Multiplayer] 显示预绘制联机界面：({bounds.X:0},{bounds.Y:0}) {bounds.Width:0}x{bounds.Height:0}", ModBase.LogLevel.Debug);
-        ModAnimation.AniStart(animation, entranceAnimation);
+        if (attached == 0) return;
+        if (!visible)
+        {
+            if (Native.RemoveProp(attached, "BCCL_WORKSPACE_ACTIVE") != 0)
+                Native.PostMessage(attached, WorkspaceVisibilityChanged, 0, 0);
+            return;
+        }
+        if (!revealing) return;
+        Native.SetProp(attached, "BCCL_WORKSPACE_ACTIVE", 1);
+        Native.PostMessage(attached, WorkspaceVisibilityChanged, 0, 0);
+        ModBase.Log($"[Multiplayer] 显示联机界面：({bounds.X:0},{bounds.Y:0}) {bounds.Width:0}x{bounds.Height:0}", ModBase.LogLevel.Debug);
     }
 
     protected override void OnWindowPositionChanged(Rect bounds)
@@ -196,11 +283,19 @@ internal sealed class MCTierWindowHost : HwndHost
         // Its permanent parent is the full workspace viewport.
         this.bounds = bounds;
         PositionContainer();
-        Fit();
+        (coordinator ?? this).Fit();
     }
 
     protected override nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
     {
+        if (msg == 0x07)
+        {
+            // Wait for WPF to finish activation, and don't take focus back from a title bar button.
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+            {
+                if (hwnd == container && Native.GetFocus() == hwnd) FocusWebView();
+            }));
+        }
         // HwndHost's default WM_WINDOWPOSCHANGING rewrites every SetWindowPos
         // back to its WPF layout slot. Our permanent host explicitly owns both
         // its parked and active rectangles in PositionContainer instead.
@@ -229,8 +324,7 @@ internal sealed class MCTierWindowHost : HwndHost
 
     protected override void DestroyWindowCore(HandleRef window)
     {
-        ModAnimation.AniStop(entranceAnimation);
-        entranceProgress = 1;
+        lastContainerPosition = default;
         lastPosition = default;
         timer.Stop();
         firstFrame.TrySetCanceled();

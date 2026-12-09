@@ -3,6 +3,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:BCCL;assembly="
     x:Class="BCCL.PageSelectLeft"
     AnimatedControl="{Binding ElementName=PanList, Mode=OneWay}">
+    <local:MyPageLeft.Resources>
+        <Style TargetType="local:MyListItem" BasedOn="{StaticResource SidebarNavigationItemStyle}" />
+    </local:MyPageLeft.Resources>
     <AdornerDecorator>
         <Grid>
             <Grid.RowDefinitions>

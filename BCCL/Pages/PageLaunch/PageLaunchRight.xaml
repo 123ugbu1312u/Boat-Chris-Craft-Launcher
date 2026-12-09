@@ -2,6 +2,16 @@
                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                    xmlns:local="clr-namespace:BCCL"> <!-- 不知道为啥只有这个文件不能在 XAML 设置 PanScroll -->
+    <local:MyPageRight.Resources>
+        <DataTemplate x:Key="TriviaCardTemplate">
+            <local:MyCard Title="{DynamicResource Launch.Status.Trivia}" Margin="0,0,0,15">
+                <TextBlock Margin="25,38,23,15" FontSize="13.5" IsHitTestVisible="False" Text="{Binding}"
+                           TextWrapping="Wrap" Foreground="{DynamicResource ColorBrush1}" />
+                <local:MyIconButton Height="22" Width="22" Margin="9" VerticalAlignment="Top" HorizontalAlignment="Right"
+                                    Click="RefreshTrivia_Click" SvgIcon="lucide/refresh-cw" />
+            </local:MyCard>
+        </DataTemplate>
+    </local:MyPageRight.Resources>
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel Name="PanMain" Margin="26,18,22,20" Grid.IsSharedSizeScope="True">
             <local:MyCard x:Name="WorkspaceHeroCard" Margin="0,0,0,20" HasMouseAnimation="False">

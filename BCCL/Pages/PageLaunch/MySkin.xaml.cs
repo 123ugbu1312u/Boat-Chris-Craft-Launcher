@@ -5,6 +5,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using BCCL.Core.App.Localization;
 using BCCL.Core.Minecraft.Profile;
 using BCCL.Core.UI;
@@ -168,7 +169,31 @@ public partial class MySkin
         }
     }
 
-    private void RenderSkin(string address)
+    internal void ShowInitialAvatar(string skinHeadId)
+    {
+        Clear();
+        if (!string.IsNullOrWhiteSpace(skinHeadId) && Path.GetFileName(skinHeadId) == skinHeadId)
+        {
+            try
+            {
+                var path = Path.Combine(ModBase.pathTemp, "Cache", "Skin", "Head", skinHeadId + ".png");
+                using var stream = File.OpenRead(path);
+                var head = new PngBitmapDecoder(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0];
+                if (head.PixelWidth == 56 && head.PixelHeight == 56)
+                {
+                    ImgFore.Source = head;
+                    return;
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException or NotSupportedException)
+            {
+                // A missing or invalid local thumbnail must not delay the first frame.
+            }
+        }
+        RenderSkin(ModBase.pathImage + "Skins/Steve.png", cacheHead: false);
+    }
+
+    private void RenderSkin(string address, bool cacheHead = true)
     {
         var image = new MyBitmap(address);
         using var skin = image.pic;
@@ -188,6 +213,7 @@ public partial class MySkin
         ImgFore.Source = (MyBitmap)hair;
         ImgBack.Tag = address;
 
+        if (!cacheHead) return;
         var skinHeadId = Path.GetFileNameWithoutExtension(address);
         if (TrySaveHead(skinHeadId, face, hair) && ProfileService.Current is { } profile &&
             profile.SkinHeadId != skinHeadId)

@@ -5,7 +5,6 @@ using System.Windows.Media;
 using BCCL;
 using BCCL.Core.App;
 using BCCL.Core.UI.Theme;
-using static BCCL.ModAnimation;
 
 internal static class AppearanceVerification
 {
@@ -54,44 +53,6 @@ internal static class AppearanceVerification
             if (language == "zh-CN" && dictionary["Setup.Ui.Theme.Color.CatBlue"].ToString() != "PCL蓝")
                 throw new Exception("PCL blue label was not updated.");
         }
-        CheckNativeEntrance();
-        Console.WriteLine("PASS: 13 permanent palettes; saved IDs; distinct valid light/dark resources; 7 compiled translations; native entrance and cancellation.");
-    }
-
-    private static void CheckNativeEntrance()
-    {
-        var transition = typeof(FormMain).Assembly.GetType("BCCL.Multiplayer.Original.MCTierWindowTransition")!;
-        var create = transition.GetMethod("Create")!;
-        foreach (var fps in new[] { 60, 120, 144 })
-        {
-            aniGroups.Clear();
-            var progress = -1d;
-            var updates = new List<double>();
-            Action<double> update = value => { progress = value; updates.Add(value); };
-            var sequence = (AniData[])create.Invoke(null, [update])!;
-            if (progress != 0) throw new Exception("Native surface was shown before its initial transition position.");
-            AniStart(sequence, "native-test");
-            aniGroups["native-test"].startTick = 0;
-            var elapsed = 0;
-            var step = Math.Max(1, (int)Math.Round(1000d / fps));
-            while (elapsed < 270)
-            {
-                AniTimer(step);
-                elapsed += step;
-                if (elapsed <= 120 && (progress <= 0 || progress >= 1))
-                    throw new Exception($"Native entrance snapped rather than transitioning: fps={fps}, elapsed={elapsed}, progress={progress}, updates={updates.Count}.");
-            }
-            if (progress != 1 || !updates.SequenceEqual(updates.Order()) || aniGroups.ContainsKey("native-test"))
-                throw new Exception("Native entrance did not settle or retained an animation callback.");
-            // A fast page switch must cancel the old callbacks before another entry.
-            sequence = (AniData[])create.Invoke(null, [update])!;
-            AniStart(sequence, "native-test");
-            aniGroups["native-test"].startTick = 0;
-            AniTimer(40);
-            AniStop("native-test");
-            var cancelledAt = progress;
-            AniTimer(300);
-            if (progress != cancelledAt) throw new Exception("Hidden native page continued to animate.");
-        }
+        Console.WriteLine("PASS: 13 permanent palettes; saved IDs; distinct valid light/dark resources; 7 compiled translations.");
     }
 }

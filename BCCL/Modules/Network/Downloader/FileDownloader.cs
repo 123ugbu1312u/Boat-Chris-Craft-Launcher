@@ -50,8 +50,12 @@ public static class FileDownloader
         if (urlList.Count == 0)
             throw new ArgumentException("未提供可用的下载地址", nameof(urls));
 
-        if (Config.Download.FileSource == 1)
-            urlList = (await MinecraftDownloadSources.Selector.OrderAsync(urlList, cancellationToken)
+        var useVanillaSelection = Config.Download.FileSource == 1;
+        var useCommunitySelection = Config.Download.Comp.CompSourceSolution == 1 &&
+                                    !string.IsNullOrEmpty(trackedFile?.Check?.hash);
+        if (urlList.Count > 1 && (useVanillaSelection || useCommunitySelection))
+            urlList = (await MinecraftDownloadSources.Selector.OrderAsync(urlList, cancellationToken,
+                    useVanillaSelection, useCommunitySelection)
                 .ConfigureAwait(false)).ToList();
 
         Directory.CreateDirectory(Path.GetDirectoryName(localPath) ?? throw new ArgumentException("下载路径无效", nameof(localPath)));

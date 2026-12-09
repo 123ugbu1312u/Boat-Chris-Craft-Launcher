@@ -2,6 +2,9 @@
                   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                   xmlns:local="clr-namespace:BCCL" AnimatedControl="{Binding ElementName=PanItem, Mode=OneWay}">
+    <local:MyPageLeft.Resources>
+        <Style TargetType="local:MyListItem" BasedOn="{StaticResource SidebarNavigationItemStyle}" />
+    </local:MyPageLeft.Resources>
     <local:MyScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
                           Style="{StaticResource ScrollViewerFullMargin}" Margin="0,12,6,12">
         <StackPanel x:Name="PanItem">

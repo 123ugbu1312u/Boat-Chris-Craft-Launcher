@@ -189,6 +189,7 @@
             </Button>
         </DataTemplate>
 
+        <BitmapImage x:Key="DefaultServerLogo" UriSource="/BCCL;component/Images/Icons/DefaultServer.png" />
         <DataTemplate x:Key="ServerRow">
             <Button Style="{StaticResource RecommendationButton}" Click="CopyServer_Click"
                     HorizontalContentAlignment="Stretch" Padding="13,4,18,4"
@@ -202,7 +203,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Grid Width="42" Height="42">
-                        <Image Source="{Binding Logo}" Stretch="Uniform"
+                        <Image Source="{Binding Logo, TargetNullValue={StaticResource DefaultServerLogo}}" Stretch="Uniform"
                                RenderOptions.BitmapScalingMode="HighQuality" />
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="10,0,10,0" VerticalAlignment="Center">

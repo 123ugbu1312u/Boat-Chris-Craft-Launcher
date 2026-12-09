@@ -73,6 +73,9 @@ if ($externalLibraries.Count -gt 0) {
 New-Item -ItemType Directory -Path $outputPath -Force | Out-Null
 $destination = Join-Path $outputPath 'Boat Chris Craft Launcher.exe'
 Copy-Item -LiteralPath $publishedExe -Destination $destination -Force
+# A Low integrity label inherited from the output directory makes Windows prompt before launch.
+& icacls.exe $destination /setintegritylevel M | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Could not set the published launcher to normal Windows integrity.' }
 # Rename only the apphost; the bundled assembly name must match WPF pack URIs.
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'LICENSE') -Destination (Join-Path $outputPath 'LICENSE-UPSTREAM.txt') -Force
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'BCCL/LICENCE') -Destination (Join-Path $outputPath 'LICENCE-UPSTREAM.txt') -Force

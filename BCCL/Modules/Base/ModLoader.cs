@@ -39,11 +39,17 @@ public static class ModLoader
     {
         try
         {
+            if (loaderTaskbar.Count == 0 && loaderTaskbarProgressLast == TaskbarItemProgressState.None &&
+                loaderTaskbarProgress == 1d)
+                return;
+
             TaskbarItemProgressState newState;
-            var newProgress = LoaderTaskbarProgressGet();
+            var tasks = loaderTaskbar.ToList();
+            var newProgress = LoaderTaskbarProgressGet(tasks);
+            var allFinished = tasks.All(task => task.State != ModBase.LoadState.Loading);
             // 若单个任务已中止，或全部任务已完成，则刷新并移除
-            foreach (var Task in loaderTaskbar)
-                if (loaderTaskbar.All(l => l.State != ModBase.LoadState.Loading) ||
+            foreach (var Task in tasks)
+                if (allFinished ||
                     Task.State == ModBase.LoadState.Waiting || Task.State == ModBase.LoadState.Aborted)
                 {
                     ModMain.frmSpeedLeft?.TaskRefresh(Task);
@@ -58,7 +64,7 @@ public static class ModLoader
                 loaderTaskbarProgress = loaderTaskbarProgress * 0.9d + newProgress * 0.1d;
             ModBase.RunInUi(() => ModMain.frmMain.BtnExtraDownload.Progress = loaderTaskbarProgress);
             // 更新任务栏信息
-            if (!loaderTaskbar.Any() || loaderTaskbarProgress == 1d)
+            if (loaderTaskbar.Count == 0 || loaderTaskbarProgress == 1d)
             {
                 newState = TaskbarItemProgressState.None;
             }
@@ -89,15 +95,15 @@ public static class ModLoader
         }
     }
 
-    public static double LoaderTaskbarProgressGet()
+    private static double LoaderTaskbarProgressGet(List<LoaderBase> tasks)
     {
         try
         {
-            if (!loaderTaskbar.Any())
+            if (tasks.Count == 0)
                 return 1d;
 
             return ModBase.MathClamp(
-                loaderTaskbar.Select(l => l.Progress).Average(),
+                tasks.Average(task => task.Progress),
                 0,
                 1
             );

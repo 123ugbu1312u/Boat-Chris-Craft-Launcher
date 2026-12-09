@@ -47,18 +47,20 @@ public static class HintService
     {
         try
         {
-            ModMain.frmMain!.PanHint.HorizontalAlignment = HorizontalAlignment.Right;
-            ModMain.frmMain.PanHint.VerticalAlignment = VerticalAlignment.Bottom;
+            var form = ModMain.frmMain!;
+            var panel = form.PanHint;
+            var waiting = HintWaiting.Count != 0;
+            if (!waiting && panel.Children.Count == 0)
+                return;
 
-            var extraHeight = ModMain.frmMain.PanExtraButtons.ActualHeight;
-            ModMain.frmMain.PanHint.Margin = new Thickness(0, 0, 0, extraHeight > 0 ? extraHeight + 20 : 20);
+            panel.Margin = new Thickness(0, 0, 0, form.PanExtraButtons.ActualHeight + 20);
 
-            if (!HintWaiting.Any())
+            if (!waiting)
                 return;
 
             var currentHint = HintWaiting[0];
 
-            var duplicate = currentHint.Actions is not null ? null : ModMain.frmMain.PanHint.Children.OfType<MyToast>()
+            var duplicate = currentHint.Actions is not null ? null : panel.Children.OfType<MyToast>()
                 .FirstOrDefault(t => !t.IsDismissing && t.Context == currentHint.Text && t.ToastType == currentHint.Type);
             if (duplicate != null)
             {
@@ -67,10 +69,10 @@ public static class HintService
                 return;
             }
 
-            var activeCount = ModMain.frmMain.PanHint.Children.OfType<MyToast>().Count(t => !t.IsDismissing);
+            var activeCount = panel.Children.OfType<MyToast>().Count(t => !t.IsDismissing);
             if (activeCount >= 5)
             {
-                var oldest = ModMain.frmMain.PanHint.Children.OfType<MyToast>().FirstOrDefault(t => !t.IsDismissing);
+                var oldest = panel.Children.OfType<MyToast>().FirstOrDefault(t => !t.IsDismissing);
                 oldest?.Dismiss();
                 return;
             }
@@ -91,7 +93,7 @@ public static class HintService
 
             if (currentHint.Actions is { } actions) toast.SetActions(actions);
 
-            ModMain.frmMain.PanHint.Children.Add(toast);
+            panel.Children.Add(toast);
             toast.Show();
 
             if (currentHint.Log)

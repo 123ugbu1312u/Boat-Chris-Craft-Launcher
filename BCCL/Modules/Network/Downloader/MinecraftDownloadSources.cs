@@ -35,6 +35,6 @@ internal static class MinecraftDownloadSources
             received += count;
         }
         if (received == 0) throw new IOException("Empty download source probe.");
-        ModBase.Log($"[Download] 原版源采样 {timer.ElapsedMilliseconds} ms / {received} bytes：{url}");
+        ModBase.Log($"[Download] 下载源采样 {timer.ElapsedMilliseconds} ms / {received} bytes：{url}");
     }
 }

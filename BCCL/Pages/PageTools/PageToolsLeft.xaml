@@ -5,6 +5,9 @@
                   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                   xmlns:local="clr-namespace:BCCL"
                   mc:Ignorable="d">
+    <local:MyPageLeft.Resources>
+        <Style TargetType="local:MyListItem" BasedOn="{StaticResource SidebarNavigationItemStyle}" />
+    </local:MyPageLeft.Resources>
     <StackPanel Orientation="Vertical" x:Name="PanItem" Margin="0,12,0,0">
 
         <TextBlock Text="{DynamicResource Tools.Left.Utilities}" Margin="13,5,5,3" Opacity="0.6" FontSize="12"

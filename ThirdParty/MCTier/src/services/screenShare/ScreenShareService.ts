@@ -4,6 +4,8 @@
  */
 
 import type { ScreenShare } from '../../types';
+import { invoke } from '@tauri-apps/api/core';
+import { BCCL_EMBEDDED } from '../../bcclEmbedding';
 import { isSignalingSocketRegistered } from '../signaling/registeredSocket';
 import { buildRelayTopology } from './relayTopology';
 import { DEFAULT_SCREEN_QUALITY, normalizeScreenQuality, screenSenderLimits } from './quality';
@@ -208,6 +210,7 @@ class ScreenShareService {
 
       // 通知其他玩家
       this.broadcastShareStart(share);
+      if (BCCL_EMBEDDED) void invoke('bccl_screen_sharing', { sharing: true }).catch(console.warn);
 
       console.log('✅ [ScreenShareService] 屏幕共享已启动:', shareId);
       return shareId;
@@ -236,6 +239,7 @@ class ScreenShareService {
     if (this.localStream) {
       this.localStream.getTracks().forEach((track) => track.stop());
       this.localStream = null;
+      if (BCCL_EMBEDDED) void invoke('bccl_screen_sharing', { sharing: false }).catch(console.warn);
     }
 
     // 关闭所有相关的PeerConnection

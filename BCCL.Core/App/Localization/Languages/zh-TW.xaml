@@ -3572,6 +3572,10 @@
     <sys:String x:Key="Setup.Ui.Glass.Load.Sampling">正在取樣 CPU 與 GPU…</sys:String>
     <sys:String x:Key="Setup.Ui.Glass.Load.Failed">暫時無法監測負載，已降低效果</sys:String>
     <sys:String x:Key="Main.Multiplayer.Preparing">正在準備多人連線介面…</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Detached">已開啟「獨立的 BCCL 虛擬區域網路連線視窗」，這裡將不會顯示內容～</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Window.Minimize">最小化</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Window.Maximize">最大化</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Window.Restore">向下還原</sys:String>
     <sys:String x:Key="Setup.Ui.Basic.GlassButtons">按鈕液態玻璃</sys:String>
     <sys:String x:Key="Setup.Ui.Basic.GlassButtons.ToolTip">為按鈕加入半透明、邊緣折射與點擊回饋。須先開啟液態玻璃。</sys:String>
     <sys:String x:Key="Setup.Ui.Basic.CapsuleButtons">膠囊形按鈕與下拉式選單</sys:String>

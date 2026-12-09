@@ -70,14 +70,14 @@ public static class ImageLoaderHelper {
     public static BitmapImage? DecodeJavaServerLogo(string? favicon)
     {
         const string prefix = "data:image/png;base64,";
-        if (favicon is null || !favicon.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        if (favicon is null || favicon.Length > 180_000 || !favicon.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             return null;
 
         try
         {
             var bytes = Convert.FromBase64String(favicon[prefix.Length..]);
             // Check the PNG header and fixed Java favicon dimensions before invoking the image decoder.
-            if (bytes.Length < 24 || BinaryPrimitives.ReadUInt64BigEndian(bytes) != 0x89504e470d0a1a0a ||
+            if (bytes.Length is < 24 or > (128 * 1024) || BinaryPrimitives.ReadUInt64BigEndian(bytes) != 0x89504e470d0a1a0a ||
                 !bytes.AsSpan(12, 4).SequenceEqual("IHDR"u8) ||
                 BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(16)) != 64 ||
                 BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(20)) != 64)

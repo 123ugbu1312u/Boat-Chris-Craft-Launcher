@@ -16,25 +16,32 @@ internal sealed class MCTierEmbeddedSession
     private readonly SemaphoreSlim preparationGate = new(1, 1);
     private string? executablePath;
     private Task? startupTask;
+    private Task<string?>? cacheCheck;
+    private long cacheCheckStarted;
     private bool closing;
     private readonly CancellationTokenSource shutdown = new();
     private static string? RestrictedRoot => Paths.RestrictedLocalData is { } restricted
         ? Path.Combine(restricted, "Multiplayer")
         : null;
     private static string? RestrictedProfile => RestrictedRoot is { } root ? Path.Combine(root, "Profile") : null;
+    private static string CachePath => Path.Combine(RestrictedRoot ?? Path.Combine(Paths.SharedLocalData, "Multiplayer"), "Runtime");
     public string ExecutablePath => executablePath ?? throw new InvalidOperationException("联机组件尚未准备完成。");
     public bool Ready => FindWindow() is var window && window != 0 && Native.GetProp(window, "BCCL_WORKSPACE_READY") == 1;
 
-    public async Task PreloadAsync()
+    internal void BeginCacheCheck()
     {
-        try
+        if (closing || Running || startupTask is { IsCompleted: false } || cacheCheck is { IsCompleted: false }) return;
+        if (cacheCheck is not null && Stopwatch.GetElapsedTime(cacheCheckStarted) < TimeSpan.FromSeconds(1)) return;
+        cacheCheckStarted = Stopwatch.GetTimestamp();
+        cacheCheck = Task.Run(() =>
         {
-            ModBase.Log("[Multiplayer] 开始后台预加载联机界面", ModBase.LogLevel.Debug);
-            await EnsureReadyAsync();
-            ModBase.Log("[Multiplayer] 后台联机界面已就绪", ModBase.LogLevel.Debug);
-        }
-        catch (OperationCanceledException) when (closing) { }
-        catch (Exception error) { ModBase.Log(error, "[Multiplayer] 后台预加载未完成，可在联机页重试", ModBase.LogLevel.Debug); }
+            try { return MCTierPayload.CheckInstalledCache(CachePath); }
+            catch (Exception error)
+            {
+                ModBase.Log(error, "[Multiplayer] 下次打开时重新检查联机组件", ModBase.LogLevel.Debug);
+                return null;
+            }
+        });
     }
 
     // UI-thread callers share one startup operation, including an early click during preloading.
@@ -48,12 +55,13 @@ internal sealed class MCTierEmbeddedSession
 
     private async Task StartAndWaitAsync(IProgress<string>? progress)
     {
+        var waiting = Stopwatch.StartNew();
         await PrepareAsync(progress);
         shutdown.Token.ThrowIfCancellationRequested();
         await MCTierPrerequisites.EnsureAvailableAsync(ExecutablePath, progress, shutdown.Token);
-        Start();
-        progress?.Report("正在后台加载联机界面，请稍候…");
-        var waiting = Stopwatch.StartNew();
+        ModBase.Log($"[Multiplayer] 联机组件校验和依赖检查用时：{waiting.ElapsedMilliseconds} ms", ModBase.LogLevel.Debug);
+        waiting.Restart();
+        await StartAsync();
         try
         {
             while (!Ready)
@@ -66,7 +74,7 @@ internal sealed class MCTierEmbeddedSession
                     var profile = RestrictedProfile ?? Paths.GetSpecialPath(Environment.SpecialFolder.LocalApplicationData, "com.bccl.mctier.embedded");
                     throw new TimeoutException($"联机界面启动超时，请重新打开联机。详细记录位于 {Path.Combine(profile, "mctier.log")}。");
                 }
-                await Task.Delay(60, shutdown.Token);
+                await Task.Delay(30, shutdown.Token);
             }
         }
         catch
@@ -87,8 +95,7 @@ internal sealed class MCTierEmbeddedSession
             Window = 0;
             throw;
         }
-        // Let the committed theme and layout settle while the native window remains hidden.
-        await Task.Delay(120, shutdown.Token);
+        ModBase.Log($"[Multiplayer] 联机 WebView 就绪用时：{waiting.ElapsedMilliseconds} ms", ModBase.LogLevel.Debug);
     }
 
     public async Task PrepareAsync(IProgress<string>? progress = null)
@@ -97,8 +104,12 @@ internal sealed class MCTierEmbeddedSession
         try
         {
             if (Running) return;
-            var cache = Path.Combine(RestrictedRoot ?? Path.Combine(Paths.SharedLocalData, "Multiplayer"), "Runtime");
-            executablePath = await Task.Run(() => MCTierPayload.EnsureAvailable(cache, progress));
+            var pendingCheck = cacheCheck;
+            cacheCheck = null;
+            var checkedPath = pendingCheck is not null &&
+                (!pendingCheck.IsCompleted || Stopwatch.GetElapsedTime(cacheCheckStarted) < TimeSpan.FromSeconds(1))
+                ? await pendingCheck : null;
+            executablePath = checkedPath ?? await Task.Run(() => MCTierPayload.EnsureAvailable(CachePath, progress));
         }
         finally { preparationGate.Release(); }
     }
@@ -110,7 +121,7 @@ internal sealed class MCTierEmbeddedSession
         BCCL.Core.App.Localization.LocalizationService.LanguageChanged += MCTierAppearance.Publish;
     }
 
-    public void Start()
+    private async Task StartAsync()
     {
         if (closing) throw new OperationCanceledException(shutdown.Token);
         MCTierAppearance.Publish();
@@ -137,7 +148,16 @@ internal sealed class MCTierEmbeddedSession
             start.Environment["TMP"] = Paths.Temp;
             start.Environment["TEMP"] = Paths.Temp;
         }
-        process = Process.Start(start) ?? throw new IOException("联机组件未能启动。");
+        var startedProcess = await Task.Run(() => Process.Start(start), shutdown.Token)
+            ?? throw new IOException("联机组件未能启动。");
+        if (closing)
+        {
+            try { if (!startedProcess.HasExited) startedProcess.Kill(); }
+            catch (InvalidOperationException) { }
+            finally { startedProcess.Dispose(); }
+            shutdown.Token.ThrowIfCancellationRequested();
+        }
+        process = startedProcess;
         process.ErrorDataReceived += (_, args) =>
         {
             if (!string.IsNullOrWhiteSpace(args.Data))
@@ -179,11 +199,18 @@ internal sealed class MCTierEmbeddedSession
         [DllImport("user32.dll")] internal static extern bool EnumWindows(EnumWindowsCallback callback, nint parameter);
         [DllImport("user32.dll")] internal static extern uint GetWindowThreadProcessId(nint window, out int processId);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern int GetWindowText(nint window, System.Text.StringBuilder text, int count);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern nint FindWindowEx(nint parent, nint after, string className, string? title);
         [DllImport("user32.dll")] internal static extern bool IsWindow(nint window);
+        [DllImport("user32.dll")] internal static extern bool IsWindowVisible(nint window);
         [DllImport("user32.dll", EntryPoint = "GetPropW", CharSet = CharSet.Unicode)] internal static extern nint GetProp(nint window, string name);
         [DllImport("user32.dll", EntryPoint = "SetPropW", CharSet = CharSet.Unicode)] internal static extern bool SetProp(nint window, string name, nint value);
         [DllImport("user32.dll", EntryPoint = "RemovePropW", CharSet = CharSet.Unicode)] internal static extern nint RemoveProp(nint window, string name);
         [DllImport("user32.dll", SetLastError = true)] internal static extern nint SetParent(nint window, nint parent);
+        [DllImport("user32.dll")] internal static extern nint GetAncestor(nint window, uint flags);
+        [DllImport("user32.dll")] internal static extern nint GetForegroundWindow();
+        [DllImport("user32.dll")] internal static extern nint GetFocus();
+        [DllImport("user32.dll")] internal static extern nint SetFocus(nint window);
+        [DllImport("user32.dll")] internal static extern bool IsChild(nint parent, nint window);
         [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] internal static extern nint GetWindowLong(nint window, int index);
         [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] internal static extern nint SetWindowLong(nint window, int index, nint value);
         [DllImport("user32.dll")] internal static extern bool ShowWindow(nint window, int command);

@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -21,9 +24,15 @@ namespace BCCL.Core.Minecraft.Profile;
 [LifecycleService(LifecycleState.Loaded)]
 public partial class ProfileService
 {
+    private const string EmptyProfiles = "{\"lastUsed\":-1,\"profiles\":[]}";
+    private const string VaultMarker = "{\"lastUsed\":-1,\"profiles\":[],\"windowsCredentials\":true}";
+    private const string RevisionProperty = "credentialRevision";
     private static readonly ProfileManagement<McProfile> _profiles = new();
     private static readonly object _saveLock = new();
-    private static bool _canPersist = true;
+    private static readonly WindowsProfileCredentials _credentials = new(_GetCredentialTarget());
+    private static bool _preserveUnreadableConfig;
+    private static long _revision;
+    private static string? _savedProfiles;
 
     public static IReadOnlyList<McProfile> Profiles => _profiles.GetAll();
     public static McProfile? Current => _profiles.Current;
@@ -46,52 +55,151 @@ public partial class ProfileService
 
     public static void Load()
     {
-        if (_profiles.IsLoaded) return;
+        lock (_saveLock)
+        {
+            if (!_profiles.IsLoaded) _LoadProfiles();
+        }
+    }
 
+    private static void _LoadProfiles()
+    {
         var encryptedProvider = ConfigService.GetProvider(ConfigSource.SharedEncrypt);
         var hasConfiguredProfiles = encryptedProvider.GetValue<string>("Profile", out var configured);
         if (!hasConfiguredProfiles && ConfigService.GetProvider(ConfigSource.Shared).GetValue<string>("Profile", out var rawProfile))
         {
-            if (_TryLoad(rawProfile))
+            configured = rawProfile;
+            hasConfiguredProfiles = true;
+        }
+
+        string? credential = null;
+        if (!Paths.IsLowIntegrity)
+        {
+            try { credential = _credentials.Read(); }
+            catch (Exception ex) when (ex is Win32Exception or IOException or InvalidDataException)
             {
-                _EnsureProfileIds();
-                Save();
-                return;
+                Context.Warn("Windows 凭据暂时无法读取，将检查加密档案配置。", ex);
             }
-            Context.Error("档案加密配置无法读取；为避免覆盖原始凭据，本次不会保存档案配置。");
-            _canPersist = false;
-            _profiles.LoadFromString("{\"lastUsed\":-1,\"profiles\":[]}");
+        }
+
+        var configuredRevision = _ReadRevision(configured);
+        var credentialRevision = _ReadRevision(credential);
+        _revision = Math.Max(credentialRevision ?? 0, configuredRevision ?? 0);
+        if (credential is not null && credentialRevision is { } saved &&
+            saved >= (configuredRevision ?? 0) && _TryLoad(credential))
+        {
+            _preserveUnreadableConfig = hasConfiguredProfiles && configuredRevision is null;
+            _savedProfiles = _profiles.Serialize();
+            _EnsureProfileIds();
+            if (!string.Equals(configured, VaultMarker, StringComparison.Ordinal)) _WriteVaultMarker();
+            Save();
             return;
         }
+
         if (hasConfiguredProfiles)
         {
             if (_TryLoad(configured))
             {
+                if (configured == VaultMarker)
+                {
+                    _savedProfiles = _profiles.Serialize();
+                    return;
+                }
                 _EnsureProfileIds();
+                Save();
                 return;
             }
-            Context.Error("档案配置格式无效；为避免覆盖原始凭据，本次不会保存档案配置。");
-            _canPersist = false;
-            _profiles.LoadFromString("{\"lastUsed\":-1,\"profiles\":[]}");
+            Context.Warn("现有档案配置无法读取，将保留原始配置。");
+            _preserveUnreadableConfig = true;
+            _LoadEmpty();
+            return;
+        }
+
+        if (credential is not null)
+        {
+            Context.Warn("Windows 档案凭据格式无效，请重新登录以保存新的登录状态。");
+            _LoadEmpty();
             return;
         }
 
         if (!_TryMigrateLegacy(out var migrated))
         {
-            Context.Error("迁移旧档案失败；为避免覆盖原始凭据，本次不会保存档案配置。");
-            _canPersist = false;
-            _profiles.LoadFromString("{\"lastUsed\":-1,\"profiles\":[]}");
+            Context.Warn("旧档案迁移失败，将保留原有档案。");
+            _LoadEmpty();
             return;
         }
-        _profiles.LoadFromString(migrated ?? "{\"lastUsed\":-1,\"profiles\":[]}");
-        Save();
+        _profiles.LoadFromString(migrated ?? EmptyProfiles);
+        if (migrated is null) _savedProfiles = _profiles.Serialize();
+        else Save();
+    }
+
+    private static void _LoadEmpty()
+    {
+        _profiles.LoadFromString(EmptyProfiles);
+        _savedProfiles = _profiles.Serialize();
     }
 
     public static void Save()
     {
-        if (!IsLoaded || !_canPersist) return;
         lock (_saveLock)
-            Config.System.ProfilesConfig.SetValue(_profiles.Serialize(), forceNewValue: true);
+        {
+            if (!IsLoaded) return;
+            var json = _profiles.Serialize();
+            if (string.Equals(_savedProfiles, json, StringComparison.Ordinal)) return;
+
+            _revision = Math.Max(_revision + 1, DateTime.UtcNow.Ticks);
+            var archive = (JsonObject)JsonNode.Parse(json)!;
+            archive[RevisionProperty] = _revision;
+            var payload = archive.ToJsonString();
+
+            if (!Paths.IsLowIntegrity)
+            {
+                try
+                {
+                    _credentials.Write(payload);
+                    _savedProfiles = json;
+                    _WriteVaultMarker();
+                    return;
+                }
+                catch (Exception ex) when (ex is Win32Exception or IOException or InvalidDataException)
+                {
+                    Context.Warn("Windows 凭据暂时无法写入，将使用加密档案配置。", ex);
+                }
+            }
+
+            if (_preserveUnreadableConfig)
+            {
+                Context.Warn("Windows 凭据保存失败，已保留无法读取的旧档案配置。");
+                return;
+            }
+            Config.System.ProfilesConfig.SetValue(payload, forceNewValue: true);
+            _savedProfiles = json;
+        }
+    }
+
+    private static string _GetCredentialTarget()
+    {
+        var path = Path.GetFullPath(Paths.SharedData).ToUpperInvariant();
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(path));
+        return "BCCL/Minecraft Accounts/" + Convert.ToHexString(hash.AsSpan(0, 8));
+    }
+
+    private static long? _ReadRevision(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            if (JsonCompat.ParseNode(json) is not JsonObject root || root["profiles"] is not JsonArray) return null;
+            return root[RevisionProperty] is JsonValue value &&
+                   value.TryGetValue<long>(out var revision) &&
+                   revision > 0 && revision < DateTime.MaxValue.Ticks ? revision : 0;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    private static void _WriteVaultMarker()
+    {
+        if (!_preserveUnreadableConfig)
+            Config.System.ProfilesConfig.SetValue(VaultMarker);
     }
 
     public static void Add(McProfile profile, bool select = true)
@@ -323,16 +431,13 @@ public partial class ProfileService
 
     private static void _EnsureProfileIds()
     {
-        var changed = false;
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var profile in Profiles)
         {
             if (!string.IsNullOrWhiteSpace(profile.ProfileId) && ids.Add(profile.ProfileId)) continue;
             do profile.ProfileId = Guid.NewGuid().ToString("N");
             while (!ids.Add(profile.ProfileId));
-            changed = true;
         }
-        if (changed) Save();
     }
 
     private static bool _TryMigrateLegacy(out string? migrated)

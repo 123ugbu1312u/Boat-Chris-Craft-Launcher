@@ -55,6 +55,7 @@ public partial class FormMain
 
     // 窗口加载
     private bool isWindowLoadFinished;
+    private bool startupCloaked;
     private readonly DragHelper _helper = new();
 
     public FormMain()
@@ -92,7 +93,7 @@ public partial class FormMain
         InitializeComponent();
         InitializeNavigationDock();
         InitializeWorkbench();
-        Opacity = 0d;
+        Opacity = Config.Preference.Theme.WindowOpacity / 1000d + 0.4d;
         try
         {
             Height = States.UI.WindowHeight;
@@ -189,11 +190,8 @@ public partial class FormMain
         // Top = (GetWPFSize(My.Computer.Screen.WorkingArea.Height) - Height) / 2
         // Left = (GetWPFSize(My.Computer.Screen.WorkingArea.Width) - Width) / 2
         isSizeSaveable = true;
-        ShowWindowToTop();
         var hwndSource = (HwndSource)PresentationSource.FromVisual(this);
         hwndSource.AddHook(WndProc);
-        // Applying preferences sets the final opacity before the first frame.
-        Opacity = 0;
         ContentRendered += StartOpeningAnimation;
         ModAnimation.AniStart(ModAnimation.AaCode(() => ModAnimation.AniControlEnabled -= 1, 50), "Form Show Controls");
         // Timer 启动
@@ -281,15 +279,20 @@ public partial class FormMain
     private void StartOpeningAnimation(object? sender, EventArgs e)
     {
         ContentRendered -= StartOpeningAnimation;
-        // Let the loaded controls finish their initial layout before starting the clock.
+        // Give WPF's first render (including the local avatar) to DWM before exposing the HWND.
         Dispatcher.InvokeAsync(() =>
         {
             if (closeRequested || Lifecycle.HasShutdownStarted) return;
+            if (startupCloaked)
+            {
+                DwmFlush();
+                SetStartupCloak(new WindowInteropHelper(this).Handle, false);
+                startupCloaked = false;
+            }
+            ShowWindowToTop();
             var speed = ModAnimation.aniSpeed;
             ModMain.frmStart?.Close(TimeSpan.FromMilliseconds(400 / speed));
             var offset = TransformPos.Y;
-            var opacity = Config.Preference.Theme.WindowOpacity / 1000d + 0.4d;
-            Opacity = opacity;
             TransformPos.Y = 0;
             if (Config.Debug.AnimationSpeed >= 30)
             {
@@ -297,15 +300,11 @@ public partial class FormMain
                 return;
             }
 
-            var fade = new DoubleAnimation(0, opacity, TimeSpan.FromMilliseconds(260 / speed))
-                { FillBehavior = FillBehavior.Stop };
             var slide = new DoubleAnimation(offset, 0, TimeSpan.FromMilliseconds(430 / speed))
                 { FillBehavior = FillBehavior.Stop, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
             var frameRate = Math.Clamp(Config.System.AnimationFpsLimit, 0, 59) + 1;
-            Timeline.SetDesiredFrameRate(fade, frameRate);
             Timeline.SetDesiredFrameRate(slide, frameRate);
             slide.Completed += (_, _) => FinishOpeningAnimation();
-            BeginAnimation(OpacityProperty, fade);
             TransformPos.BeginAnimation(TranslateTransform.YProperty, slide);
         }, DispatcherPriority.Background);
     }
@@ -314,14 +313,8 @@ public partial class FormMain
     {
         RenderTransform = null;
         isWindowLoadFinished = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(PreloadMultiplayerWorkspace));
         ModBase.Log($"[System] DPI：{ModBase.dpi}，系统版本：{Environment.OSVersion.VersionString}，BCCL 位置：{Basics.ExecutablePath}");
-        Dispatcher.InvokeAsync(() =>
-        {
-            if (closeRequested || Lifecycle.HasShutdownStarted) return;
-            RecommendedServers.Start();
-            DailyResourceRecommendations.StartWarmup();
-            _ = InitializeMultiplayerWorkspace().PrepareAsync();
-        }, DispatcherPriority.Background);
     }
 
     // 根据打开次数触发的事件
@@ -473,18 +466,19 @@ public partial class FormMain
 
     protected override void OnSourceInitialized(EventArgs e)
     {
-        // 硬件加速
-        if (Config.System.DisableHardwareAcceleration)
+        var hwnd = new WindowInteropHelper(this).Handle;
+        startupCloaked = SetStartupCloak(hwnd, true);
+        var source = HwndSource.FromHwnd(hwnd);
+        if (source is not null)
         {
-            var hwndSource = PresentationSource.FromVisual(this) as HwndSource;
-            if (hwndSource is not null) hwndSource.CompositionTarget.RenderMode = RenderMode.SoftwareOnly;
+            source.CompositionTarget.RenderMode = Config.System.DisableHardwareAcceleration
+                ? RenderMode.SoftwareOnly : RenderMode.Default;
+            if (Background is SolidColorBrush background)
+                source.CompositionTarget.BackgroundColor = background.Color;
         }
 
         base.OnSourceInitialized(e);
 
-        // 获取当前窗口句柄
-        var hwnd = new WindowInteropHelper(this).Handle;
-        var source = HwndSource.FromHwnd(hwnd);
         if (source is not null)
         {
             // 魔改窗口边缘判定
@@ -495,6 +489,20 @@ public partial class FormMain
         // WindowChrome owns the frameless, rounded native region. Extending DWM glass
         // over the client area here would restore the unwanted outer window surface.
     }
+
+    private static bool SetStartupCloak(nint handle, bool cloaked)
+    {
+        const int DwmwaCloak = 13;
+        var value = cloaked ? 1 : 0;
+        return OperatingSystem.IsWindowsVersionAtLeast(6, 2) &&
+               DwmSetWindowAttribute(handle, DwmwaCloak, in value, sizeof(int)) >= 0;
+    }
+
+    [DllImport("dwmapi.dll", ExactSpelling = true)]
+    private static extern int DwmSetWindowAttribute(nint handle, int attribute, in int value, int size);
+
+    [DllImport("dwmapi.dll", ExactSpelling = true)]
+    private static extern int DwmFlush();
 
     internal CaptureHotkeys? MediaHotkeys { get; private set; }
 
@@ -1998,25 +2006,17 @@ public partial class FormMain
 
     private int pageTransitionVersion;
 
-    private async void PageChangeAnim(FrameworkElement targetLeft, FrameworkElement targetRight)
+    private void PageChangeAnim(FrameworkElement targetLeft, FrameworkElement targetRight)
     {
         var nextLeft = (MyPageLeft)targetLeft;
         var nextRight = (MyPageRight)targetRight;
+        // The native multiplayer content cannot follow a WPF render transform.
+        var entryOffset = pageCurrent.page is PageType.Launch or PageType.Download or
+            PageType.Setup or PageType.Tools ? 6d : 0d;
         var version = ++pageTransitionVersion;
-        MultiplayerPreparation.Visibility = Visibility.Collapsed;
-        if (nextRight is PageMultiplayerOriginal multiplayer)
-        {
-            var preparation = multiplayer.PrepareAsync();
-            if (!preparation.IsCompleted)
-            {
-                // An immediate click during cold startup keeps the current page
-                // drawn until the native surface has its first frame.
-                MultiplayerPreparation.Visibility = Visibility.Visible;
-                await preparation;
-                if (version != pageTransitionVersion || Dispatcher.HasShutdownStarted) return;
-                MultiplayerPreparation.Visibility = Visibility.Collapsed;
-            }
-        }
+        var multiplayer = nextRight as PageMultiplayerOriginal;
+        if (multiplayer is not null)
+            _ = multiplayer.PrepareAsync();
         else multiplayerPage?.SetWorkspaceActive(false);
         ModAnimation.AniStop("FrmMain PageChange");
         ModAnimation.AniStop("FrmMain LeftChange");
@@ -2036,12 +2036,13 @@ public partial class FormMain
         {
             ModAnimation.AniControlEnabled -= 1;
         }
-        // Fade the whole workspace before changing columns, so the launch layout
-        // and both page hosts move together. Replacing this group cancels old callbacks.
-        ModAnimation.AniStart(new[]
+        // Do not fade to an empty workspace before revealing the native page.
+        var transition = new List<ModAnimation.AniData>();
+        if (multiplayer is null)
+            transition.Add(ModAnimation.AaOpacity(PanMain, -PanMain.Opacity, 80,
+                ease: new ModAnimation.AniEaseOutFluent(ModAnimation.AniEasePower.Weak)));
+        transition.AddRange(new[]
         {
-            ModAnimation.AaOpacity(PanMain, -PanMain.Opacity, 80,
-                ease: new ModAnimation.AniEaseOutFluent(ModAnimation.AniEasePower.Weak)),
             ModAnimation.AaCode(() =>
             {
                 if (version != pageTransitionVersion) return;
@@ -2049,11 +2050,18 @@ public partial class FormMain
                 try
                 {
                     ((MyPageRight)PanMainRight.Child).PageOnForceExit();
-                    ConfigureWorkspaceLayout(nextLeft is PageLaunchLeft, nextRight is PageMultiplayerOriginal);
+                    ConfigureWorkspaceLayout(nextLeft is PageLaunchLeft, multiplayer is not null);
                     PanMainLeft.Child = nextLeft;
                     PanMainRight.Child = nextRight;
-                    nextLeft.Opacity = nextRight.Opacity = 0d;
+                    WorkspaceEntrySlide.Y = entryOffset;
+                    nextLeft.Opacity = nextRight.Opacity = multiplayer is null ? 0d : 1d;
                     PanMainLeft.Background = PanMainRight.Background = null;
+                    if (multiplayer is not null)
+                    {
+                        // Swap the backdrop and reveal the prepainted HWND in the same turn.
+                        PanMain.Opacity = 1d;
+                        multiplayer.SetWorkspaceActive(true);
+                    }
                 }
                 finally
                 {
@@ -2063,23 +2071,29 @@ public partial class FormMain
             ModAnimation.AaCode(() =>
             {
                 if (version != pageTransitionVersion) return;
-                // Let Loaded/layout finish while the hosts are hidden, then enter together.
+                // Enter the page after its Loaded event and initial layout.
                 nextLeft.Opacity = nextRight.Opacity = 1d;
                 nextLeft.TriggerShowAnimation();
                 nextRight.PageOnEnter();
-                if (nextRight is PageMultiplayerOriginal readyWorkspace) readyWorkspace.SetWorkspaceActive(true);
                 PanMainLeft_Resize(PanMainLeft.ActualWidth);
                 BtnExtraBack.ShowRefresh();
-            }, 16, true),
-            ModAnimation.AaOpacity(PanMain, 1d, 160,
-                ease: new ModAnimation.AniEaseOutFluent(), after: true),
-            ModAnimation.AaCode(() =>
-            {
-                if (version != pageTransitionVersion) return;
-                PanMain.Opacity = 1d;
-                PanMain.IsHitTestVisible = true;
-            }, after: true)
-        }, "FrmMain PageChange", true);
+            }, 16, true)
+        });
+        if (multiplayer is null)
+        {
+            transition.Add(ModAnimation.AaOpacity(PanMain, 1d, 160,
+                ease: new ModAnimation.AniEaseOutFluent(), after: true));
+            transition.Add(ModAnimation.AaTranslateY(PanMain, -entryOffset, 160,
+                ease: new ModAnimation.AniEaseOutFluent()));
+        }
+        transition.Add(ModAnimation.AaCode(() =>
+        {
+            if (version != pageTransitionVersion) return;
+            PanMain.Opacity = 1d;
+            WorkspaceEntrySlide.Y = 0d;
+            PanMain.IsHitTestVisible = true;
+        }, after: true));
+        ModAnimation.AniStart(transition, "FrmMain PageChange", true);
     }
 
     /// <summary>

@@ -26,8 +26,8 @@ public partial class PageLoginProfileSkin
     public void Reload()
     {
         ModBase.Log("[Profile] 刷新档案界面");
-        Skin.Clear();
         var profile = ProfileService.Current ?? throw new InvalidOperationException("No profile selected.");
+        Skin.ShowInitialAvatar(profile.SkinHeadId);
         if (profile.ProfileType == ProfileType.Microsoft)
         {
             BtnEdit.Visibility = Visibility.Visible;

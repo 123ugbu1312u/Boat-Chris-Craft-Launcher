@@ -1,6 +1,8 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using BCCL.Core.App.Localization;
@@ -35,6 +37,11 @@ internal static class CapturePicker
             ItemsSource = windows.Select(window => window.Title), SelectedIndex = 0,
             MinHeight = 80, MaxHeight = 280, Padding = new Thickness(4)
         };
+        list.SetResourceReference(Control.BackgroundProperty, "ColorBrushWhite");
+        list.SetResourceReference(Control.ForegroundProperty, "ColorBrush1");
+        list.SetResourceReference(Control.BorderBrushProperty, "ColorBrushGray5");
+        list.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "CaptureWindowListItem");
+        list.Resources[typeof(ScrollViewer)] = dialog.FindResource("ScrollViewerFullMargin");
         System.Windows.Automation.AutomationProperties.SetName(list, dialog.Title);
         panel.Children.Add(list);
         CaptureTarget? target = null;
@@ -168,8 +175,27 @@ internal static class CapturePicker
         };
         dialog.SetResourceReference(Control.BackgroundProperty, "ColorBrushBackground");
         dialog.SetResourceReference(Control.ForegroundProperty, "ColorBrush1");
+        dialog.SourceInitialized += (_, _) =>
+        {
+            if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) || SystemParameters.HighContrast) return;
+            var handle = new WindowInteropHelper(dialog).Handle;
+            if (dialog.Background is SolidColorBrush background) SetCaptionColor(handle, DwmaCaptionColor, background.Color);
+            if (dialog.Foreground is SolidColorBrush foreground) SetCaptionColor(handle, DwmaTextColor, foreground.Color);
+        };
         return dialog;
     }
+
+    private const int DwmaCaptionColor = 35;
+    private const int DwmaTextColor = 36;
+
+    private static void SetCaptionColor(nint handle, int attribute, Color color)
+    {
+        var colorRef = color.R | (color.G << 8) | (color.B << 16);
+        DwmSetWindowAttribute(handle, attribute, in colorRef, sizeof(int));
+    }
+
+    [DllImport("dwmapi.dll", ExactSpelling = true)]
+    private static extern int DwmSetWindowAttribute(nint handle, int attribute, in int value, int size);
 
     internal static void AddDialogButtons(Window dialog, Panel panel, Func<string?> confirm)
     {

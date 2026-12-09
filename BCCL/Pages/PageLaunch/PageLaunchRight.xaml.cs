@@ -96,15 +96,8 @@ public partial class PageLaunchRight : IRefreshable
             {
                 case 0:
                     LogWrapper.Info("[Page] 主页预设：你知道吗");
-                    var hintText = GetRandomHint();
-                    content = $@"
-    <local:MyCard Title=""{{DynamicResource Launch.Status.Trivia}}"" Margin=""0,0,0,15"">
-        <TextBlock Margin=""25,38,23,15"" FontSize=""13.5"" IsHitTestVisible=""False"" Text=""{hintText}"" TextWrapping=""Wrap"" Foreground=""{{DynamicResource ColorBrush1}}"" />
-        <local:MyIconButton Height=""22"" Width=""22"" Margin=""9"" VerticalAlignment=""Top"" HorizontalAlignment=""Right"" 
-            EventType=""刷新主页"" EventData=""/""
-            SvgIcon=""lucide/refresh-cw"" />
-    </local:MyCard>";
-                    break;
+                    ModBase.RunInUi(LoadTriviaCard);
+                    return;
 
                 case 1:
                     LogWrapper.Info("[Page] 主页预设：回声洞 已被移除");
@@ -257,7 +250,23 @@ public partial class PageLaunchRight : IRefreshable
 
     private readonly object refreshLock = new();
 
-    public static string GetRandomHint(bool enableLengthLimit = false, bool raw = false)
+    private void LoadTriviaCard()
+    {
+        var template = (DataTemplate)Resources["TriviaCardTemplate"];
+        var card = (MyCard)template.LoadContent();
+        card.DataContext = GetRandomHint(raw: true);
+        loadedContentHash = -1;
+        PanCustom.Children.Clear();
+        PanCustom.Children.Add(card);
+    }
+
+    private void RefreshTrivia_Click(object sender, EventArgs e)
+    {
+        if (sender is MyIconButton { Parent: MyCard card, DataContext: string previousHint })
+            card.DataContext = GetRandomHint(raw: true, previousHint: previousHint);
+    }
+
+    public static string GetRandomHint(bool enableLengthLimit = false, bool raw = false, string? previousHint = null)
     {
         string[]? lines = null;
 
@@ -294,6 +303,12 @@ public partial class PageLaunchRight : IRefreshable
         {
             var shortLines = lines.Where(l => l.Length < 50).ToArray();
             if (shortLines.Length > 0) lines = shortLines;
+        }
+
+        if (previousHint is not null)
+        {
+            var otherLines = lines.Where(line => line != previousHint).ToArray();
+            if (otherLines.Length > 0) lines = otherLines;
         }
 
         // 随机返回

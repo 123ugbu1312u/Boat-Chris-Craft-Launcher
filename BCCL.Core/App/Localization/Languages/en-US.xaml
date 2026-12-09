@@ -3661,6 +3661,10 @@
     <sys:String x:Key="Setup.Ui.Glass.Load.Sampling">Measuring CPU and GPU load…</sys:String>
     <sys:String x:Key="Setup.Ui.Glass.Load.Failed">Load data unavailable, effects reduced</sys:String>
     <sys:String x:Key="Main.Multiplayer.Preparing">Preparing multiplayer…</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Detached">BCCL Virtual LAN is open in a separate window.</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Window.Minimize">Minimize</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Window.Maximize">Maximize</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Window.Restore">Restore down</sys:String>
     <sys:String x:Key="Tools.Capture.Hotkey.Label">Shortcut</sys:String>
     <sys:String x:Key="Tools.Capture.Hotkey.Unset">Not set</sys:String>
     <sys:String x:Key="Tools.Capture.Hotkey.ScreenshotTitle">Set screenshot shortcut</sys:String>

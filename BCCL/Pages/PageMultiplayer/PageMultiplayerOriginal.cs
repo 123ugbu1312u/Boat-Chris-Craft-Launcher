@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
+using BCCL.Core.App.Localization;
 using BCCL.Multiplayer.Original;
 
 namespace BCCL;
@@ -8,69 +10,145 @@ namespace BCCL;
 public sealed class PageMultiplayerOriginal : MyPageRight
 {
     private readonly Border surface;
+    private readonly Action returnToLauncher;
+    private readonly Grid placeholder = new();
     private readonly StackPanel status = new() { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, MaxWidth = 560, Margin = new Thickness(28) };
-    private readonly TextBlock message = new() { Text = "正在加载联机…", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) };
+    private readonly TextBlock message = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) };
     private readonly Button retry = new() { Content = "重新打开联机", Visibility = Visibility.Collapsed, Padding = new Thickness(18, 7, 18, 7), HorizontalAlignment = HorizontalAlignment.Center };
     private MCTierWindowHost? host;
+    private MCTierDetachedWindow? detachedWindow;
     private Task? preparation;
     private bool active;
+    private bool restoreDetached = MCTierWindowPreference.Load();
     private string? lastHostError;
 
-    public PageMultiplayerOriginal(Border surface)
+    internal PageMultiplayerOriginal(Border surface, Action returnToLauncher)
     {
         this.surface = surface;
-        Child = status;
+        this.returnToLauncher = returnToLauncher;
+        Child = placeholder;
+        placeholder.Children.Add(status);
         status.Children.Add(message);
         status.Children.Add(retry);
+        disabledPageAnimControls.Add(message);
+        placeholder.SizeChanged += (_, _) => UpdateBackground();
+        Loaded += (_, _) =>
+        {
+            ThemeManager.AppearanceChanged += UpdateBackground;
+            UpdateBackground();
+        };
+        Unloaded += (_, _) => ThemeManager.AppearanceChanged -= UpdateBackground;
         retry.Click += async (_, _) => await PrepareAsync(force: true);
         PageExit += () => SetWorkspaceActive(false);
     }
 
+    private void UpdateBackground() =>
+        placeholder.Background = MCTierAppearance.CreateWorkspaceBackground(placeholder.RenderSize);
+
     internal void SetWorkspaceActive(bool value)
     {
         active = value;
-        surface.IsHitTestVisible = value;
+        surface.IsHitTestVisible = value && detachedWindow is null;
         host?.SetWorkspaceActive(value && lastHostError == null);
+        if (value) RestoreDetachedWhenReady();
+    }
+
+    private void RestoreDetachedWhenReady()
+    {
+        if (!restoreDetached || !active || host is not { HasPreparedFrame: true } owner || lastHostError is not null)
+            return;
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            if (!restoreDetached || !active || host != owner || !owner.HasPreparedFrame || lastHostError is not null)
+                return;
+            restoreDetached = false;
+            SetDetached(owner, true);
+        }));
+    }
+
+    private bool SetDetached(MCTierWindowHost owner, bool detach)
+    {
+        if (host != owner) return false;
+        if (!detach)
+        {
+            detachedWindow?.Close();
+            return detachedWindow is null;
+        }
+        if (detachedWindow is not null) return true;
+        var window = new MCTierDetachedWindow(owner);
+        window.Show();
+        window.UpdateLayout();
+        if (!owner.SetDetachedSurface(window.Surface))
+        {
+            window.Close();
+            return false;
+        }
+        detachedWindow = window;
+        surface.IsHitTestVisible = false;
+        message.Text = Lang.Text("Main.Multiplayer.Detached");
+        status.Visibility = Visibility.Visible;
+        window.Closing += (_, args) => args.Cancel = !owner.SetDetachedSurface(null);
+        window.Closed += (_, _) =>
+        {
+            detachedWindow = null;
+            surface.IsHitTestVisible = active;
+            if (lastHostError is null) status.Visibility = Visibility.Hidden;
+            returnToLauncher();
+            owner.RestoreInputFocus();
+        };
+        window.Activate();
+        window.Surface.RestoreInputFocus();
+        return true;
     }
 
     internal Task PrepareAsync(bool force = false)
     {
-        if (!force && preparation != null) return preparation;
-        if (preparation is { IsCompleted: false }) return preparation;
+        if (preparation is { IsCompleted: false } ||
+            (!force && preparation != null && lastHostError == null)) return preparation;
         return preparation = OpenAsync();
     }
 
     private async Task OpenAsync()
     {
         if (host != null) { surface.Child = null; host.Dispose(); }
-        message.Text = "正在准备联机…";
+        message.Text = Lang.Text("Main.Multiplayer.Preparing");
         lastHostError = null;
         status.Visibility = Visibility.Visible;
         retry.Visibility = Visibility.Collapsed;
         var nextHost = new MCTierWindowHost();
         host = nextHost;
+        nextHost.DetachRequested += value =>
+        {
+            restoreDetached = false;
+            if (SetDetached(nextHost, value)) MCTierWindowPreference.Save(value);
+        };
         nextHost.StatusChanged += error =>
         {
             if (host != nextHost) return;
             if (error != null && error != lastHostError)
                 ModBase.Log("[Multiplayer] " + error, ModBase.LogLevel.Debug);
             lastHostError = error;
-            status.Visibility = error == null ? Visibility.Collapsed : Visibility.Visible;
+            // Retain the measured placeholder during the native-window handoff.
+            status.Visibility = error == null && detachedWindow is null ? Visibility.Hidden : Visibility.Visible;
             nextHost.SetWorkspaceActive(active && error == null);
-            message.Text = error ?? "";
+            if (error != null) message.Text = error;
             retry.Visibility = error == null ? Visibility.Collapsed : Visibility.Visible;
+            if (error != null) detachedWindow?.Close();
         };
-        // A permanent, measured host is connected before the process starts.
-        surface.Child = nextHost;
         try
         {
-            ModBase.Log("[Multiplayer] 开始后台预加载并绘制联机界面", ModBase.LogLevel.Debug);
+            // A permanent, measured host is connected before the process starts.
+            surface.Child = nextHost;
+            ModBase.Log("[Multiplayer] 开始准备联机界面", ModBase.LogLevel.Debug);
             await MCTierEmbeddedSession.Current.EnsureReadyAsync(new Progress<string>(text => message.Text = text));
             await nextHost.PrepareFrameAsync();
-            ModBase.Log("[Multiplayer] 后台联机界面首帧已绘制", ModBase.LogLevel.Debug);
+            ModBase.Log("[Multiplayer] 联机界面首帧已绘制", ModBase.LogLevel.Debug);
+            RestoreDetachedWhenReady();
         }
         catch (Exception error)
         {
+            nextHost.StopPreparing();
             ModBase.Log(error, "[Multiplayer] 联机组件准备失败", ModBase.LogLevel.Debug);
             lastHostError = error.Message;
             message.Text = "联机组件准备失败：" + error.Message;

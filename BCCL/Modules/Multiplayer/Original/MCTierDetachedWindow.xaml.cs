@@ -1,0 +1,115 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using BCCL.Core.App.Localization;
+using static BCCL.Multiplayer.Original.MCTierEmbeddedSession;
+
+namespace BCCL.Multiplayer.Original;
+
+internal partial class MCTierDetachedWindow : Window
+{
+    private readonly DispatcherTimer shareTimer;
+    private bool sharing;
+    private bool fullscreen;
+    private WindowState restoreState;
+    private Native.Rect restoreRect;
+
+    internal MCTierDetachedWindow(MCTierWindowHost owner)
+    {
+        InitializeComponent();
+        Surface = new MCTierWindowHost(owner);
+        Workspace.Child = Surface;
+        SetLabel(MinimizeButton, Lang.Text("Main.Multiplayer.Window.Minimize"));
+        SetLabel(CloseButton, Lang.Text("Common.Action.Close"));
+        StateChanged += (_, _) => RefreshMaximizeButton();
+        RefreshMaximizeButton();
+        shareTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(160), DispatcherPriority.Background,
+            (_, _) =>
+            {
+                var isSharing = owner.IsSharing;
+                if (sharing == isSharing) return;
+                sharing = isSharing;
+                if (sharing) EnterFullscreen();
+                else ExitFullscreen();
+            }, Dispatcher);
+        Closed += (_, _) => shareTimer.Stop();
+    }
+
+    internal MCTierWindowHost Surface { get; }
+
+    private static void SetLabel(FrameworkElement button, string label)
+    {
+        button.ToolTip = label;
+        AutomationProperties.SetName(button, label);
+    }
+
+    private void RefreshMaximizeButton()
+    {
+        var restore = fullscreen || WindowState == WindowState.Maximized;
+        MaximizeButton.Content = FindResource(restore ? "RestoreGlyph" : "MaximizeGlyph");
+        SetLabel(MaximizeButton, Lang.Text(restore ? "Main.Multiplayer.Window.Restore" : "Main.Multiplayer.Window.Maximize"));
+    }
+
+    private void Minimize_Click(object sender, RoutedEventArgs e)
+    {
+        ExitFullscreen();
+        WindowState = WindowState.Minimized;
+    }
+
+    private void Maximize_Click(object sender, RoutedEventArgs e)
+    {
+        if (fullscreen) ExitFullscreen();
+        else WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void EnterFullscreen()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (handle == 0 || !GetMonitorInfo(MonitorFromWindow(handle, 2), ref info)) return;
+        restoreState = WindowState;
+        WindowState = WindowState.Normal;
+        if (!Native.GetWindowRect(handle, out restoreRect))
+        {
+            WindowState = restoreState;
+            return;
+        }
+        fullscreen = true;
+        ResizeMode = ResizeMode.NoResize;
+        Topmost = true;
+        Place(handle, info.Screen);
+        RefreshMaximizeButton();
+    }
+
+    private void ExitFullscreen()
+    {
+        if (!fullscreen) return;
+        fullscreen = false;
+        ResizeMode = ResizeMode.CanResize;
+        Topmost = false;
+        Place(new WindowInteropHelper(this).Handle, restoreRect);
+        WindowState = restoreState;
+        RefreshMaximizeButton();
+    }
+
+    private static void Place(nint handle, Native.Rect rect) =>
+        Native.SetWindowPos(handle, 0, rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top, 0x14);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        internal int Size;
+        internal Native.Rect Screen;
+        internal Native.Rect Work;
+        internal uint Flags;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern nint MonitorFromWindow(nint hwnd, uint flags);
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    private static extern bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
+}

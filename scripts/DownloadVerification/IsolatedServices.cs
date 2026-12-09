@@ -39,6 +39,10 @@ namespace BCCL.Network
         {
             internal static int FileSource = 1;
             internal static DownloadHttpMode HttpMode = DownloadHttpMode.Auto;
+            internal static class Comp
+            {
+                internal static int CompSourceSolution = 1;
+            }
         }
     }
     internal static class NetworkService

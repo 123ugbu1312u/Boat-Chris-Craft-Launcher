@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ConfigProvider, theme, App as AntdApp, Button, Modal, message } from 'antd';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { ConfigProvider, theme, App as AntdApp, Button, Modal, Spin, message } from 'antd';
 import { synchronizeMicrophoneState } from './services/voice/microphoneState';
 import { FeedbackHost } from './components/FeedbackHost/FeedbackHost';
 import zhCN from 'antd/locale/zh_CN';
@@ -15,7 +15,8 @@ import {
   setLanguagePreference,
   type LanguagePreference,
 } from './i18n';
-import { ErrorBoundary, MainWindow, MiniWindow } from './components';
+import { ErrorBoundary } from './components/ErrorBoundary/ErrorBoundary';
+import { MainWindow } from './components/MainWindow/MainWindow';
 import { GlobalTooltip } from './components/GlobalTooltip/GlobalTooltip';
 import { GlobalButtonTheme } from './components/GlobalTooltip/GlobalButtonTheme';
 import { ScreenViewer } from './components/ScreenViewer/ScreenViewer';
@@ -50,6 +51,8 @@ import './components/ComplianceGate/ComplianceGate.css';
 import './bcclEmbedding.css';
 import { startHostAppearanceSync, useHostAppearance } from './theme/hostAppearance';
 import { resolveWorkspaceTheme } from './theme/hostAppearancePolicy';
+
+const MiniWindow = lazy(() => import('./components/MiniWindow/MiniWindow').then(module => ({ default: module.MiniWindow })));
 
 if (BCCL_EMBEDDED && getCurrentWindow().label === 'main') {
   document.documentElement.dataset.bcclEmbedded = 'true';
@@ -158,7 +161,8 @@ function ScreenViewerWindow() {
 function MainWindowApp() {
   useWorkspaceReady();
   useEffect(() => {
-    void syncBuiltinEmojiItems().catch(error => console.warn('启动时准备内置表情失败，可在表情面板重试:', error));
+    if (!BCCL_EMBEDDED)
+      void syncBuiltinEmojiItems().catch(error => console.warn('启动时准备内置表情失败，可在表情面板重试:', error));
   }, []);
   useLanguagePreference();
   const effectiveTheme = useResolvedTheme();
@@ -841,7 +845,9 @@ function MainWindowApp() {
           <GlobalButtonTheme />
           <div className="app-container">
             {/* 根据应用状态显示不同的界面 */}
-            {appState === 'in-lobby' && lobby ? <MiniWindow /> : <MainWindow startupReady={versionStage === 'ready'} />}
+            {appState === 'in-lobby' && lobby
+              ? <Suspense fallback={<Spin fullscreen />}><MiniWindow /></Suspense>
+              : <MainWindow startupReady={versionStage === 'ready'} />}
           </div>
 
           {/* 版本更新提示弹窗 */}

@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.IO;
 using BCCL.Network;
 using static BCCL.ModComp;
@@ -14,9 +13,6 @@ internal static class DailyResourceRecommendations
     private static readonly TimeSpan RetryInterval = TimeSpan.FromMinutes(1);
     private static readonly object LoadLock = new();
     private static readonly Dictionary<CompType, LoadSession> Loads = new();
-    private static readonly CompType[] WarmupOrder =
-        [CompType.Mod, CompType.ModPack, CompType.DataPack, CompType.ResourcePack, CompType.Shader, CompType.World];
-    private static int _warmupStarted;
 
     internal sealed record Ranking(
         IReadOnlyList<CompProject> Projects,
@@ -64,44 +60,6 @@ internal static class DailyResourceRecommendations
     private sealed record Candidate(CompProject Project, int? Increase);
     private sealed record SourcePage(CompSourceType Source, IReadOnlyList<CompProject> Projects,
         string? BaselineKey = null, bool Failed = false);
-
-    internal static void StartWarmup()
-    {
-        if (Interlocked.Exchange(ref _warmupStarted, 1) != 0)
-            return;
-
-        _ = Task.Run(async () =>
-        {
-            var date = DateOnly.FromDateTime(DateTime.Now);
-            var collecting = new ConcurrentBag<CompType>();
-            var options = new ParallelOptions { MaxDegreeOfParallelism = 4 };
-            await Parallel.ForEachAsync(WarmupOrder, options, async (type, _) =>
-            {
-                var result = await SampleAsync(type).ConfigureAwait(false);
-                if (result is { UsesDailyIncrease: false, Projects.Count: > 0 })
-                    collecting.Add(type);
-            }).ConfigureAwait(false);
-            if (collecting.IsEmpty)
-                return;
-
-            await Task.Delay(CollectingInterval).ConfigureAwait(false);
-            if (date == DateOnly.FromDateTime(DateTime.Now))
-                await Parallel.ForEachAsync(collecting, options, async (type, _) =>
-                {
-                    await SampleAsync(type).ConfigureAwait(false);
-                }).ConfigureAwait(false);
-
-            async Task<Ranking?> SampleAsync(CompType type)
-            {
-                try { return await GetOrStart(type, date).Completion.ConfigureAwait(false); }
-                catch (Exception ex)
-                {
-                    ModBase.Log(ex, $"[Comp] 每日推荐后台预加载失败：{type}", ModBase.LogLevel.Debug);
-                    return null;
-                }
-            }
-        });
-    }
 
     internal static LoadSession GetOrStart(CompType type, DateOnly date, bool force = false)
     {

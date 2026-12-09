@@ -238,13 +238,13 @@ export const MainWindow: React.FC<{ startupReady?: boolean }> = ({ startupReady 
       
       <motion.div
         className="main-window-content"
-        initial={{ opacity: 0, y: 30 }}
+        initial={BCCL_EMBEDDED ? false : { opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
       >
         <motion.div
           className="main-window-logo"
-          initial={{ scale: 0.8, opacity: 0, rotate: -10 }}
+          initial={BCCL_EMBEDDED ? false : { scale: 0.8, opacity: 0, rotate: -10 }}
           animate={{ scale: 1, opacity: 1, rotate: 0 }}
           transition={{ delay: 0.1, duration: 0.5, ease: [0.34, 1.56, 0.64, 1] }}
         >
@@ -252,7 +252,7 @@ export const MainWindow: React.FC<{ startupReady?: boolean }> = ({ startupReady 
         </motion.div>
 
         <motion.div
-          initial={{ y: -20, opacity: 0 }}
+          initial={BCCL_EMBEDDED ? false : { y: -20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.2, duration: 0.5, ease: [0.34, 1.56, 0.64, 1] }}
         >
@@ -262,7 +262,7 @@ export const MainWindow: React.FC<{ startupReady?: boolean }> = ({ startupReady 
         </motion.div>
 
         <motion.div
-          initial={{ y: -15, opacity: 0 }}
+          initial={BCCL_EMBEDDED ? false : { y: -15, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.3, duration: 0.5, ease: [0.34, 1.56, 0.64, 1] }}
         >
@@ -272,7 +272,7 @@ export const MainWindow: React.FC<{ startupReady?: boolean }> = ({ startupReady 
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={BCCL_EMBEDDED ? false : { opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4, duration: 0.4 }}
           className="main-window-actions"
@@ -327,7 +327,7 @@ export const MainWindow: React.FC<{ startupReady?: boolean }> = ({ startupReady 
 
         <motion.div
           className="main-window-hint"
-          initial={{ opacity: 0 }}
+          initial={BCCL_EMBEDDED ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.7, duration: 0.4 }}
         >

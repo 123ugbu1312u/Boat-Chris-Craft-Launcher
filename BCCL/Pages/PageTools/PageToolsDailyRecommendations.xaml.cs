@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -37,6 +38,14 @@ public partial class PageToolsDailyRecommendations
         public BitmapSource? Logo { get; private set; }
         public event PropertyChangedEventHandler? PropertyChanged;
 
+        public void ClearLogo()
+        {
+            if (Logo is null)
+                return;
+            Logo = null;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Logo)));
+        }
+
         public void UpdateStatus(RecommendedServers.LiveStatus? status)
         {
             if (status?.OnlinePlayers is { } count)
@@ -48,13 +57,13 @@ public partial class PageToolsDailyRecommendations
                 OnlinePlayers = null;
             PlayerCountIsFromDirectory = status?.IsDirectoryCount == true;
             PlayerCountIsStale = OnlinePlayers is not null &&
-                (status?.OnlinePlayers is null || status.IsStale || PlayerCountIsFromDirectory);
+                (status?.OnlinePlayers is null || PlayerCountIsFromDirectory);
             LatencyText = status?.LatencyMs is { } latency
-                ? (status.IsStale ? "≈" : "") + latency.ToString(CultureInfo.CurrentCulture) + " ms"
+                ? latency.ToString(CultureInfo.CurrentCulture) + " ms"
                 : "— ms";
             if (status?.IsOverseas is { } overseas)
                 IsOverseas = overseas;
-            Logo = status?.Logo ?? Logo;
+            Logo = status?.Logo;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
         }
     }
@@ -84,16 +93,12 @@ public partial class PageToolsDailyRecommendations
         Loaded += async (_, _) =>
         {
             Resources["RecommendationMotionEnabled"] = MotionEnabled;
-            RecommendedServers.Updated += ServerFeedUpdated;
-            RecommendedServers.StatusAvailable += ServerStatusAvailable;
             _timer.Start();
             RefreshServerStatus();
             await RefreshActivePageAsync();
         };
         Unloaded += (_, _) =>
         {
-            RecommendedServers.Updated -= ServerFeedUpdated;
-            RecommendedServers.StatusAvailable -= ServerStatusAvailable;
             _timer.Stop();
             StopServerStatusRefresh();
             SetSkeleton(false);
@@ -158,31 +163,6 @@ public partial class PageToolsDailyRecommendations
         }
     }
 
-    private void ServerFeedUpdated()
-    {
-        if (Dispatcher.HasShutdownStarted)
-            return;
-
-        Dispatcher.BeginInvoke(() =>
-        {
-            if (IsLoaded && _serversOpen)
-                ShowServers(RecommendedServers.Current);
-        });
-    }
-
-    private void ServerStatusAvailable(string address)
-    {
-        if (Dispatcher.HasShutdownStarted)
-            return;
-
-        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
-        {
-            if (IsLoaded && _serversOpen &&
-                _serverItems.FirstOrDefault(item => item.Server.Address == address) is { } row)
-                row.UpdateStatus(RecommendedServers.GetInitialStatus(row.Server));
-        });
-    }
-
     private void ShowServers(RecommendedServers.Snapshot? snapshot, bool animate = true)
     {
         if (snapshot is null)
@@ -217,6 +197,8 @@ public partial class PageToolsDailyRecommendations
 
         var refresh = new CancellationTokenSource();
         _serverStatusRefresh = refresh;
+        foreach (var item in _serverItems)
+            item.ClearLogo();
         _ = RefreshServerStatusAsync(_serverItems, refresh);
     }
 
@@ -224,14 +206,45 @@ public partial class PageToolsDailyRecommendations
     {
         try
         {
-            await Parallel.ForEachAsync(items, new ParallelOptions
+            var options = new ParallelOptions
             {
                 MaxDegreeOfParallelism = RecommendedServers.StatusParallelism,
                 CancellationToken = refresh.Token
-            }, async (item, token) =>
+            };
+            var missingCounts = new ConcurrentQueue<(ServerItem Item, RecommendedServers.LiveStatus? Status)>();
+
+            await Parallel.ForEachAsync(items, options, async (item, token) =>
             {
-                var status = await RecommendedServers.QueryStatusAsync(item.Server.Address, token, needsLogo: item.Logo is null);
+                var status = await RecommendedServers.QueryDirectStatusAsync(item.Server.Address, token);
                 await Dispatcher.InvokeAsync(() => item.UpdateStatus(status), DispatcherPriority.Background, token);
+                if (status?.OnlinePlayers is null)
+                    missingCounts.Enqueue((item, status));
+            });
+
+            // Keep the rate-limited player count requests off the thumbnail loading path.
+            await Parallel.ForEachAsync(missingCounts, options, async (row, token) =>
+            {
+                var direct = row.Status;
+                if (direct?.LatencyMs is null)
+                {
+                    var retry = await RecommendedServers.QueryDirectStatusAsync(row.Item.Server.Address, token);
+                    if (retry?.LatencyMs is not null)
+                    {
+                        direct = retry;
+                        await Dispatcher.InvokeAsync(() => row.Item.UpdateStatus(direct), DispatcherPriority.Background, token);
+                        if (direct.OnlinePlayers is not null)
+                            return;
+                    }
+                }
+                var (count, isDirectoryCount) = await RecommendedServers.QueryFallbackCountAsync(row.Item.Server.Address, token);
+                if (count is null)
+                    return;
+                var status = (direct ?? new RecommendedServers.LiveStatus(null, null)) with
+                {
+                    OnlinePlayers = count,
+                    IsDirectoryCount = isDirectoryCount
+                };
+                await Dispatcher.InvokeAsync(() => row.Item.UpdateStatus(status), DispatcherPriority.Background, token);
             });
         }
         catch (OperationCanceledException) when (refresh.IsCancellationRequested || Dispatcher.HasShutdownStarted) { }
@@ -266,7 +279,15 @@ public partial class PageToolsDailyRecommendations
         SwitchPane(showList: false);
     }
 
-    private async void Retry_Click(object sender, RoutedEventArgs e) => await RefreshActivePageAsync(retry: true);
+    private async void Retry_Click(object sender, RoutedEventArgs e)
+    {
+        if (_serversOpen)
+        {
+            StopServerStatusRefresh();
+            RefreshServerStatus();
+        }
+        await RefreshActivePageAsync(retry: true);
+    }
 
     private async Task RefreshAsync(bool force = false)
     {

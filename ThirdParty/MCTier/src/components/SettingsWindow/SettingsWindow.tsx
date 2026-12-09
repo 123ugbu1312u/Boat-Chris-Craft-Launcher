@@ -30,6 +30,51 @@ import {
 } from '../../services/lobby/communityNodes';
 import './SettingsWindow.css';
 
+function DetachedWindowSetting() {
+  const [detached, setDetached] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    let disposed = false;
+    const refresh = () => {
+      void invoke<boolean>('bccl_detached_window').then(value => {
+        if (!disposed) setDetached(value);
+      }).catch(() => {});
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 300);
+    return () => { disposed = true; window.clearInterval(timer); };
+  }, []);
+
+  const changeWindow = async (next: boolean) => {
+    setPending(true);
+    try {
+      await invoke('bccl_detached_window', { detached: next });
+      for (let attempt = 0; attempt < 20; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        const value = await invoke<boolean>('bccl_detached_window');
+        if (value === next) { setDetached(value); return; }
+      }
+      throw new Error('The launcher did not switch window mode.');
+    } catch {
+      message.error(tl('联机窗口切换失败，请重试。', 'Could not switch multiplayer window mode. Try again.'));
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const label = tl('独立的BCCL虚拟局域网联机窗口', 'Separate BCCL Virtual LAN window');
+  return <div className="settings-card">
+    <div className="settings-toggle-row">
+      <div className="settings-toggle-info">
+        <div className="settings-toggle-label">{label}</div>
+        <div className="settings-toggle-desc">{tl('关闭独立窗口即可回到启动器。', 'Close the separate window to return to the launcher.')}</div>
+      </div>
+      <Switch aria-label={label} checked={detached} loading={pending} onChange={changeWindow} />
+    </div>
+  </div>;
+}
+
 /** 可自定义的全局快捷键项 */
 type HotkeyKey = 'micHotkey' | 'globalMuteHotkey' | 'pushToTalkHotkey' | 'summonHotkey';
 
@@ -456,6 +501,7 @@ export const SettingsWindow: React.FC<{ onClose: () => void }> = ({ onClose }) =
           </motion.div>
 
           <Form form={form} layout="vertical" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {BCCL_EMBEDDED && <DetachedWindowSetting />}
             <motion.div className="settings-card" variants={itemVariants}>
               <div className="settings-card-header">
                 <div className="settings-card-icon settings-card-icon-cyan"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a7 7 0 0 0-7 7v3a3 3 0 0 0 3 3h1v-6H7a5 5 0 0 1 10 0h-2v6h1a3 3 0 0 0 3-3v-3a7 7 0 0 0-7-7Zm-5 8h2v3H7v-3Zm10 0h2v3h-2v-3Z" /></svg></div>

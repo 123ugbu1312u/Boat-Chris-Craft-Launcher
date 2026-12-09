@@ -352,6 +352,24 @@ public partial class MyRadioButton
 
     private void ActivateNavigationItem()
     {
+        if (IsNavigationItem && IsLoaded)
+        {
+            // Keep click feedback independent of the glass hover transform.
+            if (PanContent.RenderTransform is not ScaleTransform scale)
+            {
+                scale = new ScaleTransform();
+                PanContent.RenderTransformOrigin = new Point(0.5, 0.5);
+                PanContent.RenderTransform = scale;
+            }
+            const double pressedScale = 0.92;
+            ModAnimation.AniStart(new[]
+            {
+                ModAnimation.AaScaleTransform(PanContent, pressedScale - scale.ScaleX, 55),
+                ModAnimation.AaScaleTransform(PanContent, 1 - pressedScale, 125,
+                    ease: new ModAnimation.AniEaseOutFluent(), after: true)
+            }, "MyRadioButton Navigation Press " + Uuid);
+        }
+
         // A selected sidebar item must still return from a nested page.
         if (IsNavigationItem && Checked)
             Check?.Invoke(this, true);

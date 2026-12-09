@@ -135,11 +135,12 @@ public class McPingService : IMcPingService
             await stream.WriteAsync(statusPacket, linkedCts.Token);
             LogWrapper.Debug(ModuleName, $"Status sent, packet length: {statusPacket.Length}");
 
-            var pingTimestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            var pingPacket = _BuildPingRequestPacket(pingTimestamp);
-            
-            await stream.WriteAsync(pingPacket, linkedCts.Token);
-            LogWrapper.Debug(ModuleName, $"Ping sent, packet length: {pingPacket.Length}");
+            if (!statusOnly)
+            {
+                var pingPacket = _BuildPingRequestPacket(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+                await stream.WriteAsync(pingPacket, linkedCts.Token);
+                LogWrapper.Debug(ModuleName, $"Ping sent, packet length: {pingPacket.Length}");
+            }
 
             return await _ReadStatusPayloadAsync(stream, linkedCts.Token, statusOnly, statusStarted);
         }

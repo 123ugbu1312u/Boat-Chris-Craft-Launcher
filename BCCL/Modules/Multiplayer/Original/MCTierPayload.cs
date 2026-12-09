@@ -30,8 +30,14 @@ internal static class MCTierPayload
     // Resource streams are injectable so verification exercises the same extraction and recovery code.
     internal static string EnsureAvailable(string cacheRoot, Func<string, Stream?> openResource,
         IProgress<string>? progress = null)
+        => GetAvailable(cacheRoot, openResource, progress, repair: true)!;
+
+    internal static string? CheckInstalledCache(string cacheRoot, Func<string, Stream?>? openResource = null) =>
+        GetAvailable(cacheRoot, openResource ?? OpenBundledResource, progress: null, repair: false);
+
+    private static string? GetAvailable(string cacheRoot, Func<string, Stream?> openResource,
+        IProgress<string>? progress, bool repair)
     {
-        progress?.Report("正在检查联机组件…");
         using var manifestStream = openResource(ManifestResource)
             ?? throw new InvalidDataException("此启动器未包含完整联机组件，请重新下载完整版本。");
         if (manifestStream.Length > 1024 * 1024) throw new InvalidDataException("联机组件清单过大。");
@@ -42,20 +48,26 @@ internal static class MCTierPayload
         cacheRoot = Path.GetFullPath(cacheRoot);
         var destination = Path.Combine(cacheRoot,
             (manifest.CompatiblePackageSha256 ?? manifest.PackageSha256).ToLowerInvariant());
+        if (!repair && !Directory.Exists(destination)) return null;
         var lockKey = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(destination.ToUpperInvariant())));
         using var installLock = new Mutex(false, @"Local\BCCL.Multiplayer.Payload." + lockKey);
         var acquired = false;
         try
         {
-            try { acquired = installLock.WaitOne(TimeSpan.FromMinutes(2)); }
+            try { acquired = installLock.WaitOne(repair ? TimeSpan.FromMinutes(2) : TimeSpan.Zero); }
             catch (AbandonedMutexException) { acquired = true; }
+            if (!repair && !acquired) return null;
             if (!acquired) throw new IOException("其他启动器正在准备联机组件，请稍后重试。");
-            CreatePlainDirectory(cacheRoot);
-            CreatePlainDirectory(destination);
+            if (repair)
+            {
+                CreatePlainDirectory(cacheRoot);
+                CreatePlainDirectory(destination);
+            }
             // Restore the executable before repairing files stored as ranges inside it.
             var pending = manifest.Files.Where(file => !Matches(ResolvePath(destination, file.Path), file))
                 .OrderBy(file => file.EntryPointOffset.HasValue).ToArray();
             if (pending.Length == 0) return ResolvePath(destination, manifest.EntryPoint);
+            if (!repair) return null;
 
             progress?.Report("首次使用或组件需要修复，正在准备联机…");
             using var archiveStream = openResource(ArchiveResource)
@@ -196,9 +208,15 @@ internal static class MCTierPayload
     private static void CheckPlainPath(string path)
     {
         for (var current = path; !string.IsNullOrEmpty(current); current = Path.GetDirectoryName(current))
-            if ((File.Exists(current) || Directory.Exists(current)) &&
-                (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("联机组件缓存路径不能是目录链接，请更换缓存位置。");
+        {
+            try
+            {
+                if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("联机组件缓存路径不能是目录链接，请更换缓存位置。");
+            }
+            catch (FileNotFoundException) { }
+            catch (DirectoryNotFoundException) { }
+        }
     }
 
     private static void CreatePlainDirectory(string path)
@@ -213,7 +231,9 @@ internal static class MCTierPayload
         CheckPlainPath(path);
         var info = new FileInfo(path);
         if (!info.Exists || info.Length != file.Length) return false;
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var bufferSize = (int)Math.Clamp(file.Length, 4096, 128 * 1024);
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize,
+            FileOptions.SequentialScan);
         return Convert.ToHexString(SHA256.HashData(stream)).Equals(file.Sha256, StringComparison.OrdinalIgnoreCase);
     }
 

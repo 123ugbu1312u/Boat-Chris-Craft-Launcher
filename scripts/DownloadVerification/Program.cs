@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
@@ -37,6 +38,66 @@ using (var client = new HttpClient(handler))
     catch (OperationCanceledException) { }
     Require(!File.Exists(path) && !File.Exists(path + ModNet.NetDownloadEnd) && DownloadResourceManager.ActiveConnectionCount == 0, "Cancellation cleanup");
     results.Add(new { Test = "Cancelled download cleanup", Passed = true });
+}
+
+var resourceBytes = bytes[..(256 * 1024)];
+var resourceCheck = new ModBase.FileChecker(resourceBytes.Length, Convert.ToHexString(SHA1.HashData(resourceBytes)));
+const string official = "https://cdn.modrinth.com/data/project/versions/release/mod.jar?mr_download_reason=standalone";
+const string mirror = "https://mod.mcimirror.top/data/project/versions/release/mod.jar";
+using (var handler = new ControlledHandler(resourceBytes) { ResponseDelay = r => r.RequestUri!.Host == "cdn.modrinth.com" ? 1800 : 0 })
+using (var client = new HttpClient(handler))
+{
+    NetworkService.Client = client;
+    Config.Download.Comp.CompSourceSolution = 2;
+    var watch = Stopwatch.StartNew();
+    await DownloadResourceAsync("official-mode.jar");
+    var officialMs = watch.ElapsedMilliseconds;
+    Require(handler.Requests.Count == 1 && handler.Requests.Single().Range is null,
+        "Official mode should keep the official source and download a known small file in one request");
+
+    Config.Download.Comp.CompSourceSolution = 1;
+    handler.Requests.Clear();
+    watch.Restart();
+    await DownloadResourceAsync("balanced-mode.jar");
+    var balancedMs = watch.ElapsedMilliseconds;
+    Require(handler.Requests.Count(r => r.Range == "bytes=0-65535") == 2 &&
+            handler.Requests.Single(r => r.Range is null).Host == "mod.mcimirror.top" && balancedMs < officialMs,
+        "Balanced mode should avoid waiting for the slower official source");
+
+    handler.Requests.Clear();
+    await DownloadResourceAsync("cached-source.jar");
+    Require(handler.Requests.Count == 1 && handler.Requests.Single().Host == "mod.mcimirror.top",
+        "Reuse the measured source across downloads");
+
+    handler.BadHost = "mod.mcimirror.top";
+    handler.Requests.Clear();
+    await DownloadResourceAsync("corrupt-mirror.jar");
+    Require(handler.Requests.Select(r => r.Host).SequenceEqual(new[] { "mod.mcimirror.top", "cdn.modrinth.com" }),
+        "Reject a corrupt mirror and fall back to the official source");
+
+    handler.BadHost = null;
+    handler.ResponseDelay = _ => 0;
+    handler.Requests.Clear();
+    await DownloadResourceAsync("fast-official.jar");
+    Require(handler.Requests.Count == 2 && handler.Requests.All(r => r.Host == "cdn.modrinth.com"),
+        "Failed winner must be measured again and fast official source should win");
+
+    results.Add(new { Test = "Community source selection on a slow official route", OfficialMs = officialMs,
+        BalancedMs = balancedMs, Passed = true });
+    results.Add(new { Test = "Community winner cache, hash fallback and official preference", Passed = true });
+}
+
+using (var handler = new ControlledHandler(bytes) { InterruptFirstRange = true })
+using (var client = new HttpClient(handler))
+{
+    NetworkService.Client = client;
+    var path = Path.Combine(output, "range-resource-retry.zip");
+    var file = new DownloadFile { Check = new ModBase.FileChecker(bytes.Length, hash) };
+    await FileDownloader.DownloadAsync("https://edge.forgecdn.net/files/1000/100/world.zip", path, trackedFile: file);
+    Require(handler.Requests.Any(r => r.Range?.StartsWith("bytes=65536-", StringComparison.Ordinal) == true) &&
+            file.Check.Check(path) is null && DownloadResourceManager.ActiveConnectionCount == 0,
+        "Retry a dropped range from the last written offset and validate the entire file");
+    results.Add(new { Test = "Large resource Range recovery after a dropped connection", Passed = true });
 }
 
 if (args.Contains("--live"))
@@ -79,6 +140,13 @@ await File.WriteAllTextAsync(Path.Combine(output, "results.json"), System.Text.J
 Console.WriteLine("PASS: " + results.Count + " downloader integration scenarios");
 
 static void Require(bool condition, string message) { if (!condition) throw new Exception(message); }
+async Task DownloadResourceAsync(string fileName)
+{
+    var path = Path.Combine(output, fileName);
+    await FileDownloader.DownloadAsync(new[] { official, mirror }, path, trackedFile: new DownloadFile { Check = resourceCheck });
+    Require(resourceCheck.Check(path) is null, "Resource SHA1");
+}
+
 static async Task DownloadKnownAsync(JsonNode item, string path, string kind)
 {
     var original = item["url"]!.ToString();
@@ -94,19 +162,31 @@ sealed class ControlledHandler(byte[] data) : HttpMessageHandler
     public bool IgnoreRange;
     public int ReadDelay = 1;
     public int RangeRequests;
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    public string? BadHost;
+    public bool InterruptFirstRange;
+    public Func<HttpRequestMessage, int>? ResponseDelay;
+    public ConcurrentQueue<(string Host, string? Range)> Requests { get; } = new();
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        var host = request.RequestUri!.Host;
+        Requests.Enqueue((host, request.Headers.Range?.ToString()));
+        if (ResponseDelay is not null)
+            await Task.Delay(ResponseDelay(request), cancellationToken);
         var range = request.Headers.Range?.Ranges.First();
         if (range is not null) Interlocked.Increment(ref RangeRequests);
         var start = IgnoreRange ? 0 : range?.From ?? 0;
         var end = IgnoreRange ? data.Length - 1 : range?.To ?? data.Length - 1;
+        var shouldInterrupt = InterruptFirstRange && range?.From == 0 && end > 65536;
+        var responseData = host == BadHost ? new byte[data.Length] : data;
+        var contentLength = shouldInterrupt ? 65536 : (int)(end - start + 1);
         var response = new HttpResponseMessage(range is not null && !IgnoreRange ? HttpStatusCode.PartialContent : HttpStatusCode.OK)
         {
-            Content = new StreamContent(new ControlledStream(data, (int)start, (int)(end - start + 1), ReadDelay))
+            Content = new StreamContent(new ControlledStream(responseData, (int)start, contentLength, ReadDelay))
         };
         response.Content.Headers.ContentLength = end - start + 1;
         if (range is not null && !IgnoreRange) response.Content.Headers.ContentRange = new ContentRangeHeaderValue(start, end, data.Length);
-        return Task.FromResult(response);
+        return response;
     }
 }
 sealed class ControlledStream(byte[] data, int offset, int length, int delay) : MemoryStream(data, offset, length, false)

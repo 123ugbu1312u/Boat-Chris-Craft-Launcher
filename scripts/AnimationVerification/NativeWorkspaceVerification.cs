@@ -37,6 +37,9 @@ internal static class NativeWorkspaceVerification
             activate.Invoke(host, [false]);
             activate.Invoke(host, [true]);
             AssertBounds(container, parent, bounds);
+            var firstFrame = Bounds(child, container);
+            if (firstFrame.Top != 0 || firstFrame.Left != 0 || firstFrame.Right != bounds.Width || firstFrame.Bottom != bounds.Height)
+                throw new Exception("The first visible native frame shifted or was clipped inside its viewport.");
             // Layout changes during entry must track the viewport, never the
             // transient page transform or its old left column.
             bounds = new Rect(76, 154, 1100, 640);
@@ -45,6 +48,9 @@ internal static class NativeWorkspaceVerification
             foreach (var group in aniGroups.Values) group.startTick = 0;
             AniTimer(300);
             AssertBounds(container, parent, bounds);
+            var settledFrame = Bounds(child, container);
+            if (settledFrame.Top != firstFrame.Top || settledFrame.Left != firstFrame.Left)
+                throw new Exception("The native child moved after it was first shown.");
             var fit = type.GetMethod("Fit", Hidden)!;
             // Reproduce the independent room UI resizing its native child while
             // the workspace and host's cached target rectangle stay unchanged.

@@ -3661,6 +3661,10 @@
     <sys:String x:Key="Setup.Ui.Glass.Load.Sampling">正在采样 CPU 和 GPU…</sys:String>
     <sys:String x:Key="Setup.Ui.Glass.Load.Failed">暂时无法监测负载，已降低效果</sys:String>
     <sys:String x:Key="Main.Multiplayer.Preparing">正在准备联机界面…</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Detached">已开启“独立的BCCL虚拟局域网联机窗口”，这里将不会显示内容~</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Window.Minimize">最小化</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Window.Maximize">最大化</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Window.Restore">向下还原</sys:String>
     <sys:String x:Key="Tools.Capture.Hotkey.Label">快捷键</sys:String>
     <sys:String x:Key="Tools.Capture.Hotkey.Unset">未设置</sys:String>
     <sys:String x:Key="Tools.Capture.Hotkey.ScreenshotTitle">设置截图快捷键</sys:String>

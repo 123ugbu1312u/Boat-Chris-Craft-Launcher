@@ -18,6 +18,8 @@ static TRAY_NOTIFICATION_GENERATION: std::sync::atomic::AtomicU64 =
 static TRAY_NOTIFICATION_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static RESTORE_ALWAYS_ON_TOP_AFTER_TRAY: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
+#[cfg(target_os = "windows")]
+static BCCL_MAIN_WEBVIEW: std::sync::OnceLock<tauri::WebviewWindow> = std::sync::OnceLock::new();
 
 /// 在应用启动时应用 GPU 设置
 fn apply_gpu_settings_on_startup() {
@@ -739,11 +741,23 @@ unsafe extern "system" fn window_subclass_proc(
     use windows::Win32::Foundation::LRESULT;
     use windows::Win32::UI::Shell::DefSubclassProc;
     use windows::Win32::UI::WindowsAndMessaging::{
-        ShowWindow, SC_MINIMIZE, SW_HIDE, WM_SYSCOMMAND, WM_NCCALCSIZE, WM_NCPAINT, WM_NCACTIVATE,
+        ShowWindow, SC_MINIMIZE, SW_HIDE, WM_APP, WM_SYSCOMMAND, WM_NCCALCSIZE, WM_NCPAINT, WM_NCACTIVATE,
     };
 
+    const BCCL_WORKSPACE_VISIBILITY_CHANGED: u32 = WM_APP + 0x4D;
     if crate::modules::bccl_embedding::enabled() {
         match msg {
+            BCCL_WORKSPACE_VISIBILITY_CHANGED => {
+                if let Some(window) = BCCL_MAIN_WEBVIEW.get() {
+                    let active = crate::modules::bccl_embedding::bccl_workspace_active(window.clone());
+                    let _ = window.eval(if active {
+                        "window.dispatchEvent(new CustomEvent('bccl-workspace-visibility', { detail: true }))"
+                    } else {
+                        "window.dispatchEvent(new CustomEvent('bccl-workspace-visibility', { detail: false }))"
+                    });
+                }
+                return LRESULT(0);
+            }
             WM_NCCALCSIZE | WM_NCPAINT => return LRESULT(0),
             WM_NCACTIVATE => return LRESULT(1),
             _ => {}
@@ -763,6 +777,9 @@ fn install_minimize_to_hide(window: &tauri::WebviewWindow) {
     use windows::Win32::UI::Shell::SetWindowSubclass;
     if let Ok(hwnd) = window.hwnd() {
         let hwnd = HWND(hwnd.0 as *mut _);
+        if crate::modules::bccl_embedding::enabled() {
+            let _ = BCCL_MAIN_WEBVIEW.set(window.clone());
+        }
         unsafe {
             let _ = SetWindowSubclass(hwnd, Some(window_subclass_proc), 1, 0);
         }
@@ -1178,6 +1195,8 @@ pub fn run() {
             crate::modules::bccl_embedding::bccl_host_appearance,
             crate::modules::bccl_embedding::bccl_workspace_ready,
             crate::modules::bccl_embedding::bccl_workspace_active,
+            crate::modules::bccl_embedding::bccl_detached_window,
+            crate::modules::bccl_embedding::bccl_screen_sharing,
             sync_builtin_emoji,
             modules::secret_store::protect_lobby_password,
             modules::secret_store::export_lobby_password,

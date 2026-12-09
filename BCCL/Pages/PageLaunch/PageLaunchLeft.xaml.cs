@@ -847,13 +847,6 @@ public partial class PageLaunchLeft
 
     private static void SkinMsLoad(ModLoader.LoaderTask<ModBase.EqualableList<string>, string> data)
     {
-        // 清空已有皮肤
-        // 如果在输入时清空皮肤，若输入内容一样则不会执行 Load 方法，导致皮肤不被加载
-        ModBase.RunInUi(() =>
-        {
-            if (ModMain.frmLoginProfileSkin is not null && ModMain.frmLoginProfileSkin.Skin is not null)
-                ModMain.frmLoginProfileSkin.Skin.Clear();
-        });
         // 获取 Url
         var userName = data.input[0];
         var uuid = data.input[1];
@@ -938,12 +931,6 @@ public partial class PageLaunchLeft
 
     private static void SkinLegacyLoad(ModLoader.LoaderTask<ModBase.EqualableList<string>, string> data)
     {
-        // 清空已有皮肤
-        ModBase.RunInUi(() =>
-        {
-            if (ModMain.frmLoginProfileSkin is not null && ModMain.frmLoginProfileSkin.Skin is not null)
-                ModMain.frmLoginProfileSkin.Skin.Clear();
-        });
         data.output = ModBase.pathImage + "Skins/" + ModSkin.McSkinSex(data.input[1]) + ".png";
         // 刷新显示
         if (ModMain.frmLoginProfileSkin is not null && ReferenceEquals(ModMain.frmLoginProfileSkin.Skin.loader, data))
@@ -965,13 +952,6 @@ public partial class PageLaunchLeft
 
     private static void SkinAuthLoad(ModLoader.LoaderTask<ModBase.EqualableList<string>, string> data)
     {
-        // 清空已有皮肤
-        // 如果在输入时清空皮肤，若输入内容一样则不会执行 Load 方法，导致皮肤不被加载
-        ModBase.RunInUi(() =>
-        {
-            if (ModMain.frmLoginProfileSkin is not null && ModMain.frmLoginProfileSkin.Skin is not null)
-                ModMain.frmLoginProfileSkin.Skin.Clear();
-        });
         // 获取 Url
         var userName = data.input[0];
         var uuid = data.input[1];

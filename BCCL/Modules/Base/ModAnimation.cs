@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,6 +15,7 @@ namespace BCCL;
 public static partial class ModAnimation
 {
     private static readonly AutoResetEvent animationWake = new(false);
+    private static readonly Stopwatch animationClock = Stopwatch.StartNew();
     private static int aniCount;
     private static int aniFPSCounter;
     private static long aniFPSTimer;
@@ -29,38 +31,43 @@ public static partial class ModAnimation
     public static void AniStart()
     {
         // 初始化计时器
-        aniLastTick = TimeUtils.GetTimeTick();
+        aniLastTick = animationClock.ElapsedMilliseconds;
         aniFPSTimer = aniLastTick;
         aniRunning = true; // 标记动画执行开始
 
-        var minFrameGap = 1000d / (Config.System.AnimationFpsLimit + 1) / 2;
-
-
+        var frameRate = Math.Clamp(Config.System.AnimationFpsLimit, 0, 59) + 1;
+        var frameInterval = 1000d / frameRate;
         ModBase.RunInNewThread(() =>
         {
             try
             {
                 ModBase.Log("[Animation] 动画线程开始");
+                var nextFrame = animationClock.Elapsed.TotalMilliseconds + frameInterval;
                 while (true)
                 {
                     // Keep the animation engine alive, but sleep until a real animation arrives.
                     if (aniGroups.IsEmpty)
                     {
                         animationWake.WaitOne();
-                        aniLastTick = TimeUtils.GetTimeTick();
+                        aniLastTick = animationClock.ElapsedMilliseconds;
+                        nextFrame = animationClock.Elapsed.TotalMilliseconds + frameInterval;
                         continue;
                     }
-                    // 两帧之间的间隔时间
-                    var deltaTime =
-                        (long)Math.Round(ModBase.MathClamp(TimeUtils.GetTimeTick() - aniLastTick, 0, 100000));
-                    if (deltaTime < minFrameGap)
+                    var now = animationClock.Elapsed.TotalMilliseconds;
+                    // Keep the deadline across frames so coarse timer wakeups do not halve the frame rate.
+                    var sleep = (int)(nextFrame - now - 1.5);
+                    if (sleep > 0)
                     {
-                        // 限制 FPS
-                        Thread.Sleep(1);
+                        Thread.Sleep(sleep);
                         continue;
                     }
 
-                    aniLastTick = TimeUtils.GetTimeTick();
+                    nextFrame += frameInterval;
+                    if (nextFrame <= now)
+                        nextFrame = now + frameInterval;
+                    var tick = (long)now;
+                    var deltaTime = Math.Clamp(tick - aniLastTick, 0, 100_000);
+                    aniLastTick = tick;
                     // 记录 FPS
                     if (ModBase.modeDebug)
                     {
@@ -85,7 +92,7 @@ public static partial class ModAnimation
                         // If ModeDebug Then FrmMain.Title = "FPS " & AniFPS & ", 动画 " & AniCount & ", 下载中 " & NetManage.FileRemain
                         // #End If
                         if (RandomUtils.NextInt(0, 64 * (ModBase.modeDebug ? 5 : 30)) == 0 &&
-                            ((aniFPS < 62 && aniFPS > 0) || aniCount > 4 || ModNet.NetManager.FileRemain != 0))
+                            ((aniFPS > 0 && aniFPS < frameRate * 0.75) || aniCount > 4 || ModNet.NetManager.FileRemain != 0))
                             ModBase.Log("[Report] FPS " + aniFPS + ", 动画 " + aniCount + ", 下载中 " +
                                         ModNet.NetManager.FileRemain + "（" +
                                         ModBase.GetString(ModNet.NetManager.Speed) + "/s）");
@@ -103,7 +110,7 @@ public static partial class ModAnimation
                     ModBase.LogLevel.Critical,
                     userSummary: Lang.Text("Application.Animation.Error.OperationFailed"));
             }
-        }, "Animation", ThreadPriority.AboveNormal);
+        }, "Animation");
     }
 
     /// <summary>
@@ -1498,10 +1505,10 @@ public static partial class ModAnimation
     public static void AniStart(IList aniGroup, string name = "", bool refreshTime = false)
     {
         if (refreshTime)
-            aniLastTick = TimeUtils.GetTimeTick(); // 避免处理动画时已经造成了极大的延迟，导致动画突然结束
+            aniLastTick = animationClock.ElapsedMilliseconds; // 避免处理动画时已经造成了极大的延迟，导致动画突然结束
         // 添加到正在执行的动画组
         var newEntry = new AniGroupEntry
-            { data = ModBase.GetFullList<AniData>(aniGroup), startTick = TimeUtils.GetTimeTick() };
+            { data = ModBase.GetFullList<AniData>(aniGroup), startTick = animationClock.ElapsedMilliseconds };
         if (string.IsNullOrEmpty(name))
             name = newEntry.Uuid.ToString();
         else

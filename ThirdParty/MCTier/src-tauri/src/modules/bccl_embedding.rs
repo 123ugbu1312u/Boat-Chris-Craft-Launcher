@@ -52,9 +52,31 @@ fn window_property(window: &tauri::WebviewWindow, name: &str, value: Option<isiz
     unsafe {
         match value {
             Some(0) => { RemovePropW(hwnd.0 as isize, name.as_ptr()); 0 }
-            Some(value) => { SetPropW(hwnd.0 as isize, name.as_ptr(), value); value }
+            Some(value) => if SetPropW(hwnd.0 as isize, name.as_ptr(), value) != 0 { value } else { 0 },
             None => GetPropW(hwnd.0 as isize, name.as_ptr()),
         }
+    }
+}
+
+#[tauri::command]
+pub fn bccl_detached_window(window: tauri::WebviewWindow, detached: Option<bool>) -> Result<bool, String> {
+    #[cfg(windows)]
+    if enabled() && window.label() == "main" {
+        if let Some(next) = detached {
+            if window_property(&window, "BCCL_WORKSPACE_DETACH_REQUEST", Some(if next { 1 } else { 2 })) == 0 {
+                return Err("无法通知 BCCL 切换联机窗口。".into());
+            }
+        }
+        return Ok(window_property(&window, "BCCL_WORKSPACE_DETACHED", None) == 1);
+    }
+    Ok(false)
+}
+
+#[tauri::command]
+pub fn bccl_screen_sharing(window: tauri::WebviewWindow, sharing: bool) {
+    #[cfg(windows)]
+    if enabled() && window.label() == "main" {
+        window_property(&window, "BCCL_WORKSPACE_SHARING", Some(if sharing { 1 } else { 0 }));
     }
 }
 
@@ -66,7 +88,6 @@ pub fn reset_ready(window: &tauri::WebviewWindow) {
 #[tauri::command]
 pub fn bccl_workspace_ready(window: tauri::WebviewWindow) {
     if !enabled() || window.label() != "main" { return; }
-    apply_background(&window);
     #[cfg(windows)]
     window_property(&window, "BCCL_WORKSPACE_READY", Some(1));
 }

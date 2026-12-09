@@ -14,24 +14,19 @@ namespace BCCL;
 internal static class RecommendedServers
 {
     internal const int Limit = 50;
-    internal const int StatusParallelism = 8;
+    internal const int StatusParallelism = 16;
     private const int DefaultJavaPort = 25565;
-    private const int StatusReuseMilliseconds = 20_000;
-    private const int StatusKeepMilliseconds = 300_000;
 
     private static readonly TimeSpan BeijingOffset = TimeSpan.FromHours(8);
     private static readonly TimeOnly RefreshTime = new(16, 0);
     private static readonly TimeSpan RetryInterval = TimeSpan.FromMinutes(5);
     private static readonly SemaphoreSlim RefreshLock = new(1, 1);
     private static readonly SemaphoreSlim StatusApiGate = new(1, 1);
-    private static readonly SemaphoreSlim StatusWorkers = new(StatusParallelism, StatusParallelism);
-    private static readonly Dictionary<string, StatusRequest> StatusRequests = new(StringComparer.OrdinalIgnoreCase);
     private static readonly object DirectoryCountsLock = new();
     private static readonly Lazy<Snapshot?> Saved = new(ReadCache);
     private static Snapshot? _latest;
     private static DateOnly? _attemptedSlot;
     private static long _retryAfter;
-    private static int _started;
     private static long _nextStatusApiRequest;
     private static Task<Entry[]>? _directoryCounts;
     private static long _directoryCountsUntil;
@@ -42,20 +37,11 @@ internal static class RecommendedServers
     internal sealed record LiveStatus(int? OnlinePlayers, BitmapSource? Logo)
     {
         internal bool IsDirectoryCount { get; init; }
-        internal bool IsStale { get; init; }
         internal long? LatencyMs { get; init; }
         internal bool? IsOverseas { get; init; }
     }
-    private sealed record StatusRequest(Task<LiveStatus?> Task)
-    {
-        internal long FinishedAt { get; set; }
-        internal LiveStatus? Partial { get; set; }
-    }
-
     private enum DirectorySource { CraftRank, Spawnlist, Msid }
 
-    internal static event Action? Updated;
-    internal static event Action<string>? StatusAvailable;
     internal static Snapshot? Current => Volatile.Read(ref _latest) ?? Saved.Value;
 
     internal static DateOnly GetSlot(DateTimeOffset time) =>
@@ -63,114 +49,18 @@ internal static class RecommendedServers
 
     internal static LiveStatus? GetInitialStatus(Entry entry)
     {
-        LiveStatus? previous = null;
-        var age = long.MaxValue;
-        lock (StatusRequests)
-        {
-            if (StatusRequests.TryGetValue(entry.Address, out var request))
-            {
-                previous = request.Task.IsCompletedSuccessfully ? request.Task.Result : request.Partial;
-                age = request.Task.IsCompleted ? Environment.TickCount64 - request.FinishedAt : 0;
-                if (previous?.OnlinePlayers is not null && age < StatusReuseMilliseconds)
-                    return previous;
-            }
-        }
-
-        var count = IsRecentDirectoryCount(entry, DateTimeOffset.UtcNow) ? entry.ReportedPlayers : null;
-        if (count is null && previous?.OnlinePlayers is not null && age < StatusKeepMilliseconds)
-            return previous with { IsStale = true };
-        return count is null && previous is null ? null :
-            (previous ?? new LiveStatus(null, null)) with
-            {
-                OnlinePlayers = count,
-                IsDirectoryCount = count is not null,
-                IsStale = age >= StatusReuseMilliseconds,
-                LatencyMs = age < StatusKeepMilliseconds ? previous?.LatencyMs : null
-            };
+        return IsRecentDirectoryCount(entry, DateTimeOffset.UtcNow)
+            ? new LiveStatus(entry.ReportedPlayers, null) { IsDirectoryCount = true }
+            : null;
     }
 
-    internal static Task<LiveStatus?> QueryStatusAsync(string address, CancellationToken cancellationToken,
-        bool needsLogo)
+    internal static async Task<(int? Count, bool IsDirectoryCount)> QueryFallbackCountAsync(string address,
+        CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        Task<LiveStatus?> task;
-        lock (StatusRequests)
-        {
-            var now = Environment.TickCount64;
-            if (StatusRequests.TryGetValue(address, out var request) &&
-                (!request.Task.IsCompleted || now - request.FinishedAt < StatusReuseMilliseconds))
-                return request.Task.WaitAsync(cancellationToken);
-
-            var previous = request?.Task.IsCompletedSuccessfully == true ? request.Task.Result : null;
-            var retained = previous is null ? null :
-                now - request!.FinishedAt < StatusKeepMilliseconds ? previous with { IsStale = true } :
-                new LiveStatus(null, previous.Logo) { IsOverseas = previous.IsOverseas };
-            if (StatusRequests.Count >= Limit * 2)
-            {
-                foreach (var old in StatusRequests.Where(pair => pair.Value.Task.IsCompleted &&
-                    now - pair.Value.FinishedAt >= StatusReuseMilliseconds).Select(pair => pair.Key).ToArray())
-                    StatusRequests.Remove(old);
-            }
-            task = Task.Run(() => LoadStatusAsync(address, needsLogo, previous?.Logo));
-            StatusRequests[address] = new StatusRequest(task) { Partial = retained };
-        }
-        return task.WaitAsync(cancellationToken);
-    }
-
-    private static async Task<LiveStatus?> LoadStatusAsync(string address, bool needsLogo, BitmapSource? previousLogo)
-    {
-        // A page may close while the startup warmup or another view still needs the result.
-        await StatusWorkers.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            var status = await QueryStatusCoreAsync(address, CancellationToken.None, needsLogo && previousLogo is null)
-                .ConfigureAwait(false);
-            return status is null ? (previousLogo is null ? null : new LiveStatus(null, previousLogo)) :
-                status with { Logo = status.Logo ?? previousLogo };
-        }
-        finally
-        {
-            lock (StatusRequests)
-                StatusRequests[address].FinishedAt = Environment.TickCount64;
-            StatusWorkers.Release();
-        }
-    }
-
-    private static async Task<LiveStatus?> QueryStatusCoreAsync(string address, CancellationToken cancellationToken,
-        bool needsLogo)
-    {
-        var direct = await QueryDirectStatusAsync(address, cancellationToken).ConfigureAwait(false);
-        if (direct?.OnlinePlayers is not null && (!needsLogo || direct.Logo is not null))
-            return direct;
-        if (cancellationToken.IsCancellationRequested)
-            return direct;
-        PublishPartialStatus(address, direct);
-
-        var fallback = await QueryPublicStatusAsync(address, cancellationToken).ConfigureAwait(false);
-        var count = direct?.OnlinePlayers ?? fallback?.OnlinePlayers;
-        var logo = direct?.Logo ?? fallback?.Logo;
-        var result = (direct ?? new LiveStatus(null, null)) with { OnlinePlayers = count, Logo = logo };
-        if (count is not null)
-            return result;
-        if (logo is not null && !ReferenceEquals(logo, direct?.Logo))
-            PublishPartialStatus(address, result);
-
+        if (await QueryPublicCountAsync(address, cancellationToken).ConfigureAwait(false) is { } count)
+            return (count, false);
         var reported = await QueryDirectoryCountAsync(address, cancellationToken).ConfigureAwait(false);
-        return reported is null && logo is null && direct is null ? null :
-            result with { OnlinePlayers = reported, IsDirectoryCount = reported is not null };
-    }
-
-    private static void PublishPartialStatus(string address, LiveStatus? status)
-    {
-        if (status is null)
-            return;
-        lock (StatusRequests)
-        {
-            if (!StatusRequests.TryGetValue(address, out var request))
-                return;
-            request.Partial = status with { Logo = status.Logo ?? request.Partial?.Logo };
-        }
-        StatusAvailable?.Invoke(address);
+        return (reported, reported is not null);
     }
 
     private static async Task<int?> QueryDirectoryCountAsync(string address, CancellationToken cancellationToken)
@@ -207,7 +97,7 @@ internal static class RecommendedServers
         entry.ReportedPlayers is >= 0 && entry.ReportedAt is { } at &&
         at >= now.AddMinutes(-5) && at <= now.AddMinutes(1);
 
-    private static async Task<LiveStatus?> QueryDirectStatusAsync(string address, CancellationToken cancellationToken)
+    internal static async Task<LiveStatus?> QueryDirectStatusAsync(string address, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(4));
@@ -225,9 +115,10 @@ internal static class RecommendedServers
             var (response, latency) = await request.ConfigureAwait(false);
             if (response is not JsonObject)
                 latency = null;
-            var status = ReadLiveStatus(response, "favicon");
-            if (status is not null || latency is not null || overseas is not null)
-                return (status ?? new LiveStatus(null, null)) with { LatencyMs = latency, IsOverseas = overseas };
+            var logo = response?["favicon"] is JsonValue icon && icon.TryGetValue<string>(out var data)
+                ? ImageLoaderHelper.DecodeJavaServerLogo(data)
+                : null;
+            return new LiveStatus(ReadOnlinePlayers(response), logo) { LatencyMs = latency, IsOverseas = overseas };
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested) { }
         catch (Exception ex)
@@ -237,7 +128,7 @@ internal static class RecommendedServers
         return overseas is null ? null : new LiveStatus(null, null) { IsOverseas = overseas };
     }
 
-    private static async Task<LiveStatus?> QueryPublicStatusAsync(string address, CancellationToken cancellationToken)
+    private static async Task<int?> QueryPublicCountAsync(string address, CancellationToken cancellationToken)
     {
         if (NormalizeAddress(address, null) is not { } host)
             return null;
@@ -256,18 +147,19 @@ internal static class RecommendedServers
                     await Task.Delay((int)remaining, cancellationToken).ConfigureAwait(false);
                 // The provider allows five requests per second per IP.
                 _nextStatusApiRequest = Environment.TickCount64 + 260;
-                request = Requester.FetchJsonAsync("https://api.mcstatus.io/v2/status/java/" + Uri.EscapeDataString(host),
-                    new RequestParam { Timeout = 5000, Retries = 1, CancellationToken = cancellationToken });
+                request = Requester.FetchJsonAsync("https://api.mcstatus.io/v2/status/java/" + Uri.EscapeDataString(host) +
+                    "?query=false&timeout=2", new RequestParam { Timeout = 4000, Retries = 1, CancellationToken = cancellationToken });
             }
             finally { StatusApiGate.Release(); }
 
             var response = await request.ConfigureAwait(false) as JsonObject;
-            if (response?["online"] is not JsonValue online || !online.TryGetValue<bool>(out var available) || !available ||
-                response["expires_at"] is not JsonValue expiry || !expiry.TryGetValue<long>(out var expires) ||
-                expires < DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
+            if (response?["online"] is not JsonValue online || !online.TryGetValue<bool>(out var available) || !available)
                 return null;
 
-            return ReadLiveStatus(response, "icon");
+            if (response["expires_at"] is JsonValue expiry && expiry.TryGetValue<long>(out var expires) &&
+                expires >= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
+                return ReadOnlinePlayers(response);
+            return null;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return null; }
         catch (Exception ex)
@@ -277,54 +169,9 @@ internal static class RecommendedServers
         }
     }
 
-    private static LiveStatus? ReadLiveStatus(JsonNode? response, string iconKey)
-    {
-        if (response is not JsonObject status)
-            return null;
-        var count = status["players"] is JsonObject players && players["online"] is JsonValue online &&
-                    online.TryGetValue<int>(out var reported) && reported >= 0 ? (int?)reported : null;
-        var logo = status[iconKey] is JsonValue icon && icon.TryGetValue<string>(out var data)
-            ? ImageLoaderHelper.DecodeJavaServerLogo(data)
-            : null;
-        return count is null && logo is null ? null : new LiveStatus(count, logo);
-    }
-
-    internal static void Start()
-    {
-        if (Interlocked.Exchange(ref _started, 1) == 0)
-            _ = Task.Run(RunScheduleAsync);
-    }
-
-    private static Task PreloadStatusesAsync(Snapshot snapshot) =>
-        Parallel.ForEachAsync(snapshot.Entries, new ParallelOptions { MaxDegreeOfParallelism = StatusParallelism },
-            async (entry, token) => await QueryStatusAsync(entry.Address, token, needsLogo: true).ConfigureAwait(false));
-
-    private static async Task RunScheduleAsync()
-    {
-        var warmed = Current;
-        if (warmed is not null)
-            _ = PreloadStatusesAsync(warmed);
-
-        while (true)
-        {
-            var before = GetSlot(DateTimeOffset.UtcNow);
-            var snapshot = await RefreshAsync().ConfigureAwait(false);
-            if (snapshot is not null && !ReferenceEquals(snapshot, warmed))
-            {
-                warmed = snapshot;
-                _ = PreloadStatusesAsync(snapshot);
-            }
-
-            // Wake at the boundary and periodically recheck after time changes or sleep.
-            var now = DateTimeOffset.UtcNow;
-            var slot = GetSlot(now);
-            if (slot != before)
-                continue;
-            var next = new DateTimeOffset(slot.AddDays(1).ToDateTime(RefreshTime), BeijingOffset);
-            var wait = next - now;
-            await Task.Delay(wait < TimeSpan.FromSeconds(30) ? wait : TimeSpan.FromSeconds(30)).ConfigureAwait(false);
-        }
-    }
+    private static int? ReadOnlinePlayers(JsonNode? response) =>
+        response is JsonObject status && status["players"] is JsonObject players && players["online"] is JsonValue online &&
+        online.TryGetValue<int>(out var reported) && reported >= 0 ? reported : null;
 
     internal static async Task<Snapshot?> RefreshAsync(bool retry = false)
     {
@@ -360,7 +207,6 @@ internal static class RecommendedServers
             var refreshed = new Snapshot(slot, entries);
             Volatile.Write(ref _latest, refreshed);
             SaveCache(refreshed);
-            Updated?.Invoke();
             return refreshed;
         }
         finally
