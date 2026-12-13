@@ -172,6 +172,7 @@ public partial class MyListItem : IMyRadio
         else
             SetResourceReference(ForegroundProperty, "ColorBrush1");
         ColumnPaddingRight.Width = new GridLength(MinPaddingRight);
+        RefreshSelectionHighlight(false);
     }
 
     public override string ToString()
@@ -183,6 +184,9 @@ public partial class MyListItem : IMyRadio
 
     // 指向背景
     private Border _RectBack;
+    private Border? selectionHighlight;
+
+    public bool AnimateSelectionHighlight { get; set; }
 
     public static readonly DependencyProperty CapsuleHighlightProperty = DependencyProperty.Register(
         nameof(CapsuleHighlight), typeof(bool), typeof(MyListItem),
@@ -213,6 +217,38 @@ public partial class MyListItem : IMyRadio
     {
         if (_RectBack is not null)
             _RectBack.CornerRadius = GetHighlightRadius(IsScaleAnimationEnabled || Height > 40d ? 6 : 0);
+        if (selectionHighlight is not null)
+            selectionHighlight.CornerRadius = GetHighlightRadius(6);
+    }
+
+    private void RefreshSelectionHighlight(bool animate)
+    {
+        if (!AnimateSelectionHighlight || (!Checked && selectionHighlight is null)) return;
+
+        if (selectionHighlight is null)
+        {
+            selectionHighlight = new Border
+            {
+                CornerRadius = GetHighlightRadius(6),
+                IsHitTestVisible = false,
+                Opacity = 0
+            };
+            selectionHighlight.SetResourceReference(Border.BackgroundProperty, "WorkbenchAccentFill");
+            SetColumnSpan(selectionHighlight, ColumnDefinitions.Count);
+            SetRowSpan(selectionHighlight, RowDefinitions.Count);
+            Children.Insert(0, selectionHighlight);
+        }
+
+        var targetOpacity = Checked ? 1d : 0d;
+        var key = "MyListItem Selection Highlight " + Uuid;
+        if (animate && ModAnimation.aniSpeed < 10)
+            ModAnimation.AniStart(ModAnimation.AaOpacity(selectionHighlight, targetOpacity - selectionHighlight.Opacity,
+                180, ease: new ModAnimation.AniEaseOutFluent(ModAnimation.AniEasePower.Weak)), key);
+        else
+        {
+            ModAnimation.AniStop(key);
+            selectionHighlight.Opacity = targetOpacity;
+        }
     }
 
     public Border RectBack
@@ -905,7 +941,9 @@ public partial class MyListItem : IMyRadio
 
             var customHeight = 20d; // 修改左侧神秘动画条的高度
 
-            if (IsLoaded && ModAnimation.AniControlEnabled == 0 && anime) // 防止默认属性变更触发动画
+            var animate = ControlVisualHelpers.ShouldAnimate(this, anime);
+            RefreshSelectionHighlight(animate);
+            if (animate) // 防止默认属性变更触发动画
             {
                 var anim = new List<ModAnimation.AniData>();
                 if (Checked)

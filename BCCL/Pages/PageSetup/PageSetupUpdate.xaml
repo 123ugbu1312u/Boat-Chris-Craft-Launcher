@@ -133,6 +133,41 @@
                     </Grid>
                 </StackPanel>
             </local:MyCard>
+            <local:MyCard Title="设备信息" Margin="0,0,0,15">
+                <StackPanel Margin="20,42,20,18">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="操作系统" Opacity="0.7" Margin="0,0,24,8" />
+                        <TextBlock Text="CPU" Grid.Row="1" Opacity="0.7" Margin="0,0,0,8" />
+                        <TextBlock Text="GPU" Grid.Row="2" Opacity="0.7" Margin="0,0,0,8" />
+                        <TextBlock Text="RAM" Grid.Row="3" Opacity="0.7" Margin="0,0,0,8" />
+                        <TextBlock Text="硬盘" Grid.Row="4" Opacity="0.7" />
+                        <TextBlock x:Name="TextDeviceSystem" Grid.Column="1" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <TextBlock x:Name="TextDeviceCpu" Grid.Column="1" Grid.Row="1" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <TextBlock x:Name="TextDeviceGpu" Grid.Column="1" Grid.Row="2" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <TextBlock x:Name="TextDeviceRam" Grid.Column="1" Grid.Row="3" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <TextBlock x:Name="TextDeviceDisk" Grid.Column="1" Grid.Row="4" TextWrapping="Wrap" />
+                    </Grid>
+                    <Rectangle Height="1" Fill="{Binding Foreground, ElementName=TextDeviceSystem}" Opacity="0.15" Margin="0,16" />
+                    <DockPanel>
+                        <local:MyButton x:Name="BtnDetectDevice" DockPanel.Dock="Right" Text="重新检测" ColorType="Highlight"
+                                        Width="90" Height="30" Margin="12,0,0,0" Click="BtnDetectDevice_Click" />
+                        <TextBlock x:Name="TextPerformance" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
+                    <TextBlock Text="按原版 Minecraft Java 版、16 区块视距、无光影估算，实际帧率会随场景变化。"
+                               Opacity="0.7" TextWrapping="Wrap" Margin="0,6,0,0" />
+                </StackPanel>
+            </local:MyCard>
             <local:MyCard x:Name="CardOtherOption" Title="{DynamicResource Setup.Update.OtherOptions.Title}" CanSwap="True" IsSwapped="True"
                           Visibility="Collapsed">
                 <StackPanel Margin="20,40,20,20">

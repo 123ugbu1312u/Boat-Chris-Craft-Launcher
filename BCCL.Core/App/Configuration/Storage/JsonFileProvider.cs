@@ -35,7 +35,7 @@ public class JsonFileProvider : CommonFileProvider, IEnumerableKeyProvider
         {
             if (File.Exists(path))
             {
-                using var stream = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var stream = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                 var parseResult = JsonNode.Parse(stream, JsonCompat.NodeOptions, _DocumentOptions);
                 if (parseResult is not JsonObject root)
                     throw new ConfigFileInitException(path,

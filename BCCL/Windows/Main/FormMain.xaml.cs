@@ -261,7 +261,7 @@ public partial class FormMain
                         userSummary: Lang.Text("Main.Error.OperationFailed"));
                 }
 
-                HardwareInfo.GetHardwareInfo();
+                _ = MinecraftPerformance.DetectAsync();
             }
             catch (Exception ex)
             {
@@ -571,7 +571,7 @@ public partial class FormMain
         if (ModBase.isProgramEnded) return;
         ModBase.Log("[System] 收到关闭指令");
         IsHitTestVisible = false;
-        StopNavigationRendering();
+        FreezeNavigationWidth();
 
         void FinishExit()
         {

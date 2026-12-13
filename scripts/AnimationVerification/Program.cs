@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using BCCL;
 using static BCCL.ModAnimation;
@@ -11,7 +12,7 @@ internal static class Program
     private static int checks;
 
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         // Register definitions only: exercise production animation code without
         // starting launcher services, reading accounts or changing user settings.
@@ -20,6 +21,12 @@ internal static class Program
         config.GetMethod("_InitializeConfigItems", hidden)!.Invoke(null, null);
         config.GetField("_isConfigItemsInitialized", hidden)!.SetValue(null, true);
         var app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        if (args.Contains("--navigation"))
+        {
+            CheckNavigationLayout();
+            app.Shutdown();
+            return;
+        }
         var panel = new Border { Opacity = 0.2, Background = Brushes.Black, Width = 100, Height = 80 };
         CheckAnimation(AaOpacity(panel, 0.8, 100), () => Equal(0.6, panel.Opacity), () => Equal(1, panel.Opacity));
         var shadow = new DropShadowEffect { Opacity = 0.2 };
@@ -181,37 +188,51 @@ internal static class Program
             viewport.Measure(new Size(width, height));
             viewport.Arrange(new Rect(0, 0, width, height));
         }
-        var interpolate = typeof(FormMain).GetMethod("GetNavigationFrameWidth",
+        var createAnimation = typeof(FormMain).GetMethod("CreateNavigationWidthAnimation",
             System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
-        double Width(double from, double to, double t) => (double)interpolate.Invoke(null, new object[] { from, to, t })!;
-        foreach (var fps in new[] { 60, 120, 144 })
+        DoubleAnimation Create(double from, double to, bool expanding, int frameRate) =>
+            (DoubleAnimation)createAnimation.Invoke(null, [from, to, 140d, expanding, frameRate])!;
+        foreach (var fps in new[] { 30, 60 })
         {
             foreach (var expanding in new[] { true, false })
             {
                 var from = expanding ? 76d : 140d;
                 var to = expanding ? 140d : 76d;
-                var frames = (int)Math.Ceiling(fps * 0.28);
+                var animation = Create(from, to, expanding, fps);
+                var duration = animation.Duration.TimeSpan.TotalMilliseconds;
+                Equal(expanding ? 280 : 220, duration);
+                Equal(from, animation.From!.Value);
+                Equal(to, animation.To!.Value);
+                if (Timeline.GetDesiredFrameRate(animation) != (fps < 60 ? fps : (int?)null))
+                    throw new Exception("The width clock quantized default frames or ignored an explicit limit.");
+                if (animation.FillBehavior != FillBehavior.Stop)
+                    throw new Exception("The width clock should release the property at completion.");
+                var frames = (int)Math.Ceiling(fps * duration / 1000);
                 Layout(1020 - from);
                 for (var frame = 1; frame <= frames; frame++)
                 {
-                    var width = Width(from, to, (double)frame / frames);
+                    var t = (double)frame / frames;
+                    var eased = t <= 0.5 ? 4 * t * t * t : 1 - Math.Pow(-2 * t + 2, 3) / 2;
+                    Equal(eased, animation.EasingFunction.Ease(t));
+                    var width = from + (to - from) * animation.EasingFunction.Ease(t);
                     Layout(1020 - width);
                     Equal(1020 - width, page.RenderSize.Width);
                     Equal(viewport.RenderSize.Width, page.RenderSize.Width);
                 }
-                Equal(to, Width(from, to, 1));
-                Equal(to, Width(from, to, 1.5));
             }
         }
         if (!viewport.ClipToBounds) throw new Exception("Moving page escaped the navigation viewport");
-        var reversingWidth = Width(76, 140, 0.45);
-        Equal(reversingWidth, Width(reversingWidth, 76, 0));
-        Equal(76, Width(reversingWidth, 76, 1));
+        var opening = Create(76, 140, true, 60);
+        var reversingWidth = 76 + 64 * opening.EasingFunction.Ease(0.45);
+        var reversing = Create(reversingWidth, 76, false, 60);
+        Equal(reversingWidth, reversing.From!.Value);
+        Equal(76, reversing.To!.Value);
+        Equal(100, reversing.Duration.TimeSpan.TotalMilliseconds);
         Layout(760, 600);
         Equal(760, page.RenderSize.Width);
         Equal(600, page.RenderSize.Height);
         checks += 6;
-        Console.WriteLine("PASS: continuous page layout at 60/120/144 Hz samples, reversal continuity, exact endpoints, clipping and resize.");
+        Console.WriteLine("PASS: native width clock, frame rate cap, original curve and endpoints, reversal, clipping and resize.");
     }
 
     private sealed class LayoutCounter : FrameworkElement

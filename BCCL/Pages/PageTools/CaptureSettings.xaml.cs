@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -32,7 +33,21 @@ public partial class CaptureSettings
     internal void Initialize(bool isRecording)
     {
         recording = isRecording;
-        FrameRatePanel.Visibility = recording ? Visibility.Visible : Visibility.Collapsed;
+        FrameRatePanel.Visibility = IncludeMicrophone.Visibility = recording ? Visibility.Visible : Visibility.Collapsed;
+        if (!recording)
+            HideLauncher.SetResourceReference(ToolTipProperty, "Tools.Capture.HideLauncher.ScreenshotHelp");
+        foreach (var option in new[] { HideLauncher, IncludePointer, IncludeMicrophone })
+        {
+            option.SetBinding(System.Windows.Automation.AutomationProperties.NameProperty,
+                new Binding(nameof(MyCheckBox.Text)) { Source = option });
+            option.Focusable = true;
+            option.KeyDown += (_, e) =>
+            {
+                if (e.Key != Key.Space) return;
+                option.SetChecked(option.Checked != true, true);
+                e.Handled = true;
+            };
+        }
         var configured = recording ? Config.Preference.CaptureVideoFolder : Config.Preference.CaptureImageFolder;
         if (string.IsNullOrWhiteSpace(configured))
         {
@@ -47,6 +62,9 @@ public partial class CaptureSettings
     internal (int Width, int Height) OutputSize => Quality.SelectedIndex == 5 ? customSize : Presets[Math.Max(Quality.SelectedIndex, 0)];
     internal int? Fps => FrameRate.SelectedIndex switch { 1 => 60, 2 => 120, 3 => null, 4 => 500, 5 => customRate, _ => 30 };
     internal CaptureMode Mode => mode;
+    internal bool HideLauncherWindow => HideLauncher.Checked == true;
+    internal bool ShowPointer => IncludePointer.Checked == true;
+    internal bool RecordMicrophone => IncludeMicrophone.Checked == true;
 
     internal bool TryGetDelay(out TimeSpan delay)
     {

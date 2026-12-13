@@ -16,7 +16,38 @@ public partial class PageSetupUpdate
     {
         InitializeComponent();
         TextCurrentVersion.Text = "BCCL " + VersionNameFormat(UpdateManager.BcclVersion);
+        _ = ShowDeviceInfoAsync();
         Loaded += (_, _) => Init();
+    }
+
+    private async void BtnDetectDevice_Click(object sender, MouseButtonEventArgs e)
+    {
+        await ShowDeviceInfoAsync(true);
+    }
+
+    private async Task ShowDeviceInfoAsync(bool refresh = false)
+    {
+        BtnDetectDevice.IsEnabled = false;
+        TextPerformance.Text = "正在检测 Minecraft 运行表现…";
+        try
+        {
+            var info = await MinecraftPerformance.DetectAsync(refresh);
+            TextDeviceSystem.Text = info.SystemName;
+            TextDeviceCpu.Text = info.Cpu;
+            TextDeviceGpu.Text = info.Gpu;
+            TextDeviceRam.Text = info.Ram;
+            TextDeviceDisk.Text = info.Disk;
+            TextPerformance.Text = $"Minecraft 运行预估  ·  {info.Rating}";
+        }
+        catch (Exception ex)
+        {
+            TextPerformance.Text = "设备检测失败，请重新检测";
+            ModBase.Log(ex, "设备检测失败");
+        }
+        finally
+        {
+            BtnDetectDevice.IsEnabled = true;
+        }
     }
 
     private void Init()
@@ -197,7 +228,7 @@ public partial class PageSetupUpdate
     {
         str = str.Replace("v", "");
         if (!str.Contains("-"))
-            return str;
+            return $"Release {str}";
         var add = str.AfterLast("-");
         str = str.BeforeLast("-");
         var channel = add.Replace(".", " ").Replace("alpha", "Alpha").Replace("beta", "Beta").Replace("rc", "RC");

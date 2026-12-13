@@ -377,6 +377,12 @@ Ce que vous pouvez essayer
     <sys:String x:Key="Tools.Capture.ResizePanels">Redimensionner les panneaux</sys:String>
     <sys:String x:Key="Tools.Capture.NumberRange">Saisissez un entier entre 1 et {0}.</sys:String>
     <sys:String x:Key="Tools.Capture.SelectWindow">Sélectionner une fenêtre à capturer</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher">Masquer la fenêtre BCCL</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher.Help">Réduit BCCL au début de l’enregistrement et rétablit la fenêtre à la fin. Accédez aux commandes depuis la barre des tâches.</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher.ScreenshotHelp">Réduit BCCL avant la capture d’écran et rétablit la fenêtre ensuite.</sys:String>
+    <sys:String x:Key="Tools.Capture.IncludePointer">Afficher le pointeur de la souris</sys:String>
+    <sys:String x:Key="Tools.Capture.IncludeMicrophone">Activer le microphone</sys:String>
+    <sys:String x:Key="Tools.Capture.MicrophoneUnavailable">Impossible d’enregistrer le microphone. Vérifiez les autorisations et le périphérique d’entrée par défaut dans Windows.</sys:String>
     <sys:String x:Key="Tools.Capture.NoWindow">Aucune fenêtre à capturer.</sys:String>
     <sys:String x:Key="Tools.Capture.PickRectangle">Faites glisser pour tracer un rectangle. Échap annule la sélection.</sys:String>
     <sys:String x:Key="Tools.Capture.PickPolygon">Cliquez pour ajouter des points. Double-cliquez ou validez avec Entrée. Clic droit pour retirer un point, Échap pour annuler.</sys:String>

@@ -89,6 +89,14 @@
                 <ComboBoxItem Tag="Tools.Capture.Minutes" />
             </local:MyComboBox>
         </Grid>
+        <StackPanel Margin="0,11,0,0">
+            <local:MyCheckBox x:Name="HideLauncher" Text="{DynamicResource Tools.Capture.HideLauncher}"
+                              ToolTip="{DynamicResource Tools.Capture.HideLauncher.Help}" />
+            <local:MyCheckBox x:Name="IncludePointer" Margin="0,6,0,0"
+                              Text="{DynamicResource Tools.Capture.IncludePointer}" />
+            <local:MyCheckBox x:Name="IncludeMicrophone" Margin="0,6,0,0" Visibility="Collapsed"
+                              Text="{DynamicResource Tools.Capture.IncludeMicrophone}" />
+        </StackPanel>
         <DockPanel Margin="0,11,0,0">
             <TextBlock DockPanel.Dock="Left" Text="{DynamicResource Tools.Capture.Hotkey.Label}"
                        Margin="0,0,8,0" VerticalAlignment="Center" />

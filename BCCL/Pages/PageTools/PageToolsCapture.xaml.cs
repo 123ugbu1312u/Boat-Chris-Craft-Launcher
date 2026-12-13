@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media.Animation;
 using BCCL.Core.App;
 using BCCL.Core.App.Localization;
@@ -47,21 +48,24 @@ public partial class PageToolsCapture
         try
         {
             if (!TryRead(ImageSettings, out var folder, out var wait)) return;
-            var target = SelectTarget(owner, ImageSettings.Mode, fromHotkey);
+            var hideLauncher = ImageSettings.HideLauncherWindow;
+            var showPointer = ImageSettings.ShowPointer;
+            var excludedWindow = hideLauncher ? new WindowInteropHelper(owner).Handle : 0;
+            var target = SelectTarget(owner, ImageSettings.Mode, fromHotkey, excludedWindow);
             if (target is null) return;
             var (width, height) = ImageSettings.OutputSize;
-            if (target.Window == 0 && (!fromHotkey || owner.IsActive))
+            await Task.Delay(wait, delay.Token);
+            if (hideLauncher && owner.WindowState != WindowState.Minimized)
             {
                 restoreWindow = owner.WindowState;
                 owner.WindowState = WindowState.Minimized;
             }
-            await Task.Delay(wait, delay.Token);
             await Task.Delay(120, delay.Token);
             Directory.CreateDirectory(folder);
             temporary = CaptureFiles.Temporary(folder, ".png");
             await Task.Run(() =>
             {
-                using var capture = new DesktopCapture(target, width, height);
+                using var capture = new DesktopCapture(target, width, height, showPointer);
                 capture.SavePng(temporary);
             });
             CaptureFiles.NotifySaved(CaptureFiles.Commit(temporary, folder, ".png"));
@@ -94,10 +98,10 @@ public partial class PageToolsCapture
         else if (Stop.IsEnabled) StopRecording();
     }
 
-    private CaptureTarget? SelectTarget(Window owner, CaptureMode mode, bool fromHotkey)
+    private CaptureTarget? SelectTarget(Window owner, CaptureMode mode, bool fromHotkey, nint excludedWindow = 0)
     {
         selectingTarget = true;
-        try { return CapturePicker.Select(owner, mode, fromHotkey); }
+        try { return CapturePicker.Select(owner, mode, fromHotkey, excludedWindow); }
         finally { selectingTarget = false; }
     }
 
@@ -105,28 +109,39 @@ public partial class PageToolsCapture
     {
         VideoSettings.IsEnabled = false;
         var temporary = (string?)null;
+        WindowState? restoreWindow = null;
         using var delay = new CancellationTokenSource();
         videoDelay = delay;
         try
         {
             if (!TryRead(VideoSettings, out var folder, out var wait)) return;
-            var target = SelectTarget(owner, VideoSettings.Mode, fromHotkey);
+            var hideLauncher = VideoSettings.HideLauncherWindow;
+            var excludedWindow = hideLauncher ? new WindowInteropHelper(owner).Handle : 0;
+            var target = SelectTarget(owner, VideoSettings.Mode, fromHotkey, excludedWindow);
             if (target is null) return;
             var (width, height) = VideoSettings.OutputSize;
             var rate = VideoSettings.Fps;
             ShowRecordingButtons("Tools.Capture.Waiting", canPause: false);
             await Task.Delay(wait, delay.Token);
+            if (hideLauncher && owner.WindowState != WindowState.Minimized)
+            {
+                restoreWindow = owner.WindowState;
+                owner.WindowState = WindowState.Minimized;
+            }
             await Task.Delay(110, delay.Token);
             Directory.CreateDirectory(folder);
             temporary = CaptureFiles.Temporary(folder, ".mp4");
-            recording = new ScreenRecording(target, width, height, rate, temporary);
+            recording = new ScreenRecording(target, width, height, rate, temporary,
+                VideoSettings.ShowPointer, VideoSettings.RecordMicrophone);
             if (await recording.Started && Stop.IsEnabled) ShowRecordingButtons("Tools.Capture.Recording", canPause: true);
             if (await recording.Completion) CaptureFiles.NotifySaved(CaptureFiles.Commit(temporary, folder, ".mp4"));
+            if (recording.MicrophoneFailure is { } audioError) ShowError(audioError);
         }
         catch (OperationCanceledException) when (delay.IsCancellationRequested) { }
         catch (Exception error) { ShowError(error); }
         finally
         {
+            if (restoreWindow is { } state && owner.WindowState == WindowState.Minimized) owner.WindowState = state;
             recording = null;
             videoDelay = null;
             paused = false;
@@ -206,6 +221,7 @@ public partial class PageToolsCapture
         HintService.Hint(Lang.Text(error switch
         {
             CaptureEncoderUnavailableException => "Tools.Capture.EncoderUnavailable",
+            CaptureMicrophoneUnavailableException => "Tools.Capture.MicrophoneUnavailable",
             CaptureUnavailableException => "Tools.Capture.TargetUnavailable",
             _ => "Tools.Capture.Failed"
         }), HintType.Error);

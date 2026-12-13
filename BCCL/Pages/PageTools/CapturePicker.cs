@@ -11,19 +11,19 @@ namespace BCCL;
 
 internal static class CapturePicker
 {
-    public static CaptureTarget? Select(Window owner, CaptureMode mode, bool fromHotkey) => mode switch
+    public static CaptureTarget? Select(Window owner, CaptureMode mode, bool fromHotkey, nint excludedWindow = 0) => mode switch
     {
         CaptureMode.Screen => new CaptureTarget(GetMonitor(owner, fromHotkey)),
-        CaptureMode.Window => SelectWindow(owner, fromHotkey),
+        CaptureMode.Window => SelectWindow(owner, fromHotkey, excludedWindow),
         _ => SelectRegion(owner, mode == CaptureMode.Polygon, fromHotkey)
     };
 
     private static Int32Rect GetMonitor(Window owner, bool fromHotkey) => fromHotkey ? DesktopCapture.MonitorAtCursor()
         : DesktopCapture.MonitorBounds(owner.PointToScreen(new Point(owner.ActualWidth / 2, owner.ActualHeight / 2)));
 
-    private static CaptureTarget? SelectWindow(Window owner, bool fromHotkey)
+    private static CaptureTarget? SelectWindow(Window owner, bool fromHotkey, nint excludedWindow)
     {
-        var windows = DesktopCapture.ListWindows();
+        var windows = DesktopCapture.ListWindows().Where(window => window.Handle != excludedWindow).ToList();
         var panel = new StackPanel { Margin = new Thickness(18) };
         var dialog = CreateDialog(owner, panel, Lang.Text("Tools.Capture.SelectWindow"));
         if (fromHotkey)

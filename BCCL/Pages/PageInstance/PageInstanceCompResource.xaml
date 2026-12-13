@@ -12,7 +12,7 @@
                 <StackPanel x:Name="PanMain" Margin="25,10,25,10" Grid.IsSharedSizeScope="True"> <!-- 若显示多选模块则为 92 -->
                     <local:MySearchBox Margin="0,15" HintText="{DynamicResource Instance.Resource.Search.Hint}" x:Name="SearchBox" />
                     <local:MyCard Margin="0,0,0,15" x:Name="PanManage">
-                        <WrapPanel Margin="15,8,0,15">
+                        <local:MyReflowWrapPanel x:Name="ManageActions" Margin="15,8,0,15">
                             <local:MyButton x:Name="BtnManageBack" MinWidth="110" Text="{DynamicResource Instance.Resource.BackToParent}" Padding="13,7"
                                             Margin="0,7,15,0" HorizontalAlignment="Left" Visibility="Collapsed" />
                             <local:MyButton x:Name="BtnManageOpen" MinWidth="110" Text="{DynamicResource Common.Action.OpenFolder}" Padding="13,7"
@@ -32,7 +32,7 @@
                                             Margin="0,7,15,0" HorizontalAlignment="Left"
                                             ToolTip="{DynamicResource Instance.Resource.CheckMods.ToolTip}"
                                             Visibility="Collapsed" />
-                        </WrapPanel>
+                        </local:MyReflowWrapPanel>
                     </local:MyCard>
                     <local:MyCard x:Name="PanListBack" VerticalAlignment="Top" Opacity="0" Margin="0,0,0,14" Title=" "
                                   MinHeight="55">

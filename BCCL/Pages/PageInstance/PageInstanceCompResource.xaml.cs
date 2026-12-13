@@ -110,6 +110,7 @@ public partial class PageInstanceCompResource : IRefreshable
 
         // 在 InitializeComponent() 调用之后添加任何初始化。
 
+        ManageActions.AnimateReflow = currentCompType == ModComp.CompType.Mod;
         if (new[] { ModComp.CompType.Shader, ModComp.CompType.ResourcePack, ModComp.CompType.Schematic }.Contains(
                 currentCompType))
         {

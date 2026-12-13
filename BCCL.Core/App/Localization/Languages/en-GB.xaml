@@ -3551,6 +3551,12 @@
     <sys:String x:Key="Tools.Capture.ResizePanels">Resize the screenshot and recording panels</sys:String>
     <sys:String x:Key="Tools.Capture.NumberRange">Enter a whole number from 1 to {0}.</sys:String>
     <sys:String x:Key="Tools.Capture.SelectWindow">Select a window to capture</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher">Hide BCCL window</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher.Help">Minimise BCCL when recording starts and restore it when recording ends. Use the taskbar to open the controls during recording.</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher.ScreenshotHelp">Minimise BCCL before taking the screenshot and restore it afterwards.</sys:String>
+    <sys:String x:Key="Tools.Capture.IncludePointer">Show mouse pointer</sys:String>
+    <sys:String x:Key="Tools.Capture.IncludeMicrophone">Enable microphone</sys:String>
+    <sys:String x:Key="Tools.Capture.MicrophoneUnavailable">Couldn't record microphone audio. Check the microphone permissions and default input device in Windows.</sys:String>
     <sys:String x:Key="Tools.Capture.NoWindow">No windows are available to capture.</sys:String>
     <sys:String x:Key="Tools.Capture.PickRectangle">Drag to select a rectangle. Press Esc to cancel.</sys:String>
     <sys:String x:Key="Tools.Capture.PickPolygon">Click to add points. Double-click or press Enter to finish. Right-click to undo a point or press Esc to cancel.</sys:String>

@@ -1,9 +1,9 @@
 {
   "name": "Boat Chris Craft Launcher",
   "version": {
-    "base": "0.3.0",
+    "base": "1.0.0",
     "upstream": "2.12.1",
-    "suffix": "beta",
+    "suffix": "",
     "code": 529
   },
   "licenses": [

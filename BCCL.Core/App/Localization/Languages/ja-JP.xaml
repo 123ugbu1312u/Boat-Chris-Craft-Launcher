@@ -112,6 +112,12 @@
     <sys:String x:Key="Tools.Capture.ResizePanels">撮影と録画パネルの幅を変更</sys:String>
     <sys:String x:Key="Tools.Capture.NumberRange">1 から {0} までの整数を入力してください。</sys:String>
     <sys:String x:Key="Tools.Capture.SelectWindow">キャプチャーするウィンドウを選択</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher">BCCL ウィンドウを隠す</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher.Help">録画開始時に BCCL を最小化し、終了時に元に戻します。録画中はタスクバーから操作画面を開けます。</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher.ScreenshotHelp">スクリーンショットを撮る前に BCCL を最小化し、撮影後に元に戻します。</sys:String>
+    <sys:String x:Key="Tools.Capture.IncludePointer">マウスポインターを表示</sys:String>
+    <sys:String x:Key="Tools.Capture.IncludeMicrophone">マイクを有効にする</sys:String>
+    <sys:String x:Key="Tools.Capture.MicrophoneUnavailable">マイクの音声を録音できませんでした。Windows のマイクの許可と既定の入力デバイスを確認してください。</sys:String>
     <sys:String x:Key="Tools.Capture.NoWindow">キャプチャー可能なウィンドウがありません。</sys:String>
     <sys:String x:Key="Tools.Capture.PickRectangle">ドラッグして範囲を選択します。Esc キーでキャンセルできます。</sys:String>
     <sys:String x:Key="Tools.Capture.PickPolygon">クリックで頂点を追加し、ダブルクリックまたは Enter で確定します。右クリックで頂点を取り消し、Esc でキャンセルします。</sys:String>

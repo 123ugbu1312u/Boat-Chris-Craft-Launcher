@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Diagnostics;
+using BCCL.Core.App;
 
 namespace BCCL;
 
@@ -12,9 +12,6 @@ public partial class FormMain
 {
     private const double NavigationEdgeWidth = 76;
     private bool navigationExpanded;
-    private bool navigationRendering;
-    private long navigationStartTick;
-    private double navigationFromWidth, navigationTargetWidth, navigationDurationMs;
     private MyPageLeft? multiplayerLeft;
     private PageMultiplayerOriginal? multiplayerPage;
 
@@ -31,9 +28,9 @@ public partial class FormMain
         foreach (var item in PanTitleSelect.Children.OfType<MyRadioButton>())
             item.LabText.Opacity = 0d;
         Loaded += (_, _) => UpdateNavigationDockSize();
+        DpiChanged += (_, _) => UpdateNavigationDockSize();
         BCCL.Core.App.Localization.LocalizationService.LanguageChanged += NavigationLanguageChanged;
         Closed += (_, _) => BCCL.Core.App.Localization.LocalizationService.LanguageChanged -= NavigationLanguageChanged;
-        Closed += (_, _) => StopNavigationRendering();
         AddHandler(Mouse.PreviewMouseDownEvent, new MouseButtonEventHandler(NavigationDock_PreviewMouseDown), true);
         Deactivated += (_, _) => SetNavigationExpanded(false);
     }
@@ -77,7 +74,6 @@ public partial class FormMain
         if (NavigationSlide is null || NavigationDock is null || PanTitle is null ||
             PanTitleSelect is null || LabNavigationBrand is null || WorkspaceViewport is null) return;
         PanTitle.Width = GetNavigationExpandedWidth();
-        StopNavigationRendering();
         NavigationDock.Width = navigationExpanded ? PanTitle.Width : NavigationEdgeWidth;
         NavigationSlide.BeginAnimation(TranslateTransform.XProperty, null);
         NavigationSlide.X = 0;
@@ -103,23 +99,15 @@ public partial class FormMain
     {
         if (!IsHitTestVisible || navigationExpanded == expanded) return;
         navigationExpanded = expanded;
-        PanTitle.Width = GetNavigationExpandedWidth();
         var target = expanded ? PanTitle.Width : NavigationEdgeWidth;
         var current = NavigationDock.Width;
         var edgeOpacity = expanded ? 0d : 1d;
-        StopNavigationRendering();
-        NavigationDock.BeginAnimation(WidthProperty, null);
-        // The icon rail stays in place while the text drawer opens. A single
-        // acceleration/deceleration curve avoids the old overshoot and keeps
-        // reversal continuous, even when Windows client-area animation is off.
-        var distance = Math.Abs(target - current);
-        navigationFromWidth = current;
-        navigationTargetWidth = target;
-        navigationDurationMs = Math.Max(100, (expanded ? 280 : 220) * distance /
-            Math.Max(1, PanTitle.Width - NavigationEdgeWidth));
-        navigationStartTick = Stopwatch.GetTimestamp();
-        navigationRendering = true;
-        CompositionTarget.Rendering += NavigationRendering;
+        var frameRate = Math.Clamp(Config.System.AnimationFpsLimit, 0, 59) + 1;
+        // Apply width changes on WPF's animation clock, before layout. Changing Width
+        // from Rendering invalidates the layout WPF has already prepared for that frame.
+        NavigationDock.Width = target;
+        NavigationDock.BeginAnimation(WidthProperty,
+            CreateNavigationWidthAnimation(current, target, PanTitle.Width, expanded, frameRate));
         foreach (var item in PanTitleSelect.Children.OfType<MyRadioButton>())
         {
             // Keep text hidden behind the collapsed rail despite the tighter gap.
@@ -138,26 +126,27 @@ public partial class FormMain
             TimeSpan.FromMilliseconds(220)) { FillBehavior = FillBehavior.Stop });
     }
 
-    private void StopNavigationRendering()
+    private void FreezeNavigationWidth()
     {
-        if (!navigationRendering) return;
-        CompositionTarget.Rendering -= NavigationRendering;
-        navigationRendering = false;
+        if (NavigationDock is null) return;
+        var width = NavigationDock.Width;
+        NavigationDock.BeginAnimation(WidthProperty, null);
+        NavigationDock.Width = width;
     }
 
-    private void NavigationRendering(object? sender, EventArgs e)
+    internal static DoubleAnimation CreateNavigationWidthAnimation(double from, double to, double expandedWidth,
+        bool expanding, int frameRate)
     {
-        var progress = Stopwatch.GetElapsedTime(navigationStartTick).TotalMilliseconds / navigationDurationMs;
-        // Update the real layout on every presented frame, including the page width.
-        // Never freeze the page or defer its final reflow to a completion callback.
-        NavigationDock.Width = GetNavigationFrameWidth(navigationFromWidth, navigationTargetWidth, progress);
-        if (progress >= 1) StopNavigationRendering();
-    }
-
-    internal static double GetNavigationFrameWidth(double from, double to, double progress)
-    {
-        var t = Math.Clamp(progress, 0, 1);
-        var eased = t < 0.5 ? 4 * t * t * t : 1 - Math.Pow(-2 * t + 2, 3) / 2;
-        return from + (to - from) * eased;
+        var duration = Math.Max(100, (expanding ? 280 : 220) * Math.Abs(to - from) /
+            Math.Max(1, expandedWidth - NavigationEdgeWidth));
+        var animation = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(duration))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
+            FillBehavior = FillBehavior.Stop
+        };
+        // At the default setting let the clock follow WPF's render cadence without
+        // quantizing its ticks. Honor lower frame-rate limits chosen by the user.
+        if (frameRate < 60) Timeline.SetDesiredFrameRate(animation, frameRate);
+        return animation;
     }
 }

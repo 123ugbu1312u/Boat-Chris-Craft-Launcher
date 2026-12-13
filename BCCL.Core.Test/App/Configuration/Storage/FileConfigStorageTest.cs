@@ -65,6 +65,38 @@ public class FileConfigStorageTest
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void TwoWindowsPreserveIndependentEdits(bool yaml)
+    {
+        var root = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var path = Path.Combine(root, yaml ? "config.yml" : "config.json");
+            IKeyValueFileProvider Open() => yaml ? new YamlFileProvider(path) : new JsonFileProvider(path);
+            var initial = Open();
+            initial.Set("Deleted", "old");
+            initial.Set("Untouched", "keep");
+            initial.Sync();
+
+            var first = new FileConfigStorage(Open());
+            var second = new FileConfigStorage(Open());
+            first.Delete("Deleted");
+            first.SetValue("FirstWindow", "one");
+            second.SetValue("SecondWindow", "two");
+            first.Stop();
+            second.Stop();
+
+            var saved = Open();
+            Assert.AreEqual("one", saved.Get<string>("FirstWindow"));
+            Assert.AreEqual("two", saved.Get<string>("SecondWindow"));
+            Assert.AreEqual("keep", saved.Get<string>("Untouched"));
+            Assert.IsFalse(saved.Exists("Deleted"));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [TestMethod]
     public void AtomicConfigWriteAndPermissionProbePreserveExistingFiles()
     {
         var root = Directory.CreateTempSubdirectory().FullName;

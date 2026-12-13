@@ -114,7 +114,7 @@
                               Title="{DynamicResource Instance.Left.Mod}"
                               SvgIcon="lucide/puzzle" />
             <local:MyListItem x:Name="ItemResourcePack" LogoScale="0.85" IsScaleAnimationEnabled="False"
-                              Check="PageCheck"
+                              Check="PageCheck" AnimateSelectionHighlight="True"
                               Type="RadioBox" MinPaddingRight="35" Height="36" VerticalAlignment="Top"
                               Title="{DynamicResource Instance.Left.ResourcePacks}"
                               Tag="7"
@@ -130,7 +130,7 @@
                 </local:MyListItem.Buttons>
             </local:MyListItem>
             <local:MyListItem x:Name="ItemShader" LogoScale="1.15" IsScaleAnimationEnabled="False" Type="RadioBox"
-                              Check="PageCheck"
+                              Check="PageCheck" AnimateSelectionHighlight="True"
                               MinPaddingRight="35" Height="36" VerticalAlignment="Top"
                               Title="{DynamicResource Instance.Left.Shaders}" Tag="8"
                               SvgIcon="lucide/sparkles">

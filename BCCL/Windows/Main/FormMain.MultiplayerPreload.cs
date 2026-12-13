@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using BCCL.Core.App.Essentials;
 using BCCL.Core.App.IoC;
 using BCCL.Multiplayer.Original;
 
@@ -24,7 +25,7 @@ public partial class FormMain
 
     private void PreloadMultiplayerWorkspace()
     {
-        if (closeRequested || Lifecycle.HasShutdownStarted || multiplayerPage is not null ||
+        if (closeRequested || Lifecycle.HasShutdownStarted || SingleInstanceService.IsAdditionalWindow || multiplayerPage is not null ||
             !MCTierPrerequisites.HasWebView2()) return;
 
         ModBase.Log("[Multiplayer] 开始后台预加载联机界面", ModBase.LogLevel.Debug);

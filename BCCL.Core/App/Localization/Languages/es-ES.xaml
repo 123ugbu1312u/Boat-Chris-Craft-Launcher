@@ -100,6 +100,12 @@
     <sys:String x:Key="Tools.Capture.ResizePanels">Ajustar el ancho de los paneles</sys:String>
     <sys:String x:Key="Tools.Capture.NumberRange">Introduce un número entero entre 1 y {0}.</sys:String>
     <sys:String x:Key="Tools.Capture.SelectWindow">Seleccionar una ventana para capturar</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher">Ocultar la ventana de BCCL</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher.Help">Minimiza BCCL al iniciar la grabación y lo restaura al terminar. Puedes abrir los controles desde la barra de tareas.</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher.ScreenshotHelp">Minimiza BCCL antes de la captura y lo restaura al terminar.</sys:String>
+    <sys:String x:Key="Tools.Capture.IncludePointer">Mostrar el puntero del ratón</sys:String>
+    <sys:String x:Key="Tools.Capture.IncludeMicrophone">Activar el micrófono</sys:String>
+    <sys:String x:Key="Tools.Capture.MicrophoneUnavailable">No se pudo grabar el micrófono. Comprueba sus permisos y el dispositivo de entrada predeterminado en Windows.</sys:String>
     <sys:String x:Key="Tools.Capture.NoWindow">No hay ventanas disponibles para capturar.</sys:String>
     <sys:String x:Key="Tools.Capture.PickRectangle">Arrastra para seleccionar un rectángulo. Pulsa Esc para cancelar.</sys:String>
     <sys:String x:Key="Tools.Capture.PickPolygon">Haz clic para añadir puntos. Haz doble clic o pulsa Intro para terminar. Clic derecho para retirar un punto, Esc para cancelar.</sys:String>

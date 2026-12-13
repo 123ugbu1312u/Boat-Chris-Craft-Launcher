@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -1075,6 +1076,7 @@ public static class ModMain
 
     private static bool isTaskTempCleared;
     private static bool isTaskTempClearing;
+    private static readonly string TaskTempSession = $"Process-{Environment.ProcessId}-{Guid.NewGuid():N}";
 
     /// <summary>
     ///     尝试清理任务缓存文件夹。
@@ -1089,8 +1091,8 @@ public static class ModMain
             try
             {
                 ModBase.Log("[System] 开始清理任务缓存文件夹");
-                ModBase.DeleteDirectory(Path.Combine(SystemPaths.DriveLetter, "ProgramData", "BCCL", "TaskTemp"));
-                ModBase.DeleteDirectory($@"{ModBase.pathTemp}TaskTemp\");
+                ClearExitedTaskFolders(Path.Combine(SystemPaths.DriveLetter, "ProgramData", "BCCL", "TaskTemp"));
+                ClearExitedTaskFolders(Path.Combine(ModBase.pathTemp, "TaskTemp"));
                 ModBase.Log("[System] 已清理任务缓存文件夹");
             }
             catch (Exception ex)
@@ -1110,6 +1112,19 @@ public static class ModMain
         }
     }
 
+    private static void ClearExitedTaskFolders(string root)
+    {
+        if (!Directory.Exists(root)) return;
+        foreach (var directory in Directory.EnumerateDirectories(root, "Process-*"))
+        {
+            var parts = Path.GetFileName(directory).Split('-');
+            if (parts.Length != 3 || !int.TryParse(parts[1], out var pid) || pid <= 0 ||
+                !Guid.TryParseExact(parts[2], "N", out _)) continue;
+            try { using var process = Process.GetProcessById(pid); }
+            catch (ArgumentException) { ModBase.DeleteDirectory(directory); }
+        }
+    }
+
     /// <summary>
     ///     申请一个可用于任务缓存的临时文件夹，以 \ 结尾。这些文件夹无需进行后续清理。
     ///     若所有缓存位置均没有权限，会抛出异常。
@@ -1123,7 +1138,7 @@ public static class ModMain
         {
             try
             {
-                resultFolder = $@"{ModBase.pathTemp}TaskTemp\{ModBase.GetUuid()}-{RandomUtils.NextInt(0, 1000000)}\";
+                resultFolder = $@"{ModBase.pathTemp}TaskTemp\{TaskTempSession}\{ModBase.GetUuid()}-{RandomUtils.NextInt(0, 1000000)}\";
                 if (requireNonSpace && resultFolder.Contains(" "))
                     break; // 带空格
                 Directory.CreateDirectory(resultFolder);
@@ -1137,7 +1152,8 @@ public static class ModMain
 
         // 使用备用路径
         resultFolder =
-            Path.Combine(SystemPaths.DriveLetter, "ProgramData", "BCCL", "TaskTemp", $"{ModBase.GetUuid()}-{RandomUtils.NextInt(0, 1000000)}");
+            Path.Combine(SystemPaths.DriveLetter, "ProgramData", "BCCL", "TaskTemp", TaskTempSession,
+                $"{ModBase.GetUuid()}-{RandomUtils.NextInt(0, 1000000)}");
         Directory.CreateDirectory(resultFolder);
         ModBase.CheckPermission(resultFolder);
         return resultFolder;

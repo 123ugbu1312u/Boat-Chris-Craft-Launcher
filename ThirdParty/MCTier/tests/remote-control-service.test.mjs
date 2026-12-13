@@ -77,6 +77,7 @@ function installBrowserMocks({ capture, randomUUID = () => 'test-uuid', peerConn
           this.connectionState = 'new';
           this.signalingState = 'stable';
           this.remoteDescription = null;
+          this.senders = [];
           peerConnections.push(this);
         }
 
@@ -89,6 +90,22 @@ function installBrowserMocks({ capture, randomUUID = () => 'test-uuid', peerConn
         }
 
         addTransceiver() {}
+
+        addTrack(track) {
+          const sender = {
+            track,
+            parameters: { encodings: [{}] },
+            getParameters() { return this.parameters; },
+            async setParameters(parameters) { this.parameters = parameters; },
+          };
+          this.senders.push(sender);
+        }
+
+        getSenders() { return this.senders; }
+
+        async setRemoteDescription(description) { this.remoteDescription = description; }
+
+        async createAnswer() { return { type: 'answer', sdp: 'answer' }; }
 
         async createOffer() {
           return { type: 'offer', sdp: `offer-${peerConnections.length}` };
@@ -145,6 +162,35 @@ test('capture denial rolls back and allows a later request', async () => {
   remoteControlService.stopControl(false);
   assert.equal(remoteControlService.getRole(), 'idle');
   assert.equal(mocks.events.filter((event) => event.type === 'rc-incoming-request').length, 2);
+});
+
+test('remote desktop preserves source detail with a separate capture and encoder profile', async () => {
+  const peerConnections = [];
+  const track = { kind: 'video', contentHint: '', stop() {} };
+  let requestedQuality;
+  const mocks = installBrowserMocks({
+    peerConnections,
+    capture: async (quality) => {
+      requestedQuality = quality;
+      return { getVideoTracks: () => [track], getTracks: () => [track] };
+    },
+  });
+  const { remoteControlService } = await loadService(mocks.websocket);
+  remoteControlService.initialize('local', 'Local', mocks.websocket);
+  remoteControlService.handleRequest('sid-quality', 'peer', 'Peer', 'local');
+  try {
+    await remoteControlService.acceptControl('sid-quality', 'peer', 'Peer');
+    await remoteControlService.handleOffer('sid-quality', 'peer', 'local', 'offer');
+    assert.equal(requestedQuality.resolution, 1440);
+    assert.equal(requestedQuality.frameRate, 30);
+    assert.equal(track.contentHint, 'detail');
+    const parameters = peerConnections[0].getSenders()[0].parameters;
+    assert.equal(parameters.degradationPreference, 'maintain-resolution');
+    assert.equal(parameters.encodings[0].maxBitrate, 8_000_000);
+    assert.equal(mocks.sent.at(-1).type, 'remote-control-answer');
+  } finally {
+    remoteControlService.stopControl(false);
+  }
 });
 
 test('pending request stop invalidates delayed accept', async () => {
@@ -284,10 +330,12 @@ test('a streamless video track opens the desktop viewer', async () => {
   remoteControlService.requestControl('peer', 'Peer');
   await remoteControlService.handleAccept(mocks.sent.at(-1).sessionId, 'peer', 'local');
   const track = { kind: 'video' };
-  peerConnections[0].ontrack({ track, streams: [] });
+  const receiver = { jitterBufferTarget: null };
+  peerConnections[0].ontrack({ track, streams: [], receiver });
   const streamEvent = mocks.events.find((event) => event.type === 'rc-stream');
   assert.deepEqual(streamEvent.detail.stream.tracks, [track]);
   remoteControlService.stopControl(false);
+  assert.equal(receiver.jitterBufferTarget, 0);
 });
 
 test('late EasyTier discovery cannot create a peer connection for a stopped session', async () => {

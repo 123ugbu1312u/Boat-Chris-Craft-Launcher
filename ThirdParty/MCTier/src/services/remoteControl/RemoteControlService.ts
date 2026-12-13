@@ -11,7 +11,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { isSignalingSocketRegistered } from '../signaling/registeredSocket';
 import { isSafeIdentifier, isSafeSessionId, sanitizeUntrustedText } from '../../security/trustBoundary';
 import { requestNativeScreen } from '../screenShare/nativeCapture';
-import { DEFAULT_SCREEN_QUALITY } from '../screenShare/quality';
+import { screenSenderLimits, type ScreenShareQuality } from '../screenShare/quality';
 
 export type RemoteInputEvent =
   | { kind: 'relative-move'; dx: number; dy: number }
@@ -39,6 +39,7 @@ const RTC_CONFIG: RTCConfiguration = {
 };
 
 const MAX_REMOTE_INPUT_EVENTS = 128;
+const REMOTE_SCREEN_QUALITY: ScreenShareQuality = { resolution: 1440, frameRate: 30, bitrateMbps: 0 };
 
 class RemoteControlService {
   private playerId = '';
@@ -207,7 +208,7 @@ class RemoteControlService {
       const captureAbort = new AbortController();
       this.captureAbort = captureAbort;
       // 先保存在局部变量，避免旧授权 Promise 覆盖后续新会话的 localStream。
-      const stream = await requestNativeScreen(DEFAULT_SCREEN_QUALITY, true, captureAbort.signal);
+      const stream = await requestNativeScreen(REMOTE_SCREEN_QUALITY, true, captureAbort.signal);
       // 用户授权期间对端可能已经停止或会话被本地清理，不能把迟到的媒体流重新挂回旧会话。
       if (!this.isCurrentPeerMessage(sessionId, controllerId, this.playerId)) {
         stream.getTracks().forEach((track) => track.stop());
@@ -216,7 +217,7 @@ class RemoteControlService {
       this.localStream = stream;
       const vt = stream.getVideoTracks()[0];
       if (vt) {
-        vt.contentHint = 'motion';
+        vt.contentHint = 'detail';
         vt.onended = () => {
           if (this.isCurrentPeerSession(sessionId, controllerId) && this.localStream === stream) this.stopControl();
         };
@@ -367,6 +368,8 @@ class RemoteControlService {
     pc.addTransceiver('video', { direction: 'recvonly' });
     pc.ontrack = (e) => {
       if (!this.isCurrentPeerSession(expectedSessionId, expectedPeerId, pc) || e.track.kind !== 'video') return;
+      // Request minimum playout delay for interactive video; the browser still manages network jitter.
+      if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 0;
       this.remoteVideoTrackReceived = true;
       this.clearConnectionTimeoutIfReady(pc);
       const stream = e.streams?.[0] ?? new MediaStream([e.track]);
@@ -452,6 +455,19 @@ class RemoteControlService {
       if (!this.isCurrentPeerSession(expectedSessionId, expectedPeerId, pc)) {
         pc.close();
         return;
+      }
+      for (const sender of pc.getSenders()) {
+        if (sender.track?.kind !== 'video') continue;
+        const parameters = sender.getParameters();
+        if (!parameters.encodings.length) continue;
+        parameters.degradationPreference = 'maintain-resolution';
+        for (const encoding of parameters.encodings) {
+          Object.assign(encoding, screenSenderLimits(REMOTE_SCREEN_QUALITY, true));
+        }
+        await sender.setParameters(parameters).catch((error) => {
+          console.warn('远程画面编码参数设置失败', error);
+        });
+        if (!this.isCurrentPeerSession(expectedSessionId, expectedPeerId, pc)) return;
       }
       this.send({
         type: 'remote-control-answer',

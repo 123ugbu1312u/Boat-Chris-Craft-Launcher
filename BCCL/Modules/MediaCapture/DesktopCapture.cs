@@ -16,15 +16,17 @@ internal sealed class DesktopCapture : IDisposable
 {
     private const uint Copy = 0x00CC0020, CopyLayered = 0x40CC0020, Clear = 0x00000042;
     private readonly CaptureTarget target;
+    private readonly bool includePointer;
     private readonly nint desktop;
     private readonly Surface output;
     private Surface? window;
     private nint clip;
     private readonly Int32Rect fit;
 
-    public DesktopCapture(CaptureTarget target, int width, int height)
+    public DesktopCapture(CaptureTarget target, int width, int height, bool includePointer = false)
     {
         this.target = target;
+        this.includePointer = includePointer;
         fit = Fit(target.Bounds.Width, target.Bounds.Height, width, height);
         desktop = GetDC(0);
         try
@@ -55,6 +57,7 @@ internal sealed class DesktopCapture : IDisposable
     public nint Grab()
     {
         var bounds = target.Bounds;
+        var screenBounds = bounds;
         var source = desktop;
         var stretch = fit;
         var copyMode = CopyLayered;
@@ -70,6 +73,7 @@ internal sealed class DesktopCapture : IDisposable
             }
             PatBlt(window.Dc, 0, 0, frame.Width, frame.Height, Clear);
             if (!PrintWindow(target.Window, window.Dc, 2) && !PrintWindow(target.Window, window.Dc, 0)) return 0;
+            screenBounds = frame;
             bounds = new Int32Rect(0, 0, frame.Width, frame.Height);
             stretch = Fit(frame.Width, frame.Height, output.Width, output.Height);
             source = window.Dc;
@@ -81,10 +85,46 @@ internal sealed class DesktopCapture : IDisposable
         if (clip != 0) SelectClipRgn(output.Dc, clip);
         var ok = StretchBlt(output.Dc, stretch.X, stretch.Y, stretch.Width, stretch.Height,
             source, bounds.X, bounds.Y, bounds.Width, bounds.Height, copyMode);
+        if (ok && includePointer) DrawPointer(screenBounds, stretch);
         if (clip != 0) SelectClipRgn(output.Dc, 0);
         if (!ok) throw new IOException("StretchBlt failed.");
         GdiFlush();
         return output.Pixels;
+    }
+
+    private void DrawPointer(Int32Rect source, Int32Rect destination)
+    {
+        var cursor = new CursorInfo { Size = Marshal.SizeOf<CursorInfo>() };
+        if (!GetCursorInfo(ref cursor) || (cursor.Flags & 1) == 0) return;
+        var x = cursor.Position.X - source.X;
+        var y = cursor.Position.Y - source.Y;
+        if (x < 0 || y < 0 || x >= source.Width || y >= source.Height) return;
+        var sx = (double)destination.Width / source.Width;
+        var sy = (double)destination.Height / source.Height;
+        if (clip != 0 && !PtInRegion(clip, destination.X + (int)(x * sx), destination.Y + (int)(y * sy))) return;
+        if (!GetIconInfo(cursor.Handle, out var icon)) return;
+        try
+        {
+            var color = icon.Color != 0;
+            if (GetObject(color ? icon.Color : icon.Mask, Marshal.SizeOf<NativeBitmap>(), out var size) == 0) return;
+            var dc = SaveDC(output.Dc);
+            if (dc == 0) return;
+            try
+            {
+                IntersectClipRect(output.Dc, destination.X, destination.Y,
+                    destination.X + destination.Width, destination.Y + destination.Height);
+                DrawIconEx(output.Dc, destination.X + (int)Math.Round((x - icon.HotX) * sx),
+                    destination.Y + (int)Math.Round((y - icon.HotY) * sy), cursor.Handle,
+                    Math.Max(1, (int)Math.Round(size.Width * sx)),
+                    Math.Max(1, (int)Math.Round(size.Height * sy / (color ? 1 : 2))), 0, 0, 3);
+            }
+            finally { RestoreDC(output.Dc, dc); }
+        }
+        finally
+        {
+            if (icon.Mask != 0) DeleteObject(icon.Mask);
+            if (icon.Color != 0) DeleteObject(icon.Color);
+        }
     }
 
     public void SavePng(string path)
@@ -213,6 +253,14 @@ internal sealed class DesktopCapture : IDisposable
     }
 
     [StructLayout(LayoutKind.Sequential)] private readonly record struct NativePoint(int X, int Y);
+    [StructLayout(LayoutKind.Sequential)] private struct CursorInfo { public int Size, Flags; public nint Handle; public NativePoint Position; }
+    [StructLayout(LayoutKind.Sequential)] private struct IconInfo { public int IsIcon, HotX, HotY; public nint Mask, Color; }
+    [StructLayout(LayoutKind.Sequential)] private struct NativeBitmap
+    {
+        public int Type, Width, Height, WidthBytes;
+        public ushort Planes, BitsPerPixel;
+        public nint Bits;
+    }
     [StructLayout(LayoutKind.Sequential)] private struct NativeRect
     {
         public int Left, Top, Right, Bottom;
@@ -242,6 +290,9 @@ internal sealed class DesktopCapture : IDisposable
     [DllImport("user32.dll")] private static extern bool GetWindowRect(nint handle, out NativeRect rect);
     [DllImport("user32.dll")] private static extern nint MonitorFromPoint(NativePoint point, uint flags);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out NativePoint point);
+    [DllImport("user32.dll")] private static extern bool GetCursorInfo(ref CursorInfo cursor);
+    [DllImport("user32.dll")] private static extern bool GetIconInfo(nint handle, out IconInfo icon);
+    [DllImport("user32.dll")] private static extern bool DrawIconEx(nint dc, int x, int y, nint icon, int width, int height, uint frame, nint brush, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "GetMonitorInfoW")] private static extern bool GetMonitorInfoEx(nint monitor, ref MonitorInfoEx info);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(nint hwnd, nint after, int x, int y, int width, int height, uint flags);
@@ -259,6 +310,11 @@ internal sealed class DesktopCapture : IDisposable
     [DllImport("gdi32.dll")] private static extern bool DeleteDC(nint dc);
     [DllImport("gdi32.dll")] private static extern bool GdiFlush();
     [DllImport("gdi32.dll")] private static extern int SelectClipRgn(nint dc, nint region);
+    [DllImport("gdi32.dll", EntryPoint = "GetObjectW")] private static extern int GetObject(nint obj, int size, out NativeBitmap bitmap);
+    [DllImport("gdi32.dll")] private static extern int SaveDC(nint dc);
+    [DllImport("gdi32.dll")] private static extern bool RestoreDC(nint dc, int saved);
+    [DllImport("gdi32.dll")] private static extern int IntersectClipRect(nint dc, int left, int top, int right, int bottom);
+    [DllImport("gdi32.dll")] private static extern bool PtInRegion(nint region, int x, int y);
     [DllImport("gdi32.dll")] private static extern nint CreatePolygonRgn(NativePoint[] points, int count, int mode);
     [DllImport("gdi32.dll")] private static extern int SetStretchBltMode(nint dc, int mode);
     [DllImport("gdi32.dll")] private static extern bool SetBrushOrgEx(nint dc, int x, int y, nint previous);

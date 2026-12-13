@@ -3541,6 +3541,12 @@
     <sys:String x:Key="Tools.Capture.ResizePanels">調整截圖與錄影面板的寬度</sys:String>
     <sys:String x:Key="Tools.Capture.NumberRange">請輸入 1 到 {0} 之間的整數。</sys:String>
     <sys:String x:Key="Tools.Capture.SelectWindow">選擇要擷取的視窗</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher">隱藏 BCCL 視窗</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher.Help">開始錄影時將 BCCL 最小化，結束後還原。錄影期間可從工作列開啟控制介面。</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher.ScreenshotHelp">擷取螢幕前將 BCCL 最小化，完成後還原。</sys:String>
+    <sys:String x:Key="Tools.Capture.IncludePointer">顯示滑鼠指標</sys:String>
+    <sys:String x:Key="Tools.Capture.IncludeMicrophone">開啟麥克風</sys:String>
+    <sys:String x:Key="Tools.Capture.MicrophoneUnavailable">無法錄製麥克風音訊。請檢查 Windows 的麥克風權限與預設輸入裝置。</sys:String>
     <sys:String x:Key="Tools.Capture.NoWindow">沒有可擷取的視窗。</sys:String>
     <sys:String x:Key="Tools.Capture.PickRectangle">拖曳選取矩形區域。按 Esc 取消。</sys:String>
     <sys:String x:Key="Tools.Capture.PickPolygon">按一下新增頂點，按兩下或按 Enter 完成。按右鍵復原頂點，Esc 取消。</sys:String>

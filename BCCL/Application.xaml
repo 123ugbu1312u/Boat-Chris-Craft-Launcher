@@ -81,6 +81,7 @@
             <sys:Double x:Key="GlassStrength">0.6</sys:Double>
             <sys:Boolean x:Key="GlassButtonsEnabled">True</sys:Boolean>
             <sys:Boolean x:Key="CapsuleButtonsEnabled">True</sys:Boolean>
+            <CornerRadius x:Key="LaunchCustomInfoCornerRadius">14</CornerRadius>
             <Style x:Key="SidebarNavigationItemStyle" TargetType="local:MyListItem">
                 <Setter Property="CapsuleHighlight" Value="{DynamicResource CapsuleButtonsEnabled}" />
             </Style>

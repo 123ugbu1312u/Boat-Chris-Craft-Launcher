@@ -111,7 +111,9 @@ public static class LiquidGlassTheme
         var strength = enabled ? EffectiveTransparency / 100d : 0d;
         var glassButtons = enabled && Config.Preference.GlassButtons;
         resources["GlassButtonsEnabled"] = glassButtons;
-        resources["CapsuleButtonsEnabled"] = Config.Preference.CapsuleButtons;
+        var capsuleButtons = Config.Preference.CapsuleButtons;
+        resources["CapsuleButtonsEnabled"] = capsuleButtons;
+        resources["LaunchCustomInfoCornerRadius"] = new CornerRadius(capsuleButtons ? 14d : 0d);
         resources["GlassButtonVisibility"] = glassButtons ? Visibility.Visible : Visibility.Collapsed;
         ApplyBorders();
         resources["GlassStrength"] = strength;

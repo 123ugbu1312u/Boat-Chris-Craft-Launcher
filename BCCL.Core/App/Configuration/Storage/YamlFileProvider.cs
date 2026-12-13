@@ -25,7 +25,7 @@ public class YamlFileProvider : CommonFileProvider, IEnumerableKeyProvider
     private static YamlMappingNode? _LoadFile(string path)
     {
         if (!File.Exists(path)) return null;
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var reader = new StreamReader(stream, Encoding.UTF8);
         try
         {

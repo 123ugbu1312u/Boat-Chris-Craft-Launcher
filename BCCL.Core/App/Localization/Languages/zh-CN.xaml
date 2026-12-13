@@ -3630,6 +3630,12 @@
     <sys:String x:Key="Tools.Capture.ResizePanels">调整截图和录屏面板的宽度</sys:String>
     <sys:String x:Key="Tools.Capture.NumberRange">请输入 1 到 {0} 之间的整数。</sys:String>
     <sys:String x:Key="Tools.Capture.SelectWindow">选择要捕获的窗口</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher">隐藏BCCL窗口</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher.Help">录制开始时最小化 BCCL，结束后恢复。录制期间可以从任务栏打开控制界面。</sys:String>
+    <sys:String x:Key="Tools.Capture.HideLauncher.ScreenshotHelp">截图前最小化 BCCL，完成后恢复。</sys:String>
+    <sys:String x:Key="Tools.Capture.IncludePointer">显示鼠标指针</sys:String>
+    <sys:String x:Key="Tools.Capture.IncludeMicrophone">打开麦克风</sys:String>
+    <sys:String x:Key="Tools.Capture.MicrophoneUnavailable">无法录制麦克风。请检查 Windows 的麦克风权限和默认输入设备。</sys:String>
     <sys:String x:Key="Tools.Capture.NoWindow">没有可捕获的窗口。</sys:String>
     <sys:String x:Key="Tools.Capture.PickRectangle">拖动选择矩形区域。按 Esc 取消。</sys:String>
     <sys:String x:Key="Tools.Capture.PickPolygon">单击添加顶点，双击或按 Enter 完成。右键撤销顶点，Esc 取消。</sys:String>

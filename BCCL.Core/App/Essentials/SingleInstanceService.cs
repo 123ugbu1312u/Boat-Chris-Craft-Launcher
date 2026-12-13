@@ -18,6 +18,7 @@ public sealed partial class SingleInstanceService
 {
     private static FileStream? _lockStream;
     private static Mutex? _instance;
+    public static bool IsAdditionalWindow { get; private set; }
     private static readonly string[] _LockPaths =
     [
         Path.Combine(Paths.SharedLocalData, "instance.lock"),
@@ -39,7 +40,7 @@ public sealed partial class SingleInstanceService
     [LifecycleStart]
     private static void _Start()
     {
-        // Keep one instance per user even when Windows denies one of the lock directories.
+        // Keep one command-line destination per user. An ordinary launch can open another window.
         var identity = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(_LockPaths[0].ToUpperInvariant())));
         var mutexName = $@"Global\BCCL.Instance.{identity}";
         try
@@ -48,7 +49,14 @@ public sealed partial class SingleInstanceService
             if (!first)
             {
                 instance.Dispose();
-                _ForwardAndExit();
+                if (Basics.CommandLineArguments.Length == 0)
+                {
+                    IsAdditionalWindow = true;
+                    Lifecycle.PendingLogFileName = $"LastPending_{Basics.CurrentProcessId}.log";
+                    Context.Info("已有 BCCL 窗口，继续打开新窗口");
+                }
+                else
+                    _ForwardAndExit();
                 return;
             }
             _instance = instance;

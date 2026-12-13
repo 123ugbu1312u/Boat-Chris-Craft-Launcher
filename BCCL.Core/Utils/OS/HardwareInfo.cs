@@ -73,10 +73,8 @@ public static class HardwareInfo
 
         lock (_Lock)
         {
-            if (cpuName is not null)
-                CPUName = cpuName;
-            if (gpuList.Count > 0)
-                GPUs = gpuList;
+            CPUName = cpuName ?? "Unknown";
+            GPUs = gpuList;
         }
         LogWrapper.Info("已获取系统硬件信息");
     }
