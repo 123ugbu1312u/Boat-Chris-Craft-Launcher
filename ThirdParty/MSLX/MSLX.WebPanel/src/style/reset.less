@@ -1,0 +1,119 @@
+// 对部分样式进行重置
+
+#app {
+  height: 100%;
+  overflow: hidden;
+} // 被自己蠢死了喵！原来这样直接能解决移动端问题！
+
+body {
+  color: var(--td-text-color-secondary);
+  font-family: -apple-system, BlinkMacSystemFont, var(--td-font-family);
+  font: var(--td-font-body-medium);
+  -webkit-font-smoothing: antialiased;
+  padding: 0;
+  margin: 0;
+}
+
+pre {
+  font-family: var(--td-font-family);
+}
+
+ul,
+dl,
+li,
+dd,
+dt {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+figure,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.t-button-link,
+a {
+  color: var(--td-brand-color);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color @anim-duration-base @anim-time-fn-easing;
+
+  &:hover {
+    color: var(--td-brand-color-hover);
+  }
+
+  &:active {
+    color: var(--td-brand-color-active);
+  }
+
+  &--active {
+    color: var(--td-brand-color-active);
+  }
+
+  &:focus {
+    text-decoration: none;
+  }
+}
+
+.t-button-link {
+  margin-right: var(--td-comp-margin-xxl);
+
+  &:last-child {
+    margin-right: 0;
+  }
+}
+
+/* 恢复 markdown 编辑器/预览器中的列表样式 */
+.md-editor-preview ul {
+  list-style-type: disc !important;
+  padding-left: 1.5rem !important;
+}
+.md-editor-preview ol {
+  list-style-type: decimal !important;
+  padding-left: 1.5rem !important;
+}
+.md-editor-preview li {
+  list-style: inherit !important;
+}
+.md-editor-preview p {
+  margin-top: 0.75rem !important;
+  margin-bottom: 0.75rem !important;
+}
+
+/* 本地自包含 Markdown 代码高亮样式（适配亮色/暗色主题） */
+.md-editor-preview {
+  .hljs-keyword, .hljs-selector-tag, .hljs-subst { color: #a626a4; }
+  .hljs-string, .hljs-title, .hljs-section, .hljs-attribute, .hljs-literal, .hljs-template-tag, .hljs-template-variable, .hljs-type, .hljs-addition { color: #50a14f; }
+  .hljs-comment, .hljs-quote { color: #a0a1a7; font-style: italic; }
+  .hljs-number, .hljs-regexp, .hljs-link { color: #986801; }
+  .hljs-variable, .hljs-template-variable { color: #e45649; }
+  .hljs-symbol, .hljs-bullet { color: #4078f2; }
+  .hljs-built_in, .hljs-class .hljs-title { color: #c18401; }
+  .hljs-meta { color: #4078f2; }
+  .hljs-deletion { color: #e45649; }
+}
+
+html[theme-mode='dark'] .md-editor-preview,
+html.dark .md-editor-preview {
+  .hljs-keyword, .hljs-selector-tag, .hljs-subst { color: #c678dd; }
+  .hljs-string, .hljs-title, .hljs-section, .hljs-attribute, .hljs-literal, .hljs-template-tag, .hljs-template-variable, .hljs-type, .hljs-addition { color: #98c379; }
+  .hljs-comment, .hljs-quote { color: #5c6370; font-style: italic; }
+  .hljs-number, .hljs-regexp, .hljs-link { color: #d19a66; }
+  .hljs-variable, .hljs-template-variable { color: #e06c75; }
+  .hljs-symbol, .hljs-bullet { color: #61aeee; }
+  .hljs-built_in, .hljs-class .hljs-title { color: #e6c07b; }
+  .hljs-meta { color: #61aeee; }
+  .hljs-deletion { color: #e06c75; }
+}

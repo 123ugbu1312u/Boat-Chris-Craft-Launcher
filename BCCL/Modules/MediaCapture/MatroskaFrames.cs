@@ -4,16 +4,16 @@ using System.Text;
 
 namespace BCCL;
 
-// Timestamps travel with each frame so FFmpeg can repeat frames when capture falls behind.
+// Keep capture timestamps so FFmpeg can preserve the variable frame rate.
 internal sealed class MatroskaFrames(Stream stream, int width, int height, int fps, bool microphone)
 {
     private bool initialized;
 
-    public void Write(ReadOnlySpan<byte> pixels, long milliseconds) => WriteBlock(pixels, milliseconds, 1);
+    public void Write(ReadOnlySpan<byte> pixels, long timestamp) => WriteBlock(pixels, timestamp, 1);
 
-    public void WriteAudio(ReadOnlySpan<byte> pcm, long milliseconds) => WriteBlock(pcm, milliseconds, 2);
+    public void WriteAudio(ReadOnlySpan<byte> pcm, long timestamp) => WriteBlock(pcm, timestamp, 2);
 
-    private void WriteBlock(ReadOnlySpan<byte> data, long milliseconds, byte track)
+    private void WriteBlock(ReadOnlySpan<byte> data, long timestamp, byte track)
     {
         if (!initialized)
         {
@@ -24,9 +24,9 @@ internal sealed class MatroskaFrames(Stream stream, int width, int height, int f
         Span<byte> header = stackalloc byte[23];
         BinaryPrimitives.WriteUInt32BigEndian(header, 0x1F43B675); // Cluster
         BinaryPrimitives.WriteUInt64BigEndian(header[4..], 0x0100000000000000UL | (ulong)(data.Length + 23));
-        header[12] = 0xE7; // Timestamp, in milliseconds
+        header[12] = 0xE7; // Timestamp in 100 microsecond units.
         header[13] = 0x88;
-        BinaryPrimitives.WriteInt64BigEndian(header[14..], milliseconds);
+        BinaryPrimitives.WriteInt64BigEndian(header[14..], timestamp / 1000);
         header[22] = 0xA3; // SimpleBlock
         stream.Write(header);
         WriteSize(stream, data.Length + 4);
@@ -47,7 +47,7 @@ internal sealed class MatroskaFrames(Stream stream, int width, int height, int f
         stream.Write([0x18, 0x53, 0x80, 0x67, 0xFF]); // Segment of unknown length.
         Element(stream, 0x1549A966, info =>
         {
-            Number(info, 0x2AD7B1, 1_000_000);
+            Number(info, 0x2AD7B1, 100_000);
             Text(info, 0x4D80, "BCCL");
             Text(info, 0x5741, "BCCL");
         });
@@ -67,13 +67,13 @@ internal sealed class MatroskaFrames(Stream stream, int width, int height, int f
             Element(track, 0x63A2, data =>
             {
                 using var writer = new BinaryWriter(data, Encoding.UTF8, leaveOpen: true);
-                writer.Write(40); // BITMAPINFOHEADER with top-down BI_RGB frames.
+                writer.Write(40); // BITMAPINFOHEADER for tightly packed NV12.
                 writer.Write(width);
-                writer.Write(-height);
+                writer.Write(height);
                 writer.Write((short)1);
-                writer.Write((short)32);
-                writer.Write(0);
-                writer.Write(checked(width * height * 4));
+                writer.Write((short)12);
+                writer.Write(0x3231564E); // NV12
+                writer.Write(checked(width * height * 3 / 2));
                 writer.Write(new byte[16]);
             });
             Element(track, 0xE0, video =>

@@ -49,7 +49,8 @@ internal static class MCTierAppearance
             {
                 theme = ThemeManager.IsDarkMode ? "dark" : "light",
                 language = LocalizationService.CurrentLanguage.CultureName,
-                background = Hex(background), top = Hex(top), bottom = Hex(bottom)
+                background = Hex(background), top = Hex(top), bottom = Hex(bottom),
+                accent = ThemeManager.AppResources["ColorBrush3"] is SolidColorBrush brush ? Hex(brush.Color) : null
             });
             if (json == published && File.Exists(FilePath)) return;
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);

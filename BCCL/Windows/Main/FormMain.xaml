@@ -1,4 +1,4 @@
-﻿<Window
+<Window
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:BCCL"
@@ -62,10 +62,10 @@
                         </Ellipse.Fill>
                     </Ellipse>
                 </Grid>
-                <Canvas x:Name="ImgBack" IsHitTestVisible="False" Grid.Row="1" Grid.Column="1" ClipToBounds="True"
+                <Canvas x:Name="ImgBack" IsHitTestVisible="False" Grid.RowSpan="2" Grid.ColumnSpan="2" ClipToBounds="True"
                         RenderOptions.BitmapScalingMode="LowQuality">
                     <MediaElement x:Name="VideoBack" LoadedBehavior="Manual" UnloadedBehavior="Stop"
-                                  Width="{Binding ActualWidth, ElementName=PanMain}" Height="{Binding ActualHeight, ElementName=PanMain}"
+                                  Width="{Binding ActualWidth, ElementName=ImgBack}" Height="{Binding ActualHeight, ElementName=ImgBack}"
                                   Stretch="UniformToFill" IsHitTestVisible="False" Visibility="Visible"
                                   MediaEnded="VideoEnded" Volume="0" />
                 </Canvas>
@@ -117,6 +117,9 @@
                                 <local:MyRadioButton x:Name="BtnTitleSelect3" Text="{DynamicResource Main.Tab.Tools}" Tag="3"
                                                      IsNavigationItem="True" Height="44"
                                                      Margin="0,0,0,8" Check="BtnTitleSelect_Click" SvgIcon="lucide/wrench" />
+                                <local:MyRadioButton x:Name="BtnTitleSelect13" Text="{DynamicResource Main.Tab.News}" Tag="13"
+                                                     IsNavigationItem="True" Height="44"
+                                                     Margin="0,0,0,8" Check="BtnTitleSelect_Click" SvgIcon="lucide/scroll-text" />
                                 <local:MyRadioButton x:Name="BtnTitleSelect4" Text="{DynamicResource Tools.Left.Multiplayer}" Tag="4"
                                                      IsNavigationItem="True" Height="44"
                                                      Margin="0,0,0,8" Check="BtnTitleSelect_Click" MouseEnter="MultiplayerIntent" SvgIcon="lucide/network" />
@@ -145,20 +148,20 @@
                     </Grid>
                     <Grid x:Name="PanTitleInner" Visibility="Collapsed" Margin="-16,0,0,0" Opacity="0"
                           HorizontalAlignment="Left" Width="{Binding ActualWidth, ElementName=WindowTitleBar, Mode=OneWay}">
-                        <local:MyIconButton HorizontalAlignment="Left" x:Name="BtnTitleInner" Theme="Color"
+                        <local:MyIconButton HorizontalAlignment="Left" x:Name="BtnTitleInner" Effect="{DynamicResource GlassTextShadow}" Theme="Color"
                                             Margin="22,0,0,0" Height="28" Width="28" Click="BtnTitleInner_Click"
                                             LogoScale="0.87" SvgIcon="lucide/arrow-left" />
                         <TextBlock SnapsToDevicePixels="False" IsHitTestVisible="False" Name="LabTitleInner"
                                    VerticalAlignment="Center" Margin="60,1,240,0" TextTrimming="CharacterEllipsis"
                                    Foreground="{DynamicResource ColorBrush1}" FontSize="14" />
                     </Grid>
-                    <local:MyIconButton x:Name="BtnTitleClose" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    <local:MyIconButton Effect="{DynamicResource GlassTextShadow}" x:Name="BtnTitleClose" HorizontalAlignment="Right" VerticalAlignment="Center"
                                         Height="28" Width="28" Margin="0,0,22,0" Theme="Black" Click="BtnTitleClose_Click"
                                         ToolTip="{DynamicResource Common.Action.Close}" SvgIcon="lucide/x" />
-                    <local:MyIconButton x:Name="BtnTitleMin" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    <local:MyIconButton Effect="{DynamicResource GlassTextShadow}" x:Name="BtnTitleMin" HorizontalAlignment="Right" VerticalAlignment="Center"
                                         Height="28" Width="28" Margin="0,0,58,0" Theme="Black" Click="BtnTitleMin_Click"
                                         SvgIcon="lucide/minus" />
-                    <local:MyIconButton x:Name="BtnTitleHelp" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    <local:MyIconButton Effect="{DynamicResource GlassTextShadow}" x:Name="BtnTitleHelp" HorizontalAlignment="Right" VerticalAlignment="Center"
                                         Height="28" Width="28" Margin="0,0,94,0" Theme="Black" Visibility="Collapsed"
                                         Click="BtnTitleHelp_Click" SvgIcon="lucide/circle-help" />
                 </local:AnimatedBackgroundGrid>

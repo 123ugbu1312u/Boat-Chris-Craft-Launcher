@@ -1,0 +1,26 @@
+<local:MyPageRight x:Class="BCCL.PageToolsServerLauncher"
+                   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                   xmlns:local="clr-namespace:BCCL">
+    <Grid x:Name="Dock" Margin="20,14,6,10">
+        <Border x:Name="DetachedNotice" Visibility="Collapsed" CornerRadius="16" Margin="0,0,8,0"
+                Background="{DynamicResource GlassCardFill}" BorderBrush="{DynamicResource GlassEdgeBrush}" BorderThickness="1">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="开服器已在独立窗口中打开" Foreground="{DynamicResource ColorBrush1}" />
+                <Button Content="显示服务器窗口" Style="{StaticResource LauncherActionButton}" Click="ActivateWindow" Padding="22,10" MinHeight="40"
+                        Margin="0,12,0,0" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
+        <Grid x:Name="Workspace">
+            <Grid x:Name="PanelHost" />
+            <Border x:Name="Overlay" CornerRadius="16" Margin="0,0,8,0"
+                    Background="{DynamicResource GlassCardFill}" BorderBrush="{DynamicResource GlassEdgeBrush}" BorderThickness="1">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock x:Name="Status" Foreground="{DynamicResource ColorBrush1}" Text="正在打开开服器…" />
+                    <Button x:Name="Retry" Content="重新连接" Style="{StaticResource LauncherActionButton}" HorizontalAlignment="Center" Visibility="Collapsed"
+                            Padding="14,5" Margin="0,12,0,0" Click="RetryClick" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</local:MyPageRight>

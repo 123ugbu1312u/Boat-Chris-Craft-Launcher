@@ -20,6 +20,9 @@ public partial class PageSpeedLeft
     {
         InitializeComponent();
         Loaded += Page_Loaded;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(watcherInterval) };
+        timer.Tick += (_, _) => Watcher();
+        IsVisibleChanged += (_, _) => timer.IsEnabled = IsVisible;
     }
 
     private void Page_Loaded(object sender, RoutedEventArgs e)
@@ -33,11 +36,6 @@ public partial class PageSpeedLeft
         if (isLoad)
             return;
         isLoad = true;
-
-        // 监控定时器
-        var timer = new DispatcherTimer { Interval = new TimeSpan(0, 0, 0, 0, watcherInterval) };
-        timer.Tick += (_, _) => Watcher();
-        timer.Start();
 
         // 非调试模式隐藏连接数
         if (!ModBase.modeDebug)
@@ -53,11 +51,12 @@ public partial class PageSpeedLeft
     {
         if (ModMain.frmMain.pageCurrent != FormMain.PageType.TaskManager)
             return;
+        var snapshot = ModLoader.loaderTaskbar.ToList();
         try
         {
             #region 更新左边栏
 
-            if (!ModLoader.loaderTaskbar.Any())
+            if (snapshot.Count == 0)
             {
                 // 无任务
                 LabProgress.Text = Lang.Number(1d, "P0");
@@ -68,7 +67,7 @@ public partial class PageSpeedLeft
             else
             {
                 // 有任务，输出基本信息
-                var tasks = ModLoader.loaderTaskbar.Where(l => l.show).ToList(); // 筛选掉启动 MC 的任务（#6270）
+                var tasks = snapshot.Where(l => l.show).ToList(); // 筛选掉启动 MC 的任务（#6270）
                 var rawPercent = tasks.Any()
                     ? ModBase.MathClamp(
                         tasks.Average(l => l.Progress),
@@ -98,7 +97,7 @@ public partial class PageSpeedLeft
             return;
         try
         {
-            foreach (var Loader in ModLoader.loaderTaskbar.ToList())
+            foreach (var Loader in snapshot)
                 TaskRefresh(Loader);
         }
         catch (Exception ex)
@@ -117,12 +116,10 @@ public partial class PageSpeedLeft
             return;
         try
         {
-            // 获取实际加载器列表
-            var loaderList = ((ModLoader.LoaderCombo)loader).GetLoaderList();
-            if (rightCards.ContainsKey(loader.name))
+            if (rightCards.TryGetValue(loader.name, out var existing))
             {
                 // 已有此卡片
-                Grid card = rightCards[loader.name];
+                Grid card = existing;
                 var newValue = loader.Progress + (double)loader.State;
                 if (ModBase.Val(card.Tag) == newValue)
                     return;
@@ -175,6 +172,7 @@ public partial class PageSpeedLeft
                         {
                             #region 进度不同，更新卡片
 
+                            var loaderList = ((ModLoader.LoaderCombo)loader).GetLoaderList();
                             do
                             {
                                 try
@@ -271,6 +269,7 @@ public partial class PageSpeedLeft
                 {
                     #region 没有卡片且未中断或完成，添加新的卡片
 
+                    var loaderList = ((ModLoader.LoaderCombo)loader).GetLoaderList();
                     var cardXAML = $@"
                         <local:MyCard xmlns=""http://schemas.microsoft.com/winfx/2006/xaml/presentation"" xmlns:x=""http://schemas.microsoft.com/winfx/2006/xaml"" xmlns:local=""clr-namespace:BCCL;assembly=BCCL""
                             Tag=""{loader.Progress + (double)loader.State}"" Title=""{ModBase.EscapeXML(loader.name)}"" Margin=""0,0,0,15"">

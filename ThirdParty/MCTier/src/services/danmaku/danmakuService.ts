@@ -153,7 +153,7 @@ class DanmakuService {
     if (builtinId) {
       try {
         const emoji = (await syncBuiltinEmojiItems()).find(item => item.id === builtinId);
-        if (emoji) preview.image = await visualThumbnail(emoji.dataUrl, 'image');
+        if (emoji?.dataUrl) preview.image = await visualThumbnail(emoji.dataUrl, 'image');
       } catch { /* Keep a readable emoji card if the local pack cannot be loaded. */ }
     }
     if (message.type === 'file' && (preview.kind === 'image' || preview.kind === 'video')) {

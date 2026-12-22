@@ -39,6 +39,8 @@ if ($LASTEXITCODE -ne 0) { throw 'BCCL icon generation failed.' }
 & node (Join-Path $PSScriptRoot 'MCTier/Sync-Branding.mjs')
 if ($LASTEXITCODE -ne 0) { throw 'Multiplayer icon synchronization failed.' }
 
+& (Join-Path $PSScriptRoot 'Packaging/Build-MSLX.ps1')
+
 # Bundle the complete verified multiplayer runtime before compiling the launcher.
 # Only the final launcher EXE needs to be copied to the user's computer.
 $multiplayerBundle = & (Join-Path $PSScriptRoot 'MCTier/Pack-SingleFile.ps1')

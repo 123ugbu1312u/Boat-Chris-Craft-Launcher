@@ -16,6 +16,8 @@ test('explicit theme choices remain available and standalone falls back to Windo
 });
 test('host palettes accept only complete literal RGB colors and known themes', () => {
   assert.equal(isHostAppearance(light), true);
+  assert.equal(isHostAppearance({ ...dark, accent: '#12AbEF' }), true);
+  assert.equal(isHostAppearance({ ...light, accent: 'url(bad)' }), false);
   for (const value of [null, {}, { ...light, theme: 'system' }, { ...light, top: 'url(https://example.com)' }, { ...light, bottom: '#fff' }, { ...light, background: '#abcdef; color:red' }])
     assert.equal(isHostAppearance(value), false);
 });

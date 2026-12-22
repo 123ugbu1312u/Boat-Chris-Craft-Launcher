@@ -163,11 +163,80 @@ fn resource_pack_path(app: &tauri::AppHandle) -> Option<PathBuf> {
     candidates.into_iter().find(|path| path.is_file())
 }
 
+const PACK_BYTES: u64 = 103010483;
+const PACK_HASH: &str = "2f538e09f787ab7dfac69120be1a7ddf42ff38c4d8521a62aa445a5dd91882f6";
+const MIRROR: &str = "https://cnb.cool/bccl.dpdns.org/bccl-downloads/-/releases/download/emoji-v3-2f538e09f787ab7d/builtin-v3.pack.gz";
+const FALLBACK: &str = "https://bccl.dpdns.org/emoji/builtin-v3.pack.gz";
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Manifest {
+    version: u32,
+    count: usize,
+    bytes: u64,
+    sha256: String,
+    cnb_mirror: Option<String>,
+}
+
+fn save_verified(mut input: impl Read, path: &Path) -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Write;
+    let mut file = std::fs::File::create(path).map_err(|e| e.to_string())?;
+    let mut hash = Sha256::new();
+    let mut total = 0u64;
+    let mut buffer = [0u8; 65536];
+    loop {
+        let n = input.read(&mut buffer).map_err(|e| e.to_string())?;
+        if n == 0 { break; }
+        total += n as u64;
+        if total > PACK_BYTES { return Err("表情包大小不符".into()); }
+        hash.update(&buffer[..n]);
+        file.write_all(&buffer[..n]).map_err(|e| e.to_string())?;
+    }
+    if total != PACK_BYTES || format!("{:x}", hash.finalize()) != PACK_HASH {
+        return Err("表情包大小或 SHA-256 校验失败".into());
+    }
+    Ok(())
+}
+
+// Only an explicit send may request the full pack. Never let a chat message
+// supply a URL or trigger a network request while reading the local index.
+fn cloud_emoji(cache: &Path, after_send: bool) -> Result<Vec<BuiltinEmojiAsset>, String> {
+    use std::time::Duration;
+    let cached = completed_cache(cache).unwrap_or_default();
+    if !after_send || cached.len() >= 566 { return Ok(cached); }
+    let client = reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_secs(10)).timeout(Duration::from_secs(300))
+        .build().map_err(|e| e.to_string())?;
+    let info = client.get("https://bccl.dpdns.org/emoji/manifest.json")
+        .timeout(Duration::from_secs(12)).send().and_then(|r| r.error_for_status())
+        .and_then(|r| r.json::<Manifest>()).map_err(|e| e.to_string())?;
+    if info.version != 3 || info.count != 566 || info.bytes != PACK_BYTES || !info.sha256.eq_ignore_ascii_case(PACK_HASH) {
+        return Err("官网表情清单与当前资源版本不符".into());
+    }
+    let temp = cache.join(format!("{}.download", uuid::Uuid::new_v4()));
+    let fetch = |url: &str| {
+        let input = client.get(url).send().and_then(|r| r.error_for_status()).map_err(|e| e.to_string())?;
+        save_verified(input, &temp)
+    };
+    let downloaded = match info.cnb_mirror.as_deref() {
+        Some(MIRROR) => fetch(MIRROR).or_else(|_| fetch(FALLBACK)),
+        _ => fetch(FALLBACK),
+    };
+    let result = downloaded.and_then(|_| unpack_to_cache(&temp, cache, |_, _| {}));
+    let _ = std::fs::remove_file(temp);
+    result.map(|ids| assets(cache, &ids))
+}
+
 #[tauri::command]
-pub async fn sync_builtin_emoji(app: tauri::AppHandle) -> Result<Vec<BuiltinEmojiAsset>, String> {
+pub async fn sync_builtin_emoji(app: tauri::AppHandle, after_send: Option<bool>) -> Result<Vec<BuiltinEmojiAsset>, String> {
     let _guard = SYNC_LOCK.lock().await;
     let cache_dir = crate::modules::app_paths::data_root().map_err(|error| format!("无法定位应用缓存目录: {error}"))?.join("emoji-builtin-v3");
     std::fs::create_dir_all(&cache_dir).map_err(|error| format!("无法创建表情缓存目录: {error}"))?;
+    if super::bccl_embedding::enabled() {
+        return tokio::task::spawn_blocking(move || cloud_emoji(&cache_dir, after_send == Some(true)))
+            .await.map_err(|e| e.to_string())?;
+    }
     if let Some(cached) = completed_cache(&cache_dir) { emit_progress(&app, cached.len(), cached.len()); return Ok(cached); }
     let _ = std::fs::remove_file(cache_dir.join("complete-v3.txt"));
     if let Ok(entries) = std::fs::read_dir(&cache_dir) {
@@ -195,6 +264,30 @@ pub async fn sync_builtin_emoji(app: tauri::AppHandle) -> Result<Vec<BuiltinEmoj
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn opening_the_picker_never_downloads_and_invalid_packs_do_not_replace_cache() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path();
+        assert!(cloud_emoji(path, false).unwrap().is_empty());
+        assert_eq!(path.read_dir().unwrap().count(), 0);
+        let index = path.join("complete-v3.txt");
+        std::fs::write(&index, "old").unwrap();
+        let temp = path.join("pack.download");
+        assert!(save_verified(&b"broken"[..], &temp).is_err());
+        assert!(save_verified(std::io::repeat(0).take(PACK_BYTES), &temp).is_err());
+        assert_eq!(std::fs::read_to_string(index).unwrap(), "old");
+    }
+
+    #[test]
+    #[ignore = "downloads the 98.2 MiB BCCL pack"]
+    fn live_after_send_and_offline_reuse() {
+        let root = tempfile::tempdir().unwrap();
+        let cache = root.path();
+        assert_eq!(cloud_emoji(cache, true).unwrap().len(), 566);
+        assert_eq!(cloud_emoji(cache, false).unwrap().len(), 566);
+        assert_eq!(cache.read_dir().unwrap().count(), 567);
+    }
 
     #[test]
     fn validates_ids_and_gif_headers() {

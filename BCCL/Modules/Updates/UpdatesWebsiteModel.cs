@@ -81,6 +81,7 @@ internal sealed class UpdatesWebsiteModel(HttpClient client) : IUpdateSource
         catch (OverflowException) { version = null; }
         if (version is null)
             return new WebsiteVersionDataModel { UnavailableReason = "官网版本信息不可用" };
+        version = VersionDataModel.NormalizeReleaseTag(version);
 
         var bytes = record!["bytes"] is JsonValue size && size.TryGetValue<long>(out var length) ? length : 0;
         var hash = GetString(record["sha256"]) ?? "";
@@ -99,7 +100,7 @@ internal sealed class UpdatesWebsiteModel(HttpClient client) : IUpdateSource
 
         return new WebsiteVersionDataModel
         {
-            VersionName = tag.TrimStart('v'),
+            VersionName = version.ToString(),
             TagVersion = version,
             DisplayVersion = GetString(record["version"]),
             Changelog = "",

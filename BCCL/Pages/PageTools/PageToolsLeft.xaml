@@ -20,6 +20,10 @@
                           Title="{DynamicResource Tools.Left.Utilities.Title}" Check="PageCheck"
                           LogoScale="0.9"
                           SvgIcon="lucide/tool-case" />
+        <local:MyListItem x:Name="ItemServerLauncher" IsScaleAnimationEnabled="False"
+                          Type="RadioBox" Tag="7" MinPaddingRight="5" Height="36"
+                          Title="开服器" Check="PageCheck"
+                          LogoScale="0.9" SvgIcon="lucide/server" />
         <local:MyListItem x:Name="ItemDailyRecommendations"
                           IsScaleAnimationEnabled="False"
                           Type="RadioBox" Tag="4"

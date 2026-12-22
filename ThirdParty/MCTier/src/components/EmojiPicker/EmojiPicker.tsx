@@ -23,6 +23,7 @@ import {
   getRecentEmojiIds,
   importEmojiFiles,
   isCustomEmoji,
+  onBuiltinEmojiReady,
   renameEmojiCategory,
   rememberRecentEmoji,
   syncBuiltinEmojiItems,
@@ -80,10 +81,12 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
     return () => controller.abort();
   }, []);
   useEffect(() => {
-    if (activeCategory !== 'builtin') return;
+    if (activeCategory !== 'builtin' && activeCategory !== 'recent') return;
     const controller = new AbortController();
-    void loadBuiltin(false, controller.signal);
-    return () => controller.abort();
+    const refresh = () => void loadBuiltin(false, controller.signal);
+    const unsubscribe = onBuiltinEmojiReady(refresh);
+    refresh();
+    return () => { unsubscribe(); controller.abort(); };
   }, [activeCategory]);
 
   const visibleItems = useMemo(() => {
@@ -377,7 +380,9 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
                 }
               }}
             >
-              <img src={emoji.dataUrl} alt={emoji.name} loading="lazy" draggable={false} />
+              {emoji.builtin && !emoji.dataUrl
+                ? <span className="emoji-static-preview">{emoji.name}</span>
+                : <img src={emoji.dataUrl} alt={emoji.name} loading="lazy" draggable={false} />}
             </button>
             {isCustomEmoji(emoji) && (
               <button
@@ -397,7 +402,7 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
         {!visibleItems.length && activeCategory === 'builtin' && builtinSyncing && (
           <div className="emoji-empty">
             <LoadingOutlined className="emoji-sync-spinner" />
-            <strong>{tl('正在解压内置表情...', 'Extracting built-in emoji...')}</strong>
+            <strong>{tl('正在读取本地表情…', 'Reading local emoji…')}</strong>
             {builtinProgress.total > 0 && (
               <>
                 <div
@@ -421,12 +426,6 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
                 </span>
               </>
             )}
-            <span>
-              {tl(
-                '首次使用时解压到本地，之后无需重复解压',
-                'Extracted locally on first use and reused afterwards'
-              )}
-            </span>
           </div>
         )}
         {!visibleItems.length &&

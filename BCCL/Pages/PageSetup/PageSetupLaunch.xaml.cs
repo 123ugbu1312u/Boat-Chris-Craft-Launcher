@@ -1,4 +1,5 @@
 using System.IO;
+using System.IO.Enumeration;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -18,6 +19,9 @@ public partial class PageSetupLaunch
     {
         Loaded += PageSetupLaunch_Loaded;
         InitializeComponent();
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        timer.Tick += (_, _) => RefreshRam();
+        IsVisibleChanged += (_, _) => timer.IsEnabled = IsVisible;
     }
 
     private void PageSetupLaunch_Loaded(object sender, RoutedEventArgs e)
@@ -40,10 +44,6 @@ public partial class PageSetupLaunch
         Reload();
         ModAnimation.AniControlEnabled -= 1;
 
-        // 内存自动刷新
-        var timer = new DispatcherTimer { Interval = new TimeSpan(0, 0, 0, 1) };
-        timer.Tick += (_, _) => RefreshRam();
-        timer.Start();
         RectRamGame.SizeChanged += (s, e) => RefreshRamText();
     }
 
@@ -471,6 +471,15 @@ public partial class PageSetupLaunch
         return Math.Min(GetRamFromTick(initialTick), GetRam(version, useVersionJavaSetup, is32BitJava));
     }
 
+    internal static int CountModFiles(string instancePath)
+    {
+        var path = Path.Combine(instancePath, "mods");
+        if (!Directory.Exists(path)) return 0;
+        // 内存估算只需要数量，不为每个 Mod 构建路径和 FileInfo。
+        return new FileSystemEnumerable<bool>(path, static (ref FileSystemEntry entry) => !entry.IsDirectory)
+            .Count(static isFile => isFile);
+    }
+
     /// <summary>
     ///     获取当前设置的 RAM 值。单位为 GB。
     /// </summary>
@@ -496,8 +505,7 @@ public partial class PageSetupLaunch
             if (version is not null && version.Modable)
             {
                 // 可安装 Mod 的实例
-                var modDir = new DirectoryInfo(version.PathIndie + @"mods\");
-                var modCount = modDir.Exists ? modDir.GetFiles().Length : 0;
+                var modCount = CountModFiles(version.PathIndie);
                 ramMininum = 0.5d + modCount / 150d;
                 ramTarget1 = 1.5d + modCount / 90d;
                 ramTarget2 = 2.7d + modCount / 50d;

@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Media;
 using BCCL.Core.App;
 using BCCL.Core.App.Localization;
@@ -135,10 +135,39 @@ public static class LiquidGlassTheme
         resources["GlassBlurRadius"] = blur;
         resources["GlassCardBlurRadius"] = enabled ? blur : resources["BlurRadius"];
         resources["GlassNavigationBackground"] = Brushes.Transparent;
-        resources["GlassHeaderBackground"] = enabled ? Brushes.Transparent : Tint(255);
-        resources["GlassShellFill"] = Tint((byte)(235 - strength * 100));
-        resources["GlassLeftFill"] = enabled ? Tint((byte)(240 - strength * 90)) : resources["ColorBrushTransparentBackground"];
-        resources["GlassCardFill"] = Tint(enabled ? (byte)(248 - strength * 65) : (byte)255);
+        var workspace = Tint((byte)Math.Round(255 * (1 - strength)));
+        resources["GlassHeaderBackground"] = workspace;
+        resources["GlassShellFill"] = workspace;
+        resources["GlassLeftFill"] = enabled ? workspace : resources["ColorBrushTransparentBackground"];
+        resources["GlassCardFill"] = workspace;
+        if (enabled)
+        {
+            resources["WorkbenchRailFill"] = workspace;
+            resources["WorkbenchContextFill"] = workspace;
+        }
+
+        if (ModMain.frmMain?.PanForm is { } surface)
+        {
+            var local = surface.Resources;
+            if (strength > 0)
+            {
+                var shadow = new System.Windows.Media.Effects.DropShadowEffect
+                {
+                    Color = dark ? Colors.Black : Colors.White,
+                    ShadowDepth = 0, BlurRadius = 3, Opacity = Math.Min(1, strength * 2)
+                };
+                shadow.Freeze();
+                local["GlassTextShadow"] = shadow;
+            }
+            else local.Remove("GlassTextShadow");
+            foreach (var key in new[] { "ColorBrushGray2", "ColorBrushGray3", "ColorBrushGray4" })
+            {
+                if (strength >= 0.5) local[key] = resources["ColorBrushGray1"];
+                else local.Remove(key);
+            }
+        }
+        resources["LaunchAccentText"] = enabled ? resources["ColorBrush1"] : resources["ColorBrush2"];
+        resources["LaunchSecondaryText"] = enabled ? (dark ? Brushes.White : Brushes.Black) : resources["ColorBrushGray3"];
         resources["GlassButtonFill"] = Tint((byte)(100 - strength * 55));
         SolidColorBrush ButtonHover(string colorKey)
         {

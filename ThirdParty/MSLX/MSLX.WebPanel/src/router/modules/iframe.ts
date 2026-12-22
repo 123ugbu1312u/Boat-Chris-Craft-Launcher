@@ -1,0 +1,32 @@
+import Layout from '@/layouts/index.vue';
+
+const IFrame = () => import('@/layouts/components/FrameBlank.vue');
+
+export default [
+  {
+    path: '/frame',
+    name: 'Frame',
+    component: Layout,
+    redirect: '/frame/MSLX',
+    meta: {
+      icon: 'earth',
+      title: '链接',
+      roleCode: ['admin', 'user']
+    },
+
+    children: [
+      {
+        path: 'MSLX',
+        name: 'MSLX',
+        component: IFrame,
+        meta: {
+          frameSrc: 'https://mslx.mslmc.cn',
+          frameBlank: true,
+          title: 'MSLX 文档',
+          icon: 'book',
+          roleCode: ['admin', 'user']
+        },
+      },
+    ],
+  },
+];

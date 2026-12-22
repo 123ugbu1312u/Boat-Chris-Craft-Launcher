@@ -40,6 +40,13 @@ var stable = (VersionDataModel)select.Invoke(source, [fixture, UpdateChannel.sta
 if (stable.VersionName != "0.1.0") throw new Exception("Stable channel accepted a prerelease");
 var noStable = (VersionDataModel)select.Invoke(source, [new JsonArray(Release("0.1.0-alpha")), UpdateChannel.stable])!;
 if (noStable.DownloadUrl is not null) throw new Exception("Stable channel offered a download with no stable releases");
+var releaseTags = new JsonArray(Release("1.0.0-release"), Release("1.0.0-rc.1"), Release("1.0.1-release", prerelease: true));
+var taggedStable = (VersionDataModel)select.Invoke(source, [releaseTags, UpdateChannel.stable])!;
+if (taggedStable.VersionName != "1.0.0" || !taggedStable.DownloadUrl.Contains("/v1.0.0-release/"))
+    throw new Exception("The official -release tag was not selected as stable");
+releaseTags.RemoveAt(2);
+var taggedLatest = (VersionDataModel)select.Invoke(source, [releaseTags, UpdateChannel.beta])!;
+if (taggedLatest.VersionName != "1.0.0") throw new Exception("RC ranked ahead of the final release");
 if (args.Contains("--fixtures"))
 {
     Console.WriteLine($"PASS: {source.SourceName}: stable and testing channel fixtures");

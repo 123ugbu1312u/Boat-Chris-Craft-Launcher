@@ -9,11 +9,13 @@ internal static class MCTierWindowPreference
 {
     private static string SettingsPath => Path.Combine(Basics.ExecutableDirectory, "BCCL", "setting.multiplayer.json");
 
-    internal static bool Load()
+    internal static bool Load() => Load(SettingsPath);
+
+    internal static bool Load(string path)
     {
         try
         {
-            return JsonSerializer.Deserialize<Settings>(File.ReadAllText(SettingsPath))?.DetachedWindow == true;
+            return JsonSerializer.Deserialize<Settings>(File.ReadAllText(path))?.DetachedWindow == true;
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
         {
@@ -21,14 +23,15 @@ internal static class MCTierWindowPreference
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
         {
-            ModBase.Log(error, "[Multiplayer] 无法读取独立联机窗口设置", ModBase.LogLevel.Debug);
+            ModBase.Log(error, $"无法读取独立窗口设置 {path}", ModBase.LogLevel.Debug);
             return false;
         }
     }
 
-    internal static void Save(bool detached)
+    internal static void Save(bool detached) => Save(SettingsPath, detached);
+
+    internal static void Save(string path, bool detached)
     {
-        var path = SettingsPath;
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
@@ -38,8 +41,8 @@ internal static class MCTierWindowPreference
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            ModBase.Log(error, "[Multiplayer] 无法保存独立联机窗口设置", ModBase.LogLevel.Hint,
-                userSummary: "无法保存独立联机窗口设置，请检查 BCCL 文件夹的写入权限。");
+            ModBase.Log(error, $"无法保存独立窗口设置 {path}", ModBase.LogLevel.Hint,
+                userSummary: "无法保存独立窗口设置，请检查 BCCL 文件夹的写入权限。");
         }
         finally
         {

@@ -62,6 +62,8 @@
                 <ComboBoxItem Tag="Tools.Capture.Fps500" />
                 <ComboBoxItem Tag="Tools.Capture.CustomFps" PreviewMouseLeftButtonDown="CustomFrameRateClick" />
             </local:MyComboBox>
+            <TextBlock x:Name="GameCaptureHelp" Text="{DynamicResource Tools.Capture.FrameRate.Help}"
+                       TextWrapping="Wrap" Margin="0,5,0,0" Visibility="Collapsed" />
         </StackPanel>
         <TextBlock Text="{DynamicResource Tools.Capture.Area}" Margin="0,11,0,4" />
         <UniformGrid Columns="4" Margin="-2,0">

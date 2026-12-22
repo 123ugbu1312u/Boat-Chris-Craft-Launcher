@@ -245,7 +245,7 @@ public static class Files {
             // 注：内部 buffer 长度可能大于实际数据长度
             var buffer = memoryStream.GetBuffer();
             var len = (int)memoryStream.Length;
-            return (encoding ?? EncodingDetector.DetectEncoding(buffer)).GetString(buffer, 0, len);
+            return (encoding ?? EncodingDetector.DetectEncoding(buffer.AsSpan(0, len))).GetString(buffer, 0, len);
         } catch (Exception ex) {
             LogWrapper.Warn(ex, $"读取流出错: {stream}");
             return string.Empty;

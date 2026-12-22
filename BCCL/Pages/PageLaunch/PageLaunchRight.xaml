@@ -1,4 +1,4 @@
-﻿<local:MyPageRight x:Class="BCCL.PageLaunchRight"
+<local:MyPageRight x:Class="BCCL.PageLaunchRight"
                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                    xmlns:local="clr-namespace:BCCL"> <!-- 不知道为啥只有这个文件不能在 XAML 设置 PanScroll -->
@@ -22,16 +22,16 @@
                         <Path Data="M0,55 L55,25 110,55 55,85 Z M55,85 L55,145 110,115 110,55 M55,145 L0,115 0,55 M0,55 L55,85" Stroke="{DynamicResource ColorBrush3}" StrokeThickness="1.5" Width="110" Height="145" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="30,0,0,20" />
                     </Grid>
                     <StackPanel Margin="26,25,26,24">
-                        <TextBlock Text="BCCL  /  WORKSPACE" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush3}" />
+                        <TextBlock Text="BCCL  /  WORKSPACE" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource LaunchAccentText}" />
                         <TextBlock x:Name="LabWorkspaceSlogan" FontSize="32" LineHeight="42" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrushGray1}" Margin="0,16,0,16" />
-                        <TextBlock Text="{DynamicResource Workbench.Instance}" Foreground="{DynamicResource ColorBrushGray3}" FontSize="11" />
-                        <TextBlock x:Name="LabWorkspaceVersion" FontSize="14" FontWeight="SemiBold" Margin="0,6,90,0" Foreground="{DynamicResource ColorBrush2}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{DynamicResource Workbench.Instance}" Foreground="{DynamicResource LaunchSecondaryText}" FontSize="11" />
+                        <TextBlock x:Name="LabWorkspaceVersion" FontSize="14" FontWeight="SemiBold" Margin="0,6,90,0" Foreground="{DynamicResource LaunchAccentText}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Grid>
             </local:MyCard>
             <DockPanel Margin="2,0,2,12">
                 <TextBlock Text="{DynamicResource Workbench.Quick}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrushGray1}" />
-                <TextBlock Text="{DynamicResource Workbench.QuickHint}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource ColorBrushGray3}" />
+                <TextBlock Text="{DynamicResource Workbench.QuickHint}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource LaunchSecondaryText}" />
             </DockPanel>
             <Grid x:Name="WorkspaceShortcutGrid" Margin="0,0,0,20" TextOptions.TextRenderingMode="Grayscale">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>

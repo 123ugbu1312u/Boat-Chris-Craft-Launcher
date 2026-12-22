@@ -1,0 +1,455 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import type { PropType } from 'vue';
+import { useRouter } from 'vue-router';
+import { useMediaQuery } from '@vueuse/core';
+import { useSettingStore, useNodeStore } from '@/store';
+import { getActive } from '@/router';
+import { prefix } from '@/config/global';
+import type { MenuRoute } from '@/types/interface';
+
+import MenuContent from './MenuContent.vue';
+import TaskDrawer from './TaskDrawer.vue';
+import HeaderPluginActions from './HeaderPluginActions.vue';
+import type { HeaderMenuItem } from './HeaderActionMenu.vue';
+import NodeSwitcher from '@/components/node-switcher/index.vue';
+import { isNodePage, nodeNavigationUrl } from '@/utils/nodeTarget';
+import { useTaskStore } from '@/store';
+import CustomLogo from '@/assets/logo.png';
+
+
+const props = defineProps({
+  theme: {
+    type: String as PropType<'light' | 'dark'>,
+    default: 'light',
+  },
+  layout: {
+    type: String,
+    default: 'top',
+  },
+  showLogo: {
+    type: Boolean,
+    default: true,
+  },
+  menu: {
+    type: Array as PropType<MenuRoute[]>,
+    default: () => [],
+  },
+  isFixed: {
+    type: Boolean as PropType<boolean>,
+    default: false,
+  },
+  isCompact: {
+    type: Boolean as PropType<boolean>,
+    default: false,
+  },
+  maxLevel: {
+    type: Number,
+    default: 3,
+  },
+});
+
+const router = useRouter();
+const settingStore = useSettingStore();
+const nodeStore = useNodeStore();
+const showNodeSwitcher = computed(() => isNodePage(router.currentRoute.value.path) && nodeStore.slaveNodes.some(n => !n.pendingRemoval));
+
+const active = computed(() => getActive());
+const isDesktop = useMediaQuery('(min-width: 1024px)');
+const mobileMenuVisible = ref(false);
+watch(isDesktop, () => { mobileMenuVisible.value = false; });
+const taskDrawerVisible = ref(false);
+const taskStore = useTaskStore();
+
+// Init task store fetching on load if token exists
+import { onMounted } from 'vue';
+onMounted(() => {
+  taskStore.fetchTasks();
+});
+
+const layoutCls = computed(() => [`${prefix}-header-layout`]);
+
+const menuCls = computed(() => {
+  const { isFixed, layout, isCompact } = props;
+  return [
+    {
+      [`${prefix}-header-menu`]: !isFixed,
+      [`${prefix}-header-menu-fixed`]: isFixed,
+      [`${prefix}-header-menu-fixed-side`]: layout === 'side' && isFixed,
+      [`${prefix}-header-menu-fixed-side-compact`]: layout === 'side' && isFixed && isCompact,
+    },
+  ];
+});
+
+const changeCollapsed = () => {
+  settingStore.updateConfig({
+    isSidebarCompact: !settingStore.isSidebarCompact,
+  });
+};
+
+const handleNav = (url) => {
+  router.push(url);
+};
+
+const handleMenuChange = (value: string) => {
+  // value = 路由 path
+  if (value) {
+    router.push(nodeNavigationUrl(value));
+    mobileMenuVisible.value = false;
+  }
+};
+
+const navToGitHub = () => {
+  window.open('https://github.com/MSLTeam/MSLX');
+};
+
+const navToCNB = () => {
+  window.open('https://cnb.cool/mslmc/mslx');
+};
+
+const navToHelper = () => {
+  window.open('https://mslx.mslmc.cn');
+};
+
+const mobileOperations = computed<HeaderMenuItem[]>(() => [
+  { key: 'github', label: 'GitHub 仓库', icon: 'logo-github', select: navToGitHub },
+  { key: 'cnb', label: 'CNB 仓库', icon: 'git-branch', select: navToCNB },
+  { key: 'tasks', label: '后台任务', icon: 'task', badge: taskStore.runningCount > 0, select: () => { taskDrawerVisible.value = true; } },
+  { key: 'help', label: '帮助文档', icon: 'help-circle', select: navToHelper },
+]);
+
+// --- 头像特效状态控制 ---
+const isAvatarAnimating = ref(false);
+const handleAvatarClick = () => {
+  if (isAvatarAnimating.value) return;
+  isAvatarAnimating.value = true;
+  setTimeout(() => {
+    isAvatarAnimating.value = false;
+  }, 600);
+};
+</script>
+<template>
+  <div
+    :class="[
+      layoutCls,
+      'design-card w-full bg-white dark:bg-zinc-800 transition-all duration-300 relative z-50',
+      { 'enable-custom-theme': settingStore.enableCustomTheme },
+    ]"
+  >
+    <t-head-menu :class="[menuCls, 'header-menu-clear']" :theme="theme" expand-type="popup" :value="active">
+      <template #logo>
+        <span
+          v-if="showLogo"
+          class="flex items-center cursor-pointer mr-1 lg:mr-6 gap-2.5"
+          @click="handleNav('/dashboard/base')"
+        >
+          <img class="w-7 h-7 object-contain shrink-0" :src="CustomLogo" alt="logo" />
+          <span
+            class="text-[17px] font-bold truncate max-[1012px]:hidden text-[var(--td-text-color-primary)] tracking-tight leading-none mt-0.5"
+          >
+            MSLX 管理中心
+          </span>
+        </span>
+
+        <div v-if="layout == 'side'" class="flex lg:hidden ml-1 items-center">
+          <t-button theme="default" shape="square" variant="text" class="header-btn" @click="changeCollapsed">
+            <t-icon class="text-xl" name="view-list" />
+          </t-button>
+        </div>
+
+        <div v-else-if="!isDesktop" class="flex ml-1 items-center">
+          <t-popup
+            v-model:visible="mobileMenuVisible"
+            trigger="click"
+            placement="bottom"
+            overlay-class-name="mobile-full-width-popup"
+            :overlay-style="{ padding: '0', boxShadow: 'none' }"
+            attach="body"
+          >
+            <t-button
+              class="header-btn"
+              theme="default"
+              shape="square"
+              variant="text"
+              aria-label="导航菜单"
+              :aria-expanded="mobileMenuVisible"
+            >
+              <t-icon name="app" class="text-[24px]" />
+            </t-button>
+
+            <template #content>
+              <t-menu
+                :value="active"
+                :theme="theme"
+                :expand-mutex="settingStore.expandMutex"
+                class="max-h-[calc(100vh-64px)] overflow-y-auto !bg-white/95 dark:!bg-zinc-800/95 backdrop-blur-xl !border-none !border-t !border-zinc-200/50 dark:!border-zinc-700/50 shadow-2xl"
+                @change="handleMenuChange"
+              >
+                <menu-content :nav-data="menu" :is-horizontal="false" />
+              </t-menu>
+            </template>
+          </t-popup>
+        </div>
+      </template>
+
+      <template v-if="layout !== 'side' && isDesktop" #default>
+        <div class="flex flex-1 items-center">
+          <menu-content class="header-menu-reset" :nav-data="menu" :is-horizontal="true" />
+        </div>
+      </template>
+
+      <template #operations>
+        <div class="flex items-center gap-2 sm:gap-4">
+          <node-switcher v-if="isNodePage(router.currentRoute.value.path)" in-header width="clamp(110px, 17vw, 170px)" />
+          <div class="hidden lg:flex items-center gap-2 sm:gap-4">
+            <t-dropdown trigger="click" :min-column-width="120">
+              <template #dropdown>
+                <t-dropdown-menu>
+                  <t-dropdown-item class="flex items-center" @click="navToGitHub">
+                    <t-icon name="logo-github" class="text-lg mr-2" />
+                    <span>GitHub</span>
+                  </t-dropdown-item>
+                  <t-dropdown-item class="flex items-center mt-1" @click="navToCNB">
+                    <t-icon name="git-branch" class="text-lg mr-2" />
+                    <span>CNB 仓库</span>
+                  </t-dropdown-item>
+                </t-dropdown-menu>
+              </template>
+              <t-button theme="default" shape="square" variant="text" class="header-btn">
+                <t-icon name="logo-github" class="text-[20px]" />
+              </t-button>
+            </t-dropdown>
+
+            <t-tooltip placement="bottom" content="帮助文档">
+              <t-button theme="default" shape="square" variant="text" class="header-btn" @click="navToHelper">
+                <t-icon name="help-circle" class="text-[20px]" />
+              </t-button>
+            </t-tooltip>
+          </div>
+
+          <header-plugin-actions v-if="isDesktop" />
+
+
+          <div class="hidden lg:flex items-center gap-2 sm:gap-4">
+            <t-tooltip placement="bottom" content="后台任务">
+              <t-badge :count="taskStore.runningCount" dot>
+                <t-button theme="default" shape="square" variant="text" class="header-btn" @click="taskDrawerVisible = true">
+                  <t-icon name="task" class="text-[20px]" />
+                </t-button>
+              </t-badge>
+            </t-tooltip>
+
+          </div>
+
+          <header-plugin-actions v-if="!isDesktop" :mobile-items="mobileOperations" />
+        </div>
+      </template>
+    </t-head-menu>
+  </div>
+  <task-drawer v-model:visible="taskDrawerVisible" />
+</template>
+
+<style lang="less" scoped>
+@reference "@/style/tailwind/index.css";
+
+.@{starter-prefix}-header {
+  &-menu-fixed {
+    position: fixed;
+    top: 0;
+    z-index: 1001;
+    width: 100%;
+
+    &-side {
+      left: 232px;
+      right: 0;
+      z-index: 10;
+      width: auto;
+      transition: all 0.3s;
+      &-compact {
+        left: 64px;
+      }
+    }
+  }
+}
+
+// 击穿底色
+:deep(.t-menu),
+:deep(.t-head-menu),
+:deep(.t-menu--dark),
+:deep(.t-menu--light),
+:deep(.t-head-menu__inner) {
+  background: transparent !important;
+}
+
+// 击穿边框
+:deep(.t-head-menu__inner),
+:deep(.t-menu__item) {
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+:deep(.t-head-menu__inner) {
+  @apply px-4 sm:px-6;
+}
+
+// 击穿伪元素
+:deep(.t-menu__item::after),
+:deep(.t-menu__item::before),
+:deep(.t-menu__item.t-is-active::after) {
+  display: none !important;
+}
+
+.header-menu-reset {
+  :deep(.t-menu__item) {
+    min-width: unset;
+    @apply px-4 mx-1 rounded-xl transition-all border-none !important;
+  }
+}
+
+:deep(.header-btn) {
+  @apply !border-none !bg-transparent hover:!bg-zinc-100 dark:hover:!bg-zinc-700/50 !text-zinc-600 dark:!text-zinc-300 transition-colors !rounded-lg;
+}
+
+:deep(.user-profile-btn) {
+  @apply !border-none !bg-transparent hover:!bg-zinc-100 dark:hover:!bg-zinc-700/50 !px-2 !py-1 !rounded-xl transition-colors !h-auto !shadow-none !ring-0 !outline-none;
+}
+
+@media (max-width: 639px) {
+  .header-menu-clear :deep(.t-menu__logo:not(:empty)) {
+    margin-inline-end: 4px;
+    padding-inline-start: 8px;
+    gap: 8px;
+  }
+
+  .header-menu-clear :deep(.t-menu__logo > *) {
+    margin-inline-start: 0;
+  }
+
+  .header-menu-clear :deep(.user-profile-btn) {
+    padding-inline: 8px !important;
+  }
+
+  .compact-user-profile :deep(.t-button__suffix) {
+    display: none;
+  }
+  .compact-user-profile :deep(.t-button__text) {
+    flex-shrink: 0;
+  }
+}
+
+/* 修复暗黑模式下菜单文字颜色 */
+:global(html[theme-mode='dark'] .design-card) {
+  :deep(.t-menu__item) {
+    color: rgba(255, 255, 255, 0.7);
+    &:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.05) !important;
+    }
+  }
+}
+
+// 击穿layout底色
+:global(.t-layout__header) {
+  background-color: transparent !important;
+  background: transparent !important;
+  border-bottom: none !important;
+}
+
+.mslx-webpanel-header-layout {
+  height: 100%;
+}
+
+/* ================== 移动端下拉菜单 ================== */
+:global(.mobile-full-width-popup) {
+  position: fixed !important;
+  top: 48px !important;
+  left: 8px !important;
+  width: calc(100% - 16px) !important;
+  max-width: calc(100% - 16px) !important;
+  transform: none !important;
+  margin-top: 0 !important;
+}
+
+:global(.mobile-full-width-popup .t-default-menu) {
+  width: 100% !important;
+  max-width: 100% !important;
+  border-radius: 16px;
+}
+
+:global(.mobile-full-width-popup > .t-popup__content) {
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* 放大移动端菜单项 */
+:global(.mobile-full-width-popup .t-menu__item) {
+  @apply !h-12 !text-[15px];
+}
+
+/* ================== Header 底边线强化 ================== */
+
+/* 没有开启美化时，强制显示一条有存在感的底线 */
+.design-card:not(.enable-custom-theme) {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important; /* 亮色模式：淡淡的灰色 */
+}
+
+:global(html[theme-mode='dark'] .design-card:not(.enable-custom-theme)) {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important; /* 暗黑模式：克制的深色线 */
+}
+
+/* 当开启美化时，使用极细的高光线*/
+.design-card.enable-custom-theme {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
+  //backdrop-filter: blur(20px);
+}
+
+:deep(.t-head-menu) {
+  background-color: transparent !important;
+}
+
+/* q弹头像特效 */
+@keyframes jellyPop {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.85);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+  65% {
+    transform: scale(0.95);
+  }
+  80% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes magicBurst {
+  0% {
+    box-shadow: 0 0 0 0 var(--color-primary);
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  100% {
+    box-shadow: 0 0 0 35px transparent;
+    opacity: 0;
+    transform: scale(1.2);
+  }
+}
+
+.animate-jelly-pop {
+  animation: jellyPop 0.6s cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+.animate-magic-burst {
+  animation: magicBurst 0.6s cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+</style>

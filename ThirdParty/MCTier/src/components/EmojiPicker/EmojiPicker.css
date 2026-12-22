@@ -30,6 +30,25 @@ html[data-theme='light'] .emoji-picker {
   --emoji-danger-bg: #ffedef;
   --emoji-scrim: rgba(24,32,43,.32);
 }
+html[data-bccl-embedded='true'] .emoji-picker {
+  --tint: var(--bccl-host-accent, var(--emoji-text));
+  --emoji-accent: color-mix(in srgb, var(--tint) 30%, var(--emoji-text));
+  --emoji-selected: color-mix(in srgb, var(--tint) 15%, var(--emoji-surface));
+  --emoji-hover: color-mix(in srgb, var(--tint) 10%, var(--emoji-surface));
+  --emoji-border: color-mix(in srgb, var(--emoji-text) 20%, var(--emoji-surface));
+}
+html[data-bccl-embedded='true'] .emoji-picker :is(.emoji-category-editor button:first-of-type, .emoji-item-save):not(:disabled) {
+  color: var(--emoji-surface); background: var(--emoji-accent);
+}
+html[data-bccl-embedded='true'] .chat-input-wrapper .emoji-button[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--bccl-host-accent, currentColor) 18%, transparent) !important;
+  box-shadow: inset 0 0 0 1px var(--bccl-host-accent, currentColor);
+}
+.emoji-static-preview {
+  display: grid; place-items: center; font: 38px/1.1 "Segoe UI Emoji", sans-serif;
+  color: inherit; overflow: hidden;
+}
+.emoji-btn .emoji-static-preview { font-size: 30px; color: var(--emoji-text); }
 .emoji-picker button { font: inherit; }
 .emoji-icon-button,.emoji-category-add {
   display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0;

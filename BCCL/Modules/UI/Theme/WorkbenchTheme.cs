@@ -23,11 +23,11 @@ internal static class WorkbenchTheme
         resources["WorkbenchSceneFill"] = scene;
         resources["WorkbenchSceneTop"] = highContrast ? background : ColorOf(dark ? "#111720" : "#F5F8FC");
         resources["WorkbenchSceneBottom"] = highContrast ? background : ColorOf(dark ? "#202B38" : "#DEEAF3");
-        // Keep moving page text from showing through the expanded navigation rail.
         Brush("WorkbenchRailFill", dark ? "#FF18202B" : "#FFEAF1F8");
         Brush("WorkbenchContextFill", dark ? "#C8212B38" : "#CEFFFFFF");
         Brush("WorkbenchDivider", dark ? "#263ED2F5" : "#220F3552");
         Brush("WorkbenchAccentFill", dark ? "#183ED2F5" : "#16328AA6");
+        Brush("NewsLinkBrush", dark ? "#75BFFF" : "#005BC4");
         if (highContrast)
         {
             resources["WorkbenchRailFill"] = resources["ColorBrushBackground"];

@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -154,7 +154,7 @@ public sealed class LiquidGlassSurface : FrameworkElement
             if (rim is null)
             {
                 var inner = outline.Rect;
-                var inset = Math.Min(8, Math.Min(inner.Width, inner.Height) / 3);
+                var inset = Math.Min(1, Math.Min(inner.Width, inner.Height) / 3);
                 inner.Inflate(-inset, -inset);
                 var innerRadius = Math.Max(0, Radius - inset);
                 rim = Geometry.Combine(outline, new RectangleGeometry(inner, innerRadius, innerRadius), GeometryCombineMode.Exclude, null);

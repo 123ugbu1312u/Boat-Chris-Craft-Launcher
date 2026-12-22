@@ -187,7 +187,7 @@ public sealed partial class EventBusService
             throw new InvalidOperationException("No channel found for the given channel identification.");
         }
 
-        return _CallEventHandlerAsync(data, eventHandlers);
+        return eventHandlers.IsEmpty ? Task.CompletedTask : _CallEventHandlerAsync(data, eventHandlers);
     }
 
     private static Task _CallEventHandlerAsync<TEventData>(TEventData data,

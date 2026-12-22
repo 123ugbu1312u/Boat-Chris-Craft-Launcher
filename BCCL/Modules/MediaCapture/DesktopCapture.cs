@@ -17,17 +17,19 @@ internal sealed class DesktopCapture : IDisposable
     private const uint Copy = 0x00CC0020, CopyLayered = 0x40CC0020, Clear = 0x00000042;
     private readonly CaptureTarget target;
     private readonly bool includePointer;
+    private readonly bool allowUpscale;
     private readonly nint desktop;
     private readonly Surface output;
     private Surface? window;
     private nint clip;
     private readonly Int32Rect fit;
 
-    public DesktopCapture(CaptureTarget target, int width, int height, bool includePointer = false)
+    public DesktopCapture(CaptureTarget target, int width, int height, bool includePointer = false, bool allowUpscale = true)
     {
         this.target = target;
         this.includePointer = includePointer;
-        fit = Fit(target.Bounds.Width, target.Bounds.Height, width, height);
+        this.allowUpscale = allowUpscale;
+        fit = Fit(target.Bounds.Width, target.Bounds.Height, width, height, allowUpscale);
         desktop = GetDC(0);
         try
         {
@@ -44,9 +46,10 @@ internal sealed class DesktopCapture : IDisposable
         catch { Dispose(); throw; }
     }
 
-    internal static Int32Rect Fit(int sourceWidth, int sourceHeight, int width, int height)
+    internal static Int32Rect Fit(int sourceWidth, int sourceHeight, int width, int height, bool allowUpscale = true)
     {
         var scale = Math.Min((double)width / sourceWidth, (double)height / sourceHeight);
+        if (!allowUpscale) scale = Math.Min(scale, 1);
         var w = Math.Clamp((int)Math.Round(sourceWidth * scale), 1, width);
         var h = Math.Clamp((int)Math.Round(sourceHeight * scale), 1, height);
         return new Int32Rect((width - w) / 2, (height - h) / 2, w, h);
@@ -75,7 +78,7 @@ internal sealed class DesktopCapture : IDisposable
             if (!PrintWindow(target.Window, window.Dc, 2) && !PrintWindow(target.Window, window.Dc, 0)) return 0;
             screenBounds = frame;
             bounds = new Int32Rect(0, 0, frame.Width, frame.Height);
-            stretch = Fit(frame.Width, frame.Height, output.Width, output.Height);
+            stretch = Fit(frame.Width, frame.Height, output.Width, output.Height, allowUpscale);
             source = window.Dc;
             copyMode = Copy;
         }
@@ -83,8 +86,10 @@ internal sealed class DesktopCapture : IDisposable
         if (clip != 0 || stretch.Width != output.Width || stretch.Height != output.Height)
             PatBlt(output.Dc, 0, 0, output.Width, output.Height, Clear);
         if (clip != 0) SelectClipRgn(output.Dc, clip);
-        var ok = StretchBlt(output.Dc, stretch.X, stretch.Y, stretch.Width, stretch.Height,
-            source, bounds.X, bounds.Y, bounds.Width, bounds.Height, copyMode);
+        var ok = stretch.Width == bounds.Width && stretch.Height == bounds.Height
+            ? BitBlt(output.Dc, stretch.X, stretch.Y, stretch.Width, stretch.Height, source, bounds.X, bounds.Y, copyMode)
+            : StretchBlt(output.Dc, stretch.X, stretch.Y, stretch.Width, stretch.Height,
+                source, bounds.X, bounds.Y, bounds.Width, bounds.Height, copyMode);
         if (ok && includePointer) DrawPointer(screenBounds, stretch);
         if (clip != 0) SelectClipRgn(output.Dc, 0);
         if (!ok) throw new IOException("StretchBlt failed.");
@@ -172,9 +177,12 @@ internal sealed class DesktopCapture : IDisposable
     public static Int32Rect VirtualDesktop => new(GetSystemMetrics(76), GetSystemMetrics(77),
         GetSystemMetrics(78), GetSystemMetrics(79));
 
-    public static Int32Rect MonitorBounds(Point point)
+    internal static nint MonitorHandle(Point point) => MonitorFromPoint(new NativePoint((int)point.X, (int)point.Y), 2);
+
+    public static Int32Rect MonitorBounds(Point point) => MonitorBounds(MonitorHandle(point));
+
+    internal static Int32Rect MonitorBounds(nint monitor)
     {
-        var monitor = MonitorFromPoint(new NativePoint((int)point.X, (int)point.Y), 2);
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
         if (!GetMonitorInfo(monitor, ref info)) throw new CaptureUnavailableException();
         return info.Monitor.ToRect();
@@ -182,16 +190,6 @@ internal sealed class DesktopCapture : IDisposable
 
     public static Int32Rect MonitorAtCursor() => GetCursorPos(out var point)
         ? MonitorBounds(new Point(point.X, point.Y)) : MonitorBounds(new Point());
-
-    public static int RefreshRate(Int32Rect bounds)
-    {
-        var point = new NativePoint(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
-        var info = new MonitorInfoEx { Size = Marshal.SizeOf<MonitorInfoEx>() };
-        var dc = GetMonitorInfoEx(MonitorFromPoint(point, 2), ref info) ? CreateDC("DISPLAY", info.Device, null, 0) : 0;
-        var hz = dc != 0 ? GetDeviceCaps(dc, 116) : 0;
-        if (dc != 0) DeleteDC(dc);
-        return hz > 1 ? Math.Min(hz, 500) : 60;
-    }
 
     internal static bool TryGetWindowBounds(nint handle, out Int32Rect bounds)
     {
@@ -267,13 +265,6 @@ internal sealed class DesktopCapture : IDisposable
         public readonly Int32Rect ToRect() => new(Left, Top, Right - Left, Bottom - Top);
     }
     [StructLayout(LayoutKind.Sequential)] private struct MonitorInfo { public int Size; public NativeRect Monitor, Work; public int Flags; }
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] private struct MonitorInfoEx
-    {
-        public int Size;
-        public NativeRect Monitor, Work;
-        public int Flags;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Device;
-    }
     [StructLayout(LayoutKind.Sequential)] private struct BitmapInfo
     {
         public int Size, Width, Height;
@@ -294,7 +285,6 @@ internal sealed class DesktopCapture : IDisposable
     [DllImport("user32.dll")] private static extern bool GetIconInfo(nint handle, out IconInfo icon);
     [DllImport("user32.dll")] private static extern bool DrawIconEx(nint dc, int x, int y, nint icon, int width, int height, uint frame, nint brush, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "GetMonitorInfoW")] private static extern bool GetMonitorInfoEx(nint monitor, ref MonitorInfoEx info);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(nint hwnd, nint after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] private static extern nint GetDC(nint hwnd);
@@ -302,8 +292,6 @@ internal sealed class DesktopCapture : IDisposable
     [DllImport("user32.dll")] private static extern bool PrintWindow(nint hwnd, nint dc, uint flags);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(nint hwnd, int attribute, out int value, int size);
     [DllImport("gdi32.dll")] private static extern nint CreateCompatibleDC(nint dc);
-    [DllImport("gdi32.dll", CharSet = CharSet.Unicode)] private static extern nint CreateDC(string driver, string device, string? port, nint settings);
-    [DllImport("gdi32.dll")] private static extern int GetDeviceCaps(nint dc, int index);
     [DllImport("gdi32.dll")] private static extern nint CreateDIBSection(nint dc, ref BitmapInfo info, uint usage, out nint pixels, nint section, uint offset);
     [DllImport("gdi32.dll")] private static extern nint SelectObject(nint dc, nint obj);
     [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint obj);
@@ -320,6 +308,7 @@ internal sealed class DesktopCapture : IDisposable
     [DllImport("gdi32.dll")] private static extern bool SetBrushOrgEx(nint dc, int x, int y, nint previous);
     [DllImport("gdi32.dll")] private static extern bool PatBlt(nint dc, int x, int y, int width, int height, uint operation);
     [DllImport("gdi32.dll")] private static extern bool StretchBlt(nint dest, int x, int y, int width, int height, nint source, int sx, int sy, int sw, int sh, uint operation);
+    [DllImport("gdi32.dll")] private static extern bool BitBlt(nint dest, int x, int y, int width, int height, nint source, int sx, int sy, uint operation);
 }
 
 internal sealed class CaptureUnavailableException : IOException;

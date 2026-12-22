@@ -27,6 +27,7 @@ function applyPalette() {
   root.style.setProperty('--bccl-host-background', palette.background);
   root.style.setProperty('--bccl-host-top', palette.top);
   root.style.setProperty('--bccl-host-bottom', palette.bottom);
+  root.style.setProperty('--bccl-host-accent', palette.accent ?? palette.top);
   const theme = resolveWorkspaceTheme(preference, matchMedia('(prefers-color-scheme: dark)').matches, palette);
   root.dataset.theme = theme;
   root.style.colorScheme = theme;

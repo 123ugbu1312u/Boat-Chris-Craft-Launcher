@@ -1,4 +1,4 @@
-﻿<local:MyPageLeft x:Class="BCCL.PageLaunchLeft"
+<local:MyPageLeft x:Class="BCCL.PageLaunchLeft"
                   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -26,7 +26,7 @@
         </Grid.RenderTransform>
         <StackPanel Grid.Row="0" Grid.ColumnSpan="5" Margin="24,24,24,0">
             <TextBlock Text="{DynamicResource Workbench.Launch}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrushGray1}" />
-            <TextBlock Text="{DynamicResource Workbench.Account}" Margin="0,5,0,0" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}" />
+            <TextBlock Text="{DynamicResource Workbench.Account}" Margin="0,5,0,0" FontSize="12" Foreground="{DynamicResource LaunchSecondaryText}" />
         </StackPanel>
         <Grid x:Name="PanInstanceActions" Grid.Row="3" Grid.ColumnSpan="5" TextOptions.TextRenderingMode="Grayscale">
             <Grid.ColumnDefinitions>
@@ -56,7 +56,7 @@
                             Padding="30,0,30,15" IsEnabled="False" />
             <TextBlock x:Name="LabVersion" Text="{DynamicResource Launch.Home.VersionList.Loading}" Margin="35,0,35,10" IsHitTestVisible="False"
                        VerticalAlignment="Bottom" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
-                       FontSize="11" Foreground="{DynamicResource ColorBrushGray3}" RenderTransformOrigin="0.5,-0.2">
+                       FontSize="11" Foreground="{DynamicResource LaunchSecondaryText}" RenderTransformOrigin="0.5,-0.2">
                 <TextBlock.RenderTransform>
                     <ScaleTransform ScaleX="{Binding RealRenderTransform.ScaleX, ElementName=BtnLaunch, Mode=OneWay}"
                                     ScaleY="{Binding RealRenderTransform.ScaleY, ElementName=BtnLaunch, Mode=OneWay}" />

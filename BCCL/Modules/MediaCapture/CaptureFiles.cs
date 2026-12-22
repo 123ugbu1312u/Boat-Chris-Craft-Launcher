@@ -28,8 +28,12 @@ internal static class CaptureFiles
         }
     }
 
-    public static void NotifySaved(string path) => HintService.HintWithActions(
-        Lang.Text("Tools.Capture.Saved", Path.GetFileName(path)), HintType.Success,
+    public static void NotifySaved(string path, ScreenRecording? recording = null) => HintService.HintWithActions(
+        recording?.MissedRate is { } rate ? Path.GetFileName(path) + "\n" +
+            Lang.Text("Tools.Capture.ExactRateUnavailable", rate.Second, rate.Fps) :
+        recording is null ? Lang.Text("Tools.Capture.Saved", Path.GetFileName(path)) :
+            Lang.Text("Tools.Capture.VideoSaved", Path.GetFileName(path), recording.Width, recording.Height,
+                Lang.Number(recording.ActualFrameRate, "0.#")), recording?.MissedRate is null ? HintType.Success : HintType.Warning,
         new("Tools.Capture.SaveAs", () => SaveAs(path)),
         new("Tools.Capture.ShareQQ", () => Share(path, false)),
         new("Tools.Capture.ShareWeChat", () => Share(path, true)));

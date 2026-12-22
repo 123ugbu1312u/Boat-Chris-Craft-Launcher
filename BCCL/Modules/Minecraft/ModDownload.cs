@@ -220,8 +220,7 @@ public static class ModDownload
             }
 
             var assets = ModAssets.McAssetsListGet(instance);
-            return assets.All(asset => File.Exists(asset.localPath) && new FileInfo(asset.localPath).Length > 0 &&
-                                       (asset.size <= 0 || new FileInfo(asset.localPath).Length == asset.size));
+            return !ModAssets.MissingAssets(assets, true).Any();
         }
         catch (Exception ex)
         {

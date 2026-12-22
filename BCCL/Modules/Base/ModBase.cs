@@ -883,16 +883,7 @@ public static class ModBase
             // 还原文件路径
             if (!filePath.Contains(@":\"))
                 filePath = exePath + filePath;
-            if (File.Exists(filePath))
-                using (var readStream =
-                       new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
-                {
-                    using (var ms = new MemoryStream())
-                    {
-                        readStream.CopyTo(ms);
-                        return ms.ToArray();
-                    }
-                }
+            if (File.Exists(filePath)) return File.ReadAllBytes(filePath);
 
             Log("[System] 欲读取的文件不存在，已返回空内容：" + filePath);
             return Array.Empty<byte>();
@@ -923,10 +914,10 @@ public static class ModBase
     {
         try
         {
-            var readedContent = new MemoryStream();
-            stream.CopyTo(readedContent);
-            var bts = readedContent.ToArray();
-            return (encoding ?? EncodingDetector.DetectEncoding(bts)).GetString(bts);
+            using var content = new MemoryStream();
+            stream.CopyTo(content);
+            var bytes = content.GetBuffer().AsSpan(0, (int)content.Length);
+            return (encoding ?? EncodingDetector.DetectEncoding(bytes)).GetString(bytes);
         }
         catch (Exception ex)
         {
@@ -1016,40 +1007,9 @@ public static class ModBase
     /// <summary>
     ///     解码 Bytes。
     /// </summary>
-    public static string DecodeBytes(byte[] bytes)
-    {
-        var length = bytes.Length;
-        if (length < 3)
-            return Encoding.UTF8.GetString(bytes);
-        // 根据 BOM 判断编码
-        if (bytes[0] >= 0xEF)
-        {
-            // 有 BOM 类型
-            if (bytes[0] == 0xEF && bytes[1] == 0xBB) return Encoding.UTF8.GetString(bytes, 3, length - 3);
+    public static string DecodeBytes(byte[] bytes) => EncodingUtils.DecodeBytes(bytes);
 
-            if (bytes[0] == 0xFE && bytes[1] == 0xFF) return Encoding.BigEndianUnicode.GetString(bytes, 3, length - 3);
-
-            if (bytes[0] == 0xFF && bytes[1] == 0xFE) return Encoding.Unicode.GetString(bytes, 3, length - 3);
-
-            return Encoding.GetEncoding("GB18030").GetString(bytes, 3, length - 3);
-        }
-
-        // 无 BOM 文件：GB18030（ANSI）或 UTF8
-        var uTF8 = Encoding.UTF8.GetString(bytes);
-        var errorChar = Encoding.UTF8.GetString(new[] { (byte)239, (byte)191, (byte)189 }).ToCharArray()[0];
-        if (uTF8.Contains(errorChar)) return Encoding.GetEncoding("GB18030").GetString(bytes);
-
-        return uTF8;
-    }
-
-    public static object GetHexString(Memory<byte> bytes)
-    {
-        var sb = new StringBuilder(bytes.Length * 2);
-        foreach (var c in bytes.Span)
-            sb.Append(c.ToString("x2"));
-
-        return sb.ToString();
-    }
+    public static object GetHexString(Memory<byte> bytes) => Convert.ToHexString(bytes.Span).ToLowerInvariant();
 
     // 文件校验
     /// <summary>

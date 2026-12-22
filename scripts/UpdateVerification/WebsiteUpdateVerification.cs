@@ -38,6 +38,16 @@ internal static class WebsiteUpdateVerification
         Verify(source.IsLatest(UpdateChannel.stable, UpdateArch.x64, SemVer.Parse("0.3.1-alpha"), 0), "Downgrade offered");
         Verify(!source.IsLatest(UpdateChannel.beta, UpdateArch.x64, SemVer.Parse("0.3.1-alpha"), 0), "Newer beta was missed");
 
+        var limited = new WebsiteHandler(manifest, new());
+        using var limitedClient = new HttpClient(limited);
+        var preferred = (IUpdateSource)Activator.CreateInstance(SourceType, limitedClient)!;
+        var wrapper = new UpdatesWrapperModel([preferred, source]);
+        wrapper.GetLatestVersion(UpdateChannel.stable, UpdateArch.x64);
+        limited.RateLimited = true;
+        var fallback = wrapper.GetLatestVersion(UpdateChannel.stable, UpdateArch.x64);
+        Verify(limited.Requests.Count == 2 && fallback.VersionName == stable.VersionName,
+            "Rate-limited source was retried in the same check or fallback failed");
+
         var directory = Path.Combine(AppContext.BaseDirectory, "website-download-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
@@ -68,7 +78,7 @@ internal static class WebsiteUpdateVerification
             await DownloadRelease(source, stable, output);
             Verify(handler.Requests.TakeLast(2).SequenceEqual([stableMirror, StableFile]) && File.ReadAllBytes(output).SequenceEqual(stableBytes),
                 "Distinct stable fallback did not use the stable file");
-            var sameRelease = Release("v0.3.1", "正式版 0.3.1", "same-file", null, stableBytes);
+            var sameRelease = Release("v0.3.1-Release", "正式版 0.3.1", "same-file", null, stableBytes);
             sameRelease["stable"] = sameRelease.DeepClone();
             sameRelease["latestAvailable"] = true;
             handler.Manifest = sameRelease;
@@ -77,6 +87,8 @@ internal static class WebsiteUpdateVerification
             Verify(handler.Requests[^1] == LatestFile && File.ReadAllBytes(output).SequenceEqual(stableBytes),
                 "Shared stable/latest sync key did not use the latest file");
             Verify(!source.IsLatest(UpdateChannel.beta, UpdateArch.x64, SemVer.Parse("0.3.1-beta"), 0), "Testing channel missed a stable release");
+            Verify(!source.IsLatest(UpdateChannel.stable, UpdateArch.x64, SemVer.Parse("0.3.1-rc.1"), 0), "RC ranked ahead of the official release");
+            Verify(source.IsLatest(UpdateChannel.stable, UpdateArch.x64, SemVer.Parse("0.3.1"), 0), "Equivalent release tag offered a replacement");
 
             handler.Manifest = manifest;
             handler.Files.Remove(LatestFile);
@@ -139,11 +151,13 @@ internal static class WebsiteUpdateVerification
         public Dictionary<string, byte[]> Files { get; } = files;
         public List<string> Requests { get; } = [];
         public bool InterruptDownload { get; set; }
+        public bool RateLimited { get; set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             var url = request.RequestUri!.AbsoluteUri;
             Requests.Add(url);
+            if (RateLimited) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.TooManyRequests));
             if (url == ManifestUrl)
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Manifest.ToJsonString()) });
             if (!Files.TryGetValue(url, out var bytes)) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));

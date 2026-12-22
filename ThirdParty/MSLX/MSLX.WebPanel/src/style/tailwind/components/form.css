@@ -1,0 +1,160 @@
+/* ================= 表单与输入框组件统一风格 ================= */
+
+.global-layout-bg.custom-theme-enabled .t-input,
+.global-layout-bg.custom-theme-enabled .t-input.t-is-readonly,
+.t-input,
+.t-input-number,
+.t-textarea__inner,
+.t-select__wrap .t-input {
+  outline: none !important;
+  @apply !rounded-xl !bg-white dark:!bg-zinc-900;
+  background-clip: padding-box !important;
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+  overflow: hidden !important;
+
+  transition: all 0.2s cubic-bezier(0.38, 0, 0.24, 1);
+}
+
+.t-input-number .t-input,
+.global-layout-bg.custom-theme-enabled .t-input-number .t-input,
+html[theme-mode='dark'] .t-input-number .t-input,
+.dark .t-input-number .t-input {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+.t-input .t-input__inner {
+  @apply !bg-transparent !shadow-none !border-none !outline-none;
+  background: transparent !important;
+}
+
+.t-input__wrap.shadow-sm {
+  box-shadow: none !important;
+}
+
+html[theme-mode='dark'] .t-input,
+html[theme-mode='dark'] .t-input-number,
+.dark .t-input,
+.dark .t-input-number {
+  @apply !bg-zinc-900;
+  border-color: #52525b !important;
+}
+
+.t-input:focus-within,
+.t-input--focused,
+.t-input-number:focus-within {
+  border-color: var(--color-primary) !important;
+}
+
+.t-input::after, .t-input::before,
+.t-input-number::after, .t-input-number::before {
+  display: none !important;
+  content: none !important;
+}
+
+.t-input__inner, .t-textarea__inner {
+  @apply text-zinc-700 dark:text-zinc-200;
+}
+
+.t-input__inner::placeholder, .t-textarea__inner::placeholder {
+  @apply text-[var(--td-text-color-secondary)];
+}
+
+
+.t-form__label {
+  @apply text-zinc-700 dark:text-zinc-300 font-medium text-sm mb-1;
+}
+
+
+/* ================= 标签输入框与多选下拉框 ================= */
+.t-tag-input--break-line.t-tag-input--with-tag:not(.t-input--auto-width) .t-input {
+  @apply flex flex-wrap content-center;
+}
+
+/* 让标签和输入光标在同一个布局中居中、换行。 */
+.t-tag-input--break-line.t-tag-input--with-tag:not(.t-input--auto-width) .t-input.t-input--prefix > .t-input__prefix {
+  display: contents;
+}
+
+.t-tag-input .t-input__prefix .t-tag {
+  @apply !inline-flex !items-center !h-auto !py-0.5 !px-2 !rounded-md !bg-zinc-200/50 dark:!bg-zinc-700/50 !border-none !text-zinc-700 dark:!text-zinc-300 !font-medium !text-xs !m-0.5;
+  max-width: calc(100% - 8px) !important;
+}
+
+.t-tag-input .t-input__prefix .t-tag > span {
+  @apply !truncate;
+}
+
+.t-tag-input .t-input__prefix .t-tag__icon-close {
+  @apply !ml-1 !text-zinc-400 hover:!text-red-500 transition-colors;
+}
+
+/* === textarea 边框丢失修复 === */
+.global-layout-bg.custom-theme-enabled .t-textarea__inner,
+.t-textarea__inner {
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+
+html[theme-mode='dark'] .t-textarea__inner,
+.dark .t-textarea__inner {
+  border-color: #52525b !important;
+}
+
+.t-textarea__inner:focus,
+.t-textarea__inner:focus-within {
+  border-color: var(--color-primary) !important;
+}
+
+/* ================= 下拉菜单弹窗及选项统一风格 ================= */
+
+.t-select__dropdown {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+.t-select__dropdown .t-popup__content {
+  @apply !rounded-xl !bg-white/60 !backdrop-blur-md !border-none !p-1;
+
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08),
+  0 2px 4px -1px rgba(0, 0, 0, 0.04),
+  0 0 0 1px rgba(0, 0, 0, 0.05) !important;
+}
+
+html[theme-mode='dark'] .t-select__dropdown .t-popup__content,
+.dark .t-select__dropdown .t-popup__content {
+  @apply !bg-zinc-900/60 !backdrop-blur-md;
+
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3),
+  0 4px 6px -4px rgba(0, 0, 0, 0.3),
+  0 0 0 1px rgba(63, 63, 70, 0.4) !important;
+}
+
+.t-select__dropdown-inner {
+  background: transparent !important;
+  border: none !important;
+}
+
+.t-select__list {
+  @apply !p-0 !m-0;
+}
+
+.t-select-option {
+  @apply !h-auto !min-h-8 !rounded-lg !my-0.5 !px-3 !py-2 !text-zinc-700 dark:!text-zinc-300 !text-sm !transition-all !duration-150 !cursor-pointer;
+  background: transparent;
+}
+
+.t-select-option:hover,
+.t-select-option.t-is-hover {
+  @apply !bg-zinc-100 dark:!bg-zinc-800/60 !text-zinc-900 dark:!text-zinc-100;
+}
+
+.t-select-option.t-is-selected {
+  @apply !bg-zinc-100 dark:!bg-zinc-800 !text-[var(--color-primary)] !font-medium;
+}
+
+.t-select-option.t-is-disabled {
+  @apply !opacity-50 !cursor-not-allowed !bg-transparent;
+}

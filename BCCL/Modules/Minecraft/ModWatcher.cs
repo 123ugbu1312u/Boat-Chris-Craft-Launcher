@@ -86,18 +86,17 @@ public static class ModWatcher
 
     private static GameLogLevel GetLevel(string line, GameLogLevel lastLevel)
     {
-        Func<string, SolidColorBrush> getColorBrush =
-            name => (SolidColorBrush)System.Windows.Application.Current.Resources[name];
-        var starting = line.Split(": ")[0];
-        if (starting.ContainsF("FATAL"))
+        var separator = line.IndexOf(": ", StringComparison.Ordinal);
+        var starting = separator < 0 ? line.AsSpan() : line.AsSpan(0, separator);
+        if (starting.Contains("FATAL", StringComparison.Ordinal))
             return GameLogLevel.Fatal;
-        if (starting.ContainsF("ERROR"))
+        if (starting.Contains("ERROR", StringComparison.Ordinal))
             return GameLogLevel.Error;
-        if (starting.ContainsF("WARN"))
+        if (starting.Contains("WARN", StringComparison.Ordinal))
             return GameLogLevel.Warn;
-        if (starting.ContainsF("INFO"))
+        if (starting.Contains("INFO", StringComparison.Ordinal))
             return GameLogLevel.Info;
-        if (starting.ContainsF("DEBUG"))
+        if (starting.Contains("DEBUG", StringComparison.Ordinal))
             return GameLogLevel.Debug;
         if (line.StartsWithF("Exception in thread \""))
             return GameLogLevel.Error;
@@ -121,8 +120,7 @@ public static class ModWatcher
             }
             case GameLogLevel.Info:
             {
-                getColorBrush(ThemeManager.IsDarkMode ? "ColorBrushInfoDark" : "ColorBrushInfo");
-                break;
+                return getColorBrush(ThemeManager.IsDarkMode ? "ColorBrushInfoDark" : "ColorBrushInfo");
             }
             case GameLogLevel.Warn:
             {
@@ -184,7 +182,7 @@ public static class ModWatcher
         /// <summary>
         ///     是否处理实时日志。
         /// </summary>
-        private readonly bool realTime;
+        private volatile bool realTime;
 
         private readonly object waitingLogLock = new();
         public uint countDebug;
@@ -196,7 +194,22 @@ public static class ModWatcher
         /// <summary>
         ///     游戏的所有日志输出，只有处理实时日志的情况下才会记录。
         /// </summary>
-        public List<string> fullLog = new();
+        private readonly List<string> fullLog = new();
+
+        public string[] GetLogSnapshot()
+        {
+            lock (waitingLogLock) return fullLog.ToArray();
+        }
+
+        internal void StopRealTimeLog()
+        {
+            lock (waitingLogLock)
+            {
+                realTime = false;
+                fullLog.Clear();
+                fullLog.TrimExcess();
+            }
+        }
 
         // 初始化
         public Process gameProcess;
@@ -224,7 +237,8 @@ public static class ModWatcher
         public McInstance version;
 
         // 日志
-        public List<string> waitingLog = new(1000);
+        private List<string> waitingLog = new();
+        private List<string> processingLog = new();
         private nint windowHandle;
         private string windowTitle = "";
 
@@ -258,10 +272,10 @@ public static class ModWatcher
 
             // 初始化进程与日志读取
             gameProcess = loader.input;
-            gameProcess.BeginOutputReadLine();
-            gameProcess.BeginErrorReadLine();
             gameProcess.OutputDataReceived += LogReceived;
             gameProcess.ErrorDataReceived += LogReceived;
+            gameProcess.BeginOutputReadLine();
+            gameProcess.BeginErrorReadLine();
 
             // 初始化时钟
             // 设置窗口标题
@@ -275,20 +289,15 @@ public static class ModWatcher
                     {
                         TimerWindow();
                         TimerLog();
-                        if (!string.IsNullOrWhiteSpace(windowTitle))
-                            for (var i = 1; i <= 3; i++)
-                            {
-                                if (State == MinecraftState.Running && !gameProcess.HasExited)
-                                {
-                                    var realTitle = windowTitle.Replace("{date}", Lang.Date(DateTime.Now, "d"))
-                                        .Replace("{time}", Lang.Date(DateTime.Now, "T"));
-                                    SetWindowText(windowHandle, realTitle);
-                                }
+                        if (State == MinecraftState.Running && windowHandle != 0 && !string.IsNullOrWhiteSpace(windowTitle))
+                        {
+                            var realTitle = windowTitle;
+                            if (realTitle.Contains("{date}")) realTitle = realTitle.Replace("{date}", Lang.Date(DateTime.Now, "d"));
+                            if (realTitle.Contains("{time}")) realTitle = realTitle.Replace("{time}", Lang.Date(DateTime.Now, "T"));
+                            SetWindowText(windowHandle, realTitle);
+                        }
 
-                                Thread.Sleep(64);
-                            }
-
-                        Thread.Sleep(10);
+                        Thread.Sleep(isWindowFinished ? 200 : 100);
                     }
 
                     WatcherLog(Lang.Text("Watcher.Exited"));
@@ -330,16 +339,15 @@ public static class ModWatcher
 
         private void LogReceived(object sender, DataReceivedEventArgs e)
         {
+            if (e.Data is null) return;
             lock (waitingLogLock)
             {
                 waitingLog.Add(e.Data);
-            }
-
-            if (realTime)
-            {
-                LogRealTime(e.Data, ref lastLevel);
-                if (e.Data is not null)
+                if (realTime)
+                {
                     fullLog.Add(e.Data);
+                    LogRealTime(e.Data, ref lastLevel);
+                }
             }
         }
 
@@ -398,18 +406,18 @@ public static class ModWatcher
             try
             {
                 // 输出文本
-                var copyed = new List<string>();
                 lock (waitingLogLock)
                 {
-                    if (!waitingLog.Any())
-                        return;
-                    copyed = waitingLog;
-                    waitingLog = new List<string>(1000);
+                    (processingLog, waitingLog) = (waitingLog, processingLog);
                 }
 
-                foreach (var Str in copyed)
-                    GameLog(Str);
-                if (State == MinecraftState.Loading)
+                var hasLines = processingLog.Count > 0;
+                try
+                {
+                    foreach (var line in processingLog) GameLog(line);
+                }
+                finally { processingLog.Clear(); }
+                if (State == MinecraftState.Loading && (isWindowAppeared || hasLines))
                     ProgressUpdate();
                 // 游戏退出检查
                 if (gameProcess.HasExited)
@@ -560,9 +568,7 @@ public static class ModWatcher
         {
             try
             {
-                if (gameProcess.HasExited)
-                    return;
-                if (isWindowFinished)
+                if (isWindowFinished || gameProcess.HasExited)
                     return;
                 // 获取全部窗口，检查是否有新增的
                 KeyValuePair<nint, string>? minecraftWindow = default;
@@ -635,11 +641,11 @@ public static class ModWatcher
         private KeyValuePair<nint, string>? TryGetMinecraftWindow()
         {
             KeyValuePair<nint, string>? tryGetMinecraftWindowRet = default;
-            tryGetMinecraftWindowRet = default;
             EnumWindows((hwnd, lParam) =>
             {
-                if (tryGetMinecraftWindowRet is not null)
-                    return false; // 找到后停止枚举
+                var processId = 0;
+                GetWindowThreadProcessId(hwnd, ref processId);
+                if (processId != pid) return true;
 
                 var str = new StringBuilder(512);
                 GetClassName(hwnd, str, str.Capacity);
@@ -649,7 +655,7 @@ public static class ModWatcher
                     return true;
 
                 // 获取窗口标题名
-                str = new StringBuilder(512);
+                str.Clear();
                 GetWindowText(hwnd, str, str.Capacity);
                 var windowText = str.ToString();
 
@@ -657,19 +663,6 @@ public static class ModWatcher
                 if (!(windowText.StartsWithF("FML") ||
                       (windowText != "PopupMessageWindow" && !windowText.StartsWithF("GLFW"))))
                     return true;
-
-                // 获取窗口关联的进程
-                var processId = default(int);
-                GetWindowThreadProcessId(hwnd, ref processId);
-                try
-                {
-                    if (processId != gameProcess.Id)
-                        return true;
-                }
-                catch (Exception ex)
-                {
-                    return true;
-                }
 
                 // 找到目标，赋值并停止枚举
                 tryGetMinecraftWindowRet = new KeyValuePair<nint, string>(hwnd, windowText);

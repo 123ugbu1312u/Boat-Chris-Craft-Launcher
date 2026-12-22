@@ -27,7 +27,7 @@ const { TextArea } = Input;
 import { useHoldVoice } from '../../hooks/useHoldVoice';
 import { safeVoiceUrl, voiceDataUrl, voiceMetadata } from '../../services/chat/voiceMessage';
 import { fileToChatImageDataUrl, fileToOutgoingImageDataUrl } from '../../services/chat/imageData';
-import { addDataUrlAsEmoji, syncBuiltinEmojiItems, type EmojiItem } from '../../services/emoji/emojiLibrary';
+import { addDataUrlAsEmoji, onBuiltinEmojiReady, prepareAnimationsAfterSend, syncBuiltinEmojiItems, type EmojiItem } from '../../services/emoji/emojiLibrary';
 import { decodeBuiltinEmoji, encodeBuiltinEmoji } from '../../services/emoji/builtinEmojiMessage';
 import { chatFileKind, formatFileSize, parseChatAttachment, previewOfficeFile, type ChatAttachment, type ChatFileKind } from '../../services/chat/fileAttachment';
 import { transcribeVoiceMessage } from '../../services/chat/voiceTranscription';
@@ -228,7 +228,10 @@ export const ChatRoom: React.FC = () => {
       setBuiltinEmojiStatus('ready');
     } catch { setBuiltinEmojiStatus('error'); }
   }, []);
-  useEffect(() => { void loadBuiltinEmojis(); }, [loadBuiltinEmojis]);
+  useEffect(() => {
+    void loadBuiltinEmojis();
+    return onBuiltinEmojiReady(loadBuiltinEmojis);
+  }, [loadBuiltinEmojis]);
   useTranslation();
   const { currentPlayerId, chatMessages, addChatMessage, deleteChatMessage, recallChatMessage, config } = useAppStore();
   const players = useAppStore((state) => state.players);
@@ -976,7 +979,8 @@ export const ChatRoom: React.FC = () => {
       if (emoji.builtin || emoji.categoryId === 'builtin') {
         if (!currentPlayerId || (chatTab === 'private' && !privatePeerId)) throw new Error('CHAT_NOT_READY');
         // Only the locally bundled index can authorize an ID as a built-in emoji.
-        if (!(await syncBuiltinEmojiItems()).some(item => item.id === emoji.id)) throw new Error('UNKNOWN_BUILTIN_EMOJI');
+        const selected = (await syncBuiltinEmojiItems()).find(item => item.id === emoji.id);
+        if (!selected) throw new Error('UNKNOWN_BUILTIN_EMOJI');
         const content = encodeBuiltinEmoji(emoji.id);
         const recipientId = chatTab === 'private' ? privatePeerId : undefined;
         const id = createChatMessageId(currentPlayerId);
@@ -984,6 +988,7 @@ export const ChatRoom: React.FC = () => {
         try {
           const result = await p2pChatService.sendTextMessage(content, id, recipientId);
           if (result.total > 0 && result.delivered === 0) showFeedback('warning', tl('表情可能未送达', 'The emoji may not have been delivered'));
+          else prepareAnimationsAfterSend(selected);
         } catch (error) { deleteChatMessage(id); throw error; }
         setReplyTo(null);
         isAtBottomRef.current = true;
@@ -1276,7 +1281,8 @@ export const ChatRoom: React.FC = () => {
                   {message.recalled ? (
                     <span className="message-recalled-text message-text-body">{tl('此消息已撤回', 'This message was recalled')}</span>
                   ) : builtinId ? (
-                    builtinEmoji ? <ChatImageBubble
+                    builtinEmoji && !builtinEmoji.dataUrl ? <span className="emoji-static-preview">{builtinEmoji.name}</span>
+                    : builtinEmoji ? <ChatImageBubble
                       src={builtinEmoji.dataUrl}
                       name={tl('内置表情', 'Built-in emoji')}
                       onOpen={() => setPreviewImage({ src: builtinEmoji.dataUrl, name: tl('内置表情', 'Built-in emoji'), download: () => void handleDownloadBuiltinEmoji(builtinEmoji, message.id) })}
@@ -1582,6 +1588,7 @@ export const ChatRoom: React.FC = () => {
             icon={<EmojiIcon size={22} />}
             onClick={() => setShowEmojiPicker(!showEmojiPicker)}
             title={tl('选择表情', 'Emoji')}
+            aria-expanded={showEmojiPicker}
             className="emoji-button"
           />
           

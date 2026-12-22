@@ -87,11 +87,22 @@ public sealed class PageMultiplayerOriginal : MyPageRight
         detachedWindow = window;
         surface.IsHitTestVisible = false;
         message.Text = Lang.Text("Main.Multiplayer.Detached");
+        var showWindow = new Button
+        {
+            Content = Lang.Text("Main.Multiplayer.ShowWindow"),
+            Style = (Style)FindResource("LauncherActionButton"),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Padding = new Thickness(22, 10, 22, 10),
+            MinHeight = 40
+        };
+        showWindow.Click += (_, _) => window.BringToFront(window.Surface.RestoreInputFocus);
+        status.Children.Add(showWindow);
         status.Visibility = Visibility.Visible;
         window.Closing += (_, args) => args.Cancel = !owner.SetDetachedSurface(null);
         window.Closed += (_, _) =>
         {
             detachedWindow = null;
+            status.Children.Remove(showWindow);
             surface.IsHitTestVisible = active;
             if (lastHostError is null) status.Visibility = Visibility.Hidden;
             returnToLauncher();
@@ -117,6 +128,7 @@ public sealed class PageMultiplayerOriginal : MyPageRight
         status.Visibility = Visibility.Visible;
         retry.Visibility = Visibility.Collapsed;
         var nextHost = new MCTierWindowHost();
+        nextHost.SizeChanged += (_, _) => ModMain.frmMain.UpdateMultiplayerClip();
         host = nextHost;
         nextHost.DetachRequested += value =>
         {

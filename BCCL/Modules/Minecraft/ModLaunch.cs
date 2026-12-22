@@ -2623,7 +2623,11 @@ public static class ModLaunch
         gameProcess.StartInfo = startInfo;
 
         // 开始进程
-        gameProcess.Start();
+        if (mcLaunchJavaSelected.Installation.MajorVersion >= 17 &&
+            McLaunchGetLwjglVersion(ModInstanceList.McMcInstanceSelected)?.StartsWith("3.", StringComparison.Ordinal) == true)
+            GameFrameCapture.StartGame(gameProcess);
+        else
+            gameProcess.Start();
         McLaunchLog("已启动游戏进程：" + startInfo.FileName);
         if (loader.IsAborted)
         {

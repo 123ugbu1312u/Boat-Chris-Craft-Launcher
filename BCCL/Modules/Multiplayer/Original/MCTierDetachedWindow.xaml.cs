@@ -10,22 +10,24 @@ namespace BCCL.Multiplayer.Original;
 
 internal partial class MCTierDetachedWindow : Window
 {
-    private readonly DispatcherTimer shareTimer;
     private bool sharing;
     private bool fullscreen;
     private WindowState restoreState;
     private Native.Rect restoreRect;
 
-    internal MCTierDetachedWindow(MCTierWindowHost owner)
+    internal MCTierDetachedWindow()
     {
         InitializeComponent();
-        Surface = new MCTierWindowHost(owner);
-        Workspace.Child = Surface;
         SetLabel(MinimizeButton, Lang.Text("Main.Multiplayer.Window.Minimize"));
         SetLabel(CloseButton, Lang.Text("Common.Action.Close"));
         StateChanged += (_, _) => RefreshMaximizeButton();
         RefreshMaximizeButton();
-        shareTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(160), DispatcherPriority.Background,
+    }
+
+    internal MCTierDetachedWindow(MCTierWindowHost owner) : this()
+    {
+        Workspace.Child = new MCTierWindowHost(owner);
+        var shareTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(160), DispatcherPriority.Background,
             (_, _) =>
             {
                 var isSharing = owner.IsSharing;
@@ -37,7 +39,24 @@ internal partial class MCTierDetachedWindow : Window
         Closed += (_, _) => shareTimer.Stop();
     }
 
-    internal MCTierWindowHost Surface { get; }
+    internal MCTierWindowHost Surface => (MCTierWindowHost)Workspace.Child;
+
+    internal void BringToFront(Action restoreFocus)
+    {
+        // Finish the launcher's click before transferring focus. Keep fullscreen sharing pinned.
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (!IsVisible) return;
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            if (!Topmost)
+            {
+                Topmost = true;
+                Topmost = false;
+            }
+            Activate();
+            restoreFocus();
+        }, DispatcherPriority.Input);
+    }
 
     private static void SetLabel(FrameworkElement button, string label)
     {

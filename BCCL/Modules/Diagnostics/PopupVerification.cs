@@ -32,6 +32,9 @@ internal static class PopupVerification
                     throw new InvalidDataException($"{name} was not extracted to a stable runtime path.");
                 Console.WriteLine($"PASS: {name} loaded from the extracted runtime cache.");
             }
+            var sdk = Assembly.Load("Microsoft.Windows.SDK.NET");
+            sdk.GetType("Windows.Graphics.Capture.GraphicsCaptureSession", throwOnError: true);
+            Console.WriteLine("PASS: recording SDK loaded on demand.");
             var app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             for (var i = 0; i < 3; i++)
             {

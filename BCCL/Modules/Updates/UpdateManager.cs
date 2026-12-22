@@ -43,7 +43,8 @@ public static class UpdateManager
     };
 
     internal static UpdateChannel DefaultChannel =>
-        SemVer.TryParse(BcclVersion, out var version) && !string.IsNullOrEmpty(version?.Prerelease)
+        SemVer.TryParse(BcclVersion, out var version) && version is not null &&
+        VersionDataModel.NormalizeReleaseTag(version).Prerelease.Length > 0
             ? UpdateChannel.beta : UpdateChannel.stable;
 
     private static UpdateChannel WebsiteChannel => Config.Update.WebsiteChannel switch

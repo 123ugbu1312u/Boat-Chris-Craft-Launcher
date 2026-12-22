@@ -1,6 +1,7 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { fileToChatImageDataUrl } from '../chat/imageData';
+import { ids } from '../../../shared/builtin-emoji/manifest.json';
 
 export interface EmojiCategory {
   id: string;
@@ -37,6 +38,39 @@ const RECENT_KEY = 'mctier.emoji.recent.v1';
 const MAX_CUSTOM_ITEMS = 300;
 const MAX_RECENT = 32;
 let builtinLoad: Promise<EmojiItem[]> | null = null;
+let download: Promise<void> | null = null;
+const readyListeners = new Set<() => void>();
+
+export function onBuiltinEmojiReady(listener: () => void) {
+  readyListeners.add(listener);
+  return () => { readyListeners.delete(listener); };
+}
+
+function catalog(items: NativeBuiltinEmoji[]): EmojiItem[] {
+  const cached = new Map(items.map(item => [item.id, item.path]));
+  const names = import.meta.env?.VITE_BCCL_EMBEDDED === '1' ? ids : items.map(item => item.name);
+  return names.map(name => {
+    const id = 'builtin-' + name;
+    const path = cached.get(id);
+    return {
+      id, categoryId: 'builtin', builtin: true, createdAt: 0, mime: 'image/gif',
+      name: path ? name : String.fromCodePoint(...name.split('-').map(part => parseInt(part, 16))),
+      dataUrl: path ? convertFileSrc(path) : '',
+    };
+  });
+}
+
+// Keep the local catalog immediately usable while the original animations download.
+export function prepareAnimationsAfterSend(emoji: EmojiItem): void {
+  if (!emoji.builtin || emoji.dataUrl || download) return;
+  download = invoke<NativeBuiltinEmoji[]>('sync_builtin_emoji', { afterSend: true })
+    .then(items => {
+      builtinLoad = Promise.resolve(catalog(items));
+      readyListeners.forEach(listener => listener());
+    })
+    .catch(error => console.warn('动态表情下载失败，下次发送时重试', error))
+    .finally(() => { download = null; });
+}
 const builtinProgressListeners = new Set<(progress: BuiltinEmojiProgress) => void>();
 let builtinProgress: BuiltinEmojiProgress = { downloaded: 0, total: 0 };
 function publishBuiltinProgress(progress: BuiltinEmojiProgress) {
@@ -178,15 +212,7 @@ export async function syncBuiltinEmojiItems(_retry = false, onProgress?: (progre
             throw error;
           }
         } finally { unlisten(); }
-      })().then((items) => items.map((item) => ({
-      id: item.id,
-      categoryId: 'builtin',
-      name: item.name,
-      mime: 'image/gif',
-      dataUrl: convertFileSrc(item.path),
-      createdAt: 0,
-      builtin: true,
-      }))).catch(error => { builtinLoad = null; throw error; });
+      })().then(catalog).catch(error => { builtinLoad = null; throw error; });
     }
     return await builtinLoad;
   } finally {

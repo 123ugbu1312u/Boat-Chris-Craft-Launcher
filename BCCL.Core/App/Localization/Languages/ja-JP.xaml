@@ -93,6 +93,9 @@
     <sys:String x:Key="Tools.Capture.Width">幅（ピクセル）</sys:String>
     <sys:String x:Key="Tools.Capture.Height">高さ（ピクセル）</sys:String>
     <sys:String x:Key="Tools.Capture.FrameRate">フレームレート（FPS）</sys:String>
+    <sys:String x:Key="Tools.Capture.FrameRate.Help">500 FPS の直接録画には Java 17 以降、LWJGL 3、OpenGL 4.3 以降が必要です。この BCCL からゲームを起動し、ウィンドウを選んでマウスポインターの録画をオフにしてください。フレームが不足しても補間せず保存します。</sys:String>
+    <sys:String x:Key="Tools.Capture.VideoQuality.Help">画質設定は出力サイズの上限です。撮影元の実ピクセルサイズまで出力します。</sys:String>
+    <sys:String x:Key="Tools.Capture.VideoSaved">{0} を保存しました · {1}×{2} · 新しいフレームは平均毎秒 {3} 枚</sys:String>
     <sys:String x:Key="Tools.Capture.AdaptiveFps">可変 FPS</sys:String>
     <sys:String x:Key="Tools.Capture.Fps500">500 FPS（使用に注意）</sys:String>
     <sys:String x:Key="Tools.Capture.CustomFps">カスタム FPS</sys:String>
@@ -123,7 +126,10 @@
     <sys:String x:Key="Tools.Capture.PickPolygon">クリックで頂点を追加し、ダブルクリックまたは Enter で確定します。右クリックで頂点を取り消し、Esc でキャンセルします。</sys:String>
     <sys:String x:Key="Tools.Capture.InvalidDelay">待機時間が長すぎます。小さい値を入力してください。</sys:String>
     <sys:String x:Key="Tools.Capture.InvalidFolder">保存先のフルパスを入力するか、参照でフォルダーを選択してください。</sys:String>
-    <sys:String x:Key="Tools.Capture.EncoderUnavailable">この設定で録画するには libx264 対応の FFmpeg が必要です。解像度やフレームレートを下げることもできます。</sys:String>
+    <sys:String x:Key="Tools.Capture.EncoderUnavailable">この設定に対応する GPU ハードウェアエンコーダーがありません。グラフィックスドライバーや、ハードウェアエンコード対応の FFmpeg を確認してください。</sys:String>
+    <sys:String x:Key="Tools.Capture.GpuUnavailable">GPU キャプチャを開始できませんでした。Windows のバージョンとグラフィックスドライバーを確認してください。</sys:String>
+    <sys:String x:Key="Tools.Capture.ExactRateUnavailable">{0} 秒目に {1} FPS を下回りました。録画は保存されました。</sys:String>
+    <sys:String x:Key="Tools.Capture.ExactQualityUnavailable">ソースを指定のネイティブ解像度 {0}×{1} で録画できません。より大きいソースを選ぶか、解像度を下げてください。</sys:String>
     <sys:String x:Key="Tools.Capture.TargetUnavailable">選択した範囲をキャプチャーできません。対象のウィンドウを開き、最小化を解除してください。</sys:String>
     <sys:String x:Key="Tools.Capture.Failed">キャプチャーまたは保存に失敗しました。詳細はランチャーログを確認してください。</sys:String>
     <sys:String x:Key="Tools.Capture.Saved">{0} を保存しました！ 次の操作を選べます。</sys:String>
@@ -205,4 +211,25 @@
     <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Checking">Vulkan：確認中…</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Supported">Vulkan：対応</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Unsupported">Vulkan：非対応</sys:String>
+
+    <sys:String x:Key="Main.Tab.News">ニュース</sys:String>
+    <sys:String x:Key="News.Back">戻る</sys:String>
+    <sys:String x:Key="News.Forward">進む</sys:String>
+    <sys:String x:Key="News.WikiHome">ホーム</sys:String>
+    <sys:String x:Key="News.WikiLoading">Wiki を読み込み中…</sys:String>
+    <sys:String x:Key="News.WikiSearch">Minecraft Wiki を検索</sys:String>
+    <sys:String x:Key="News.WikiFeatured">おすすめの記事</sys:String>
+    <sys:String x:Key="News.WikiNew">新しい記事</sys:String>
+    <sys:String x:Key="News.WikiResults">検索結果</sys:String>
+    <sys:String x:Key="News.WikiEmpty">一致する記事がありません。別のキーワードをお試しください。</sys:String>
+    <sys:String x:Key="News.WikiNext">次のページ</sys:String>
+    <sys:String x:Key="News.WikiError">Wiki を読み込めません。接続を確認して更新してください。</sys:String>
+    <sys:String x:Key="News.Translating">翻訳中…</sys:String>
+    <sys:String x:Key="News.Partial">一部の文章を翻訳できなかったため、原文を表示しています。</sys:String>
+    <sys:String x:Key="News.Title">Minecraft 公式ニュース</sys:String>
+    <sys:String x:Key="News.Read">記事を読む</sys:String>
+    <sys:String x:Key="News.Loading">読み込み中…</sys:String>
+    <sys:String x:Key="News.Error">接続を確認してから更新してください。</sys:String>
+    <sys:String x:Key="News.Stale">更新できなかったため、前回のニュースを表示しています。</sys:String>
+    <sys:String x:Key="Common.Action.Refresh">更新</sys:String>
 </ResourceDictionary>

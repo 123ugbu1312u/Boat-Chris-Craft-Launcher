@@ -74,8 +74,8 @@ public sealed class Logger : IAsyncDisposable
 
             try
             {
-                var logFiles = Directory.GetFiles(Configuration.StoreFolder, "*.log", SearchOption.TopDirectoryOnly);
-                var needToDelete = logFiles.Select(x => new FileInfo(x))
+                var logFiles = new DirectoryInfo(Configuration.StoreFolder).GetFiles("*.log");
+                var needToDelete = logFiles
                     .OrderBy(x => x.CreationTime)
                     .Take(logFiles.Length - Configuration.MaxKeepOldFile);
                 foreach (var logFile in needToDelete)
@@ -124,9 +124,9 @@ public sealed class Logger : IAsyncDisposable
 
         try
         {
-            while (!_disposed || _logChannel.Reader.TryPeek(out _))
+            while (await _logChannel.Reader.WaitToReadAsync().ConfigureAwait(false))
             {
-                if (_logChannel.Reader.TryRead(out var message))
+                while (_logChannel.Reader.TryRead(out var message))
                 {
 #if DEBUG
                     message = message.ReplaceLineBreak("\r\n");
@@ -142,20 +142,13 @@ public sealed class Logger : IAsyncDisposable
                         await DoRefreshAsync().ConfigureAwait(false);
                     }
                 }
-                else
+                if (lineCount != 0)
                 {
-                    if (lineCount != 0)
-                    {
-                        await DoRefreshAsync().ConfigureAwait(false);
-                    }
-                    await Task.Delay(80).ConfigureAwait(false);
+                    await DoRefreshAsync().ConfigureAwait(false);
+                    // 合并短时间内的连续写入，空闲时由 Channel 唤醒。
+                    if (!_disposed) await Task.Delay(80).ConfigureAwait(false);
                 }
             }
-
-            // Disposal can drain the channel while the last batch is still in
-            // memory. Flush it before the processing task completes.
-            if (lineCount != 0)
-                await DoRefreshAsync().ConfigureAwait(false);
 
             async Task DoRefreshAsync()
             {

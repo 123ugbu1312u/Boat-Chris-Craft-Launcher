@@ -83,9 +83,11 @@ public class UpdatesGitReleaseModel : IUpdateSource
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
         request.Headers.UserAgent.ParseAdd("BCCL-Updater/1.0");
-        using var response = Client.Send(request);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var response = Client.Send(request, timeout.Token);
         response.EnsureSuccessStatusCode();
-        var releases = JsonNode.Parse(response.Content.ReadAsStringAsync().GetAwaiter().GetResult()) as JsonArray
+        using var content = response.Content.ReadAsStream(timeout.Token);
+        var releases = JsonNode.Parse(content) as JsonArray
             ?? throw new InvalidDataException(SourceName + " 发行版信息无效");
         return SelectRelease(releases, channel);
     }
@@ -93,15 +95,16 @@ public class UpdatesGitReleaseModel : IUpdateSource
     internal VersionDataModel SelectRelease(JsonArray releases, UpdateChannel channel)
     {
         VersionDataModel? best = null;
+        SemVer? bestVersion = null;
         foreach (var item in releases)
         {
             if (item?["draft"]?.GetValue<bool>() == true) continue;
             var tag = item?["tag_name"]?.GetValue<string>() ?? "";
-            var name = tag.StartsWith('v') ? tag[1..] : tag;
-            if (!SemVer.TryParse(name, out var version)) continue;
+            if (!SemVer.TryParse(tag, out var parsed) || parsed is null) continue;
+            var version = VersionDataModel.NormalizeReleaseTag(parsed);
             if (channel == UpdateChannel.stable &&
-                (item?["prerelease"]?.GetValue<bool>() == true || version!.Prerelease.Length > 0)) continue;
-            if (best is not null && version <= SemVer.Parse(best.VersionName)) continue;
+                (item?["prerelease"]?.GetValue<bool>() == true || version.Prerelease.Length > 0)) continue;
+            if (bestVersion is not null && version <= bestVersion) continue;
             var assets = item?["assets"] as JsonArray;
             var asset = assets?.FirstOrDefault(a => a?["name"]?.GetValue<string>() is
                 "Boat Chris Craft Launcher.exe" or "Boat.Chris.Craft.Launcher.exe");
@@ -111,7 +114,8 @@ public class UpdatesGitReleaseModel : IUpdateSource
                 !digest[7..].All(Uri.IsHexDigit) || !Uri.TryCreate(address, UriKind.Absolute, out var uri) ||
                 uri.Scheme != Uri.UriSchemeHttps || !string.Equals(uri.Host, repository.Host, StringComparison.OrdinalIgnoreCase) ||
                 !uri.AbsolutePath.StartsWith(repository.AbsolutePath + "/releases/download/", StringComparison.Ordinal)) continue;
-            best = new VersionDataModel { VersionName = name, Sha256 = digest[7..].ToUpperInvariant(),
+            bestVersion = version;
+            best = new VersionDataModel { VersionName = version.ToString(), Sha256 = digest[7..].ToUpperInvariant(),
                 DownloadUrl = address, Changelog = item?["body"]?.GetValue<string>() ?? "", Source = SourceName };
         }
         if (best is not null) return best;

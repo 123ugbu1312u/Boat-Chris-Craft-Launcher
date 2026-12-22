@@ -154,6 +154,7 @@ public partial class FormMain
         ModBase.applicationStartTick = TimeUtils.GetTimeTick();
         ModBase.frmHandle = new WindowInteropHelper(this).Handle;
         _ = Task.Run(TaskbarIconService.RefreshPinnedIcons);
+        _ = Task.Run(MslxLauncher.Start);
         // 读取设置
         PageSetupUI.BackgroundRefresh(false, true);
         ModMusic.MusicRefreshPlay(false, true);
@@ -1406,6 +1407,8 @@ public partial class FormMain
         Setup = 2,
 
         Multiplayer = 4,
+        News = 13,
+        NewsArticle = 14,
 
         /// <summary>
         ///     实例选择。这是一个副页面。
@@ -1487,6 +1490,7 @@ public partial class FormMain
         ToolsDailyRecommendations = 4,
         ToolsCapture = 5,
         ToolsSkinLibrary = 6,
+        ToolsServerLauncher = 7,
 
         VersionOverall = 0,
         VersionSetup = 1,
@@ -1532,6 +1536,8 @@ public partial class FormMain
             {
                 return Lang.Text("Main.Title.ResourceDownload", stack.additional.Value.CompProject.TranslatedName);
             }
+            case PageType.NewsArticle:
+                return Lang.Text("News.Title");
             case PageType.HelpDetail:
             {
                 return stack.helpPage?.Title ?? "";
@@ -1639,6 +1645,7 @@ public partial class FormMain
         ///     帮助详情页实例。仅在 <see cref="PageType.HelpDetail"/> 中使用。
         /// </summary>
         public PageHelpDetail? helpPage;
+        internal MinecraftNews? article;
 
         public PageType page;
 
@@ -1651,6 +1658,8 @@ public partial class FormMain
                 var pageOther = (PageStackData)other;
                 if (page != pageOther.page)
                     return false;
+                if (page == PageType.NewsArticle)
+                    return article == pageOther.article;
                 if (helpPage is not null || pageOther.helpPage is not null)
                     return ReferenceEquals(helpPage, pageOther.helpPage);
                 if (additional is null) return pageOther.additional is null;
@@ -1705,8 +1714,9 @@ public partial class FormMain
             // 切换到主页面
             PageChangeExit();
             isChangingPage = true; // 防止下面的勾选直接触发了 PageChangeActual
-            ((MyRadioButton)PanTitleSelect.Children[(int)stack.page]).SetChecked(true, true,
-                string.IsNullOrEmpty(PageNameGet(pageCurrent)));
+            PanTitleSelect.Children.OfType<MyRadioButton>()
+                .First(item => (string)item.Tag == ((int)stack.page).ToString())
+                .SetChecked(true, true, string.IsNullOrEmpty(PageNameGet(pageCurrent)));
             isChangingPage = false;
             switch (stack.page)
             {
@@ -1831,6 +1841,8 @@ public partial class FormMain
                     }[(int)stack.page]);
                 else if (stack.page == PageType.Multiplayer)
                     LabPageTitle.Text = "联机";
+                else if (stack.page == PageType.News)
+                    LabPageTitle.SetResourceReference(TextBlock.TextProperty, "Main.Tab.News");
                 // 即将切换到一个顶级页面
                 PageChangeExit();
             }
@@ -1882,6 +1894,12 @@ public partial class FormMain
             pageCurrent = stack;
             switch (stack.page)
             {
+                case PageType.News:
+                    PageChangeAnim(newsLeft ??= new MyPageLeft { Width = 0 }, newsPage ??= new PageNews());
+                    break;
+                case PageType.NewsArticle:
+                    PageChangeAnim(new MyPageLeft { Width = 0 }, new PageNewsArticle(stack.article!));
+                    break;
                 case PageType.Multiplayer:
                     {
                         multiplayerLeft ??= new MyPageLeft { Width = 0 };
@@ -2004,6 +2022,8 @@ public partial class FormMain
         }
     }
 
+    private MyPageLeft? newsLeft;
+    private PageNews? newsPage;
     private int pageTransitionVersion;
 
     private void PageChangeAnim(FrameworkElement targetLeft, FrameworkElement targetRight)
@@ -2012,7 +2032,7 @@ public partial class FormMain
         var nextRight = (MyPageRight)targetRight;
         // The native multiplayer content cannot follow a WPF render transform.
         var entryOffset = pageCurrent.page is PageType.Launch or PageType.Download or
-            PageType.Setup or PageType.Tools ? 6d : 0d;
+            PageType.Setup or PageType.Tools or PageType.News ? 6d : 0d;
         var version = ++pageTransitionVersion;
         var multiplayer = nextRight as PageMultiplayerOriginal;
         if (multiplayer is not null)
@@ -2050,9 +2070,10 @@ public partial class FormMain
                 try
                 {
                     ((MyPageRight)PanMainRight.Child).PageOnForceExit();
-                    ConfigureWorkspaceLayout(nextLeft is PageLaunchLeft, multiplayer is not null);
+                    ConfigureWorkspaceLayout(nextLeft is PageLaunchLeft, nextRight is PageMultiplayerOriginal or PageNews or PageNewsArticle);
                     PanMainLeft.Child = nextLeft;
                     PanMainRight.Child = nextRight;
+                    UpdateWorkspaceViewport();
                     WorkspaceEntrySlide.Y = entryOffset;
                     nextLeft.Opacity = nextRight.Opacity = multiplayer is null ? 0d : 1d;
                     PanMainLeft.Background = PanMainRight.Background = null;

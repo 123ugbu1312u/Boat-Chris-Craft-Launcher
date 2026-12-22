@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Enumeration;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using BCCL;
 using BCCL.Core.App.Localization;
 using BCCL.Core.Utils;
@@ -129,6 +132,19 @@ namespace BCCL
             return $"https://resources.download.minecraft.net/{McAssetsHashPrefix(hash)}/{hash}";
         }
 
+        private sealed class AssetIndex
+        {
+            public required Dictionary<string, AssetEntry> Objects { get; init; }
+            [JsonPropertyName("map_to_resources")] public bool? MapToResources { get; init; }
+            public bool? Virtual { get; init; }
+        }
+
+        private readonly record struct AssetEntry
+        {
+            public required string Hash { get; init; }
+            public required long Size { get; init; }
+        }
+
         /// <summary>
         ///     获取 Minecraft 的资源文件列表。失败会抛出异常。
         /// </summary>
@@ -138,35 +154,39 @@ namespace BCCL
             try
             {
                 // 初始化
-                if (!File.Exists($@"{ModFolder.mcFolderSelected}assets\indexes\{indexName}.json"))
-                    throw new FileNotFoundException(Lang.Text("Minecraft.Error.AssetIndexNotFound"),
-                        Path.Combine(ModFolder.mcFolderSelected, "assets", "indexes", indexName + ".json"));
-                var result = new List<McAssetsToken>();
-                var json = (JsonObject)ModBase.GetJson(
-                    ModBase.ReadFile($@"{ModFolder.mcFolderSelected}assets\indexes\{indexName}.json"));
+                var assetsPath = Path.Combine(ModFolder.mcFolderSelected, "assets");
+                var indexPath = Path.Combine(assetsPath, "indexes", indexName + ".json");
+                if (!File.Exists(indexPath))
+                    throw new FileNotFoundException(Lang.Text("Minecraft.Error.AssetIndexNotFound"), indexPath);
+                AssetIndex? index;
+                try
+                {
+                    using var stream = File.OpenRead(indexPath);
+                    index = JsonSerializer.Deserialize<AssetIndex>(stream, JsonCompat.SerializerOptions);
+                }
+                catch (JsonException)
+                {
+                    // 保留旧整合包中非 UTF-8 索引的文本解码兼容性。
+                    index = JsonSerializer.Deserialize<AssetIndex>(ModBase.ReadFile(indexPath), JsonCompat.SerializerOptions);
+                }
+                if (index?.Objects is null) throw new InvalidDataException(indexPath);
+                var mapped = index.MapToResources == true;
+                var root = mapped ? Path.Combine(mcInstance.PathIndie, "resources")
+                    : index.Virtual == true ? Path.Combine(assetsPath, "virtual", "legacy")
+                    : Path.Combine(assetsPath, "objects");
+                var result = new List<McAssetsToken>(index.Objects.Count);
 
                 // 读取列表
-                foreach (var file in json["objects"].AsObject())
+                foreach (var (name, file) in index.Objects)
                 {
-                    string localPath;
-                    var hash = file.Value["hash"].ToString();
-                    if (json["map_to_resources"] is not null && json["map_to_resources"].ToObject<bool>())
-                        // Remap
-                        localPath = Path.Combine(mcInstance.PathIndie, "resources", file.Key.Replace("/", @"\"));
-                    else if (json["virtual"] is not null && json["virtual"].ToObject<bool>())
-                        // Virtual
-                        localPath = Path.Combine(ModFolder.mcFolderSelected, "assets", "virtual", "legacy", file.Key.Replace("/", @"\"));
-                    else
-                    {
-                        // 正常
-                        localPath = Path.Combine(ModFolder.mcFolderSelected, "assets", "objects", McAssetsHashPrefix(hash), hash);
-                    }
                     result.Add(new McAssetsToken
                     {
-                        localPath = localPath,
-                        sourcePath = file.Key,
-                        hash = hash,
-                        size = long.Parse(file.Value["size"].ToString())
+                        localPath = mapped || index.Virtual == true
+                            ? Path.Combine(root, name.Replace('/', '\\'))
+                            : Path.Combine(root, McAssetsHashPrefix(file.Hash), file.Hash),
+                        sourcePath = name,
+                        hash = file.Hash,
+                        size = file.Size
                     });
                 }
 
@@ -177,6 +197,48 @@ namespace BCCL
             {
                 ModBase.Log(ex, "获取资源文件列表失败：" + indexName);
                 throw;
+            }
+        }
+
+        // 目录枚举已返回文件大小。仅在本轮检查中复用，避免逐个打开数千个资源的文件属性。
+        internal static IEnumerable<McAssetsToken> MissingAssets(List<McAssetsToken> assets, bool requireNonEmpty,
+            ModLoader.LoaderBase? progress = null)
+        {
+            var checkedCount = 0;
+            foreach (var group in assets.GroupBy(a => Path.GetDirectoryName(a.localPath)!))
+            {
+                Dictionary<string, long>? sizes = null;
+                if (group.Count() > 1)
+                {
+                    try
+                    {
+                        var files = new FileSystemEnumerable<(string Name, long Size)>(group.Key,
+                            static (ref FileSystemEntry entry) => (entry.FileName.ToString(), entry.Length))
+                        {
+                            ShouldIncludePredicate = static (ref FileSystemEntry entry) => !entry.IsDirectory
+                        };
+                        sizes = new Dictionary<string, long>(group.Count(), StringComparer.Ordinal);
+                        foreach (var file in files) sizes[file.Name] = file.Size;
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        sizes = null; // 无法枚举时仍可按路径检查
+                    }
+                }
+
+                foreach (var asset in group)
+                {
+                    var name = Path.GetFileName(asset.localPath.AsSpan());
+                    if (sizes is null || !sizes.TryGetValue(name.SequenceEqual(asset.hash) ? asset.hash : name.ToString(), out var length))
+                    {
+                        var file = new FileInfo(asset.localPath);
+                        length = file.Exists ? file.Length : -1;
+                    }
+                    if (length < 0 || (requireNonEmpty && length == 0) || (asset.size != 0 && asset.size != length))
+                        yield return asset;
+                }
+                checkedCount += group.Count();
+                if (progress is not null) progress.Progress = 0.05d + 0.94d * checkedCount / assets.Count;
             }
         }
 
@@ -200,23 +262,13 @@ namespace BCCL
             // 如果不检查 Hash，则立即处理
             var result = new List<DownloadFile>();
 
-            List<McAssetsToken> assetsList;
             try
             {
-                assetsList = McAssetsListGet(mcInstance);
-                McAssetsToken token;
+                var assetsList = McAssetsListGet(mcInstance);
                 if (progressFeed is not null)
                     progressFeed.Progress = 0.04d;
-                for (int i = 0, loopTo = assetsList.Count - 1; i <= loopTo; i++)
+                foreach (var token in MissingAssets(assetsList, false, progressFeed))
                 {
-                    // 初始化
-                    token = assetsList[i];
-                    if (progressFeed is not null)
-                        progressFeed.Progress = 0.05d + 0.94d * i / assetsList.Count;
-                    // 检查文件是否存在
-                    var file = new FileInfo(token.localPath);
-                    if (file.Exists && (token.size == 0L || token.size == file.Length))
-                        continue;
                     // 文件不存在，添加下载
                     var hash = token.hash;
                     result.Add(new DownloadFile(

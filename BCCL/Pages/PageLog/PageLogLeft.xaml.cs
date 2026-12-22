@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Threading;
 using BCCL.Core.App;
 using BCCL.Core.App.Localization;
 using BCCL.Core.UI;
@@ -92,61 +93,70 @@ public partial class PageLogLeft
         }
     }
 
+    private readonly Queue<(ModWatcher.Watcher Sender, ModWatcher.LogOutputEventArgs Line)> pending = new();
+    private bool flushScheduled;
+
     private void OnLogOutput(ModWatcher.Watcher sender, ModWatcher.LogOutputEventArgs e)
     {
-        foreach (var Item in shownLogs)
-            if (Item.Value.gameProcess.Id == sender.gameProcess.Id)
-            {
-                var uuid = Item.Key;
-                Thickness margin;
-                if (Item.Value.gameProcess.HasExited)
-                    margin = new Thickness(0d, 12d, 0d, 0d);
-                else
-                    margin = new Thickness(0d);
-                ModBase.RunInUi(() =>
-                {
-                    var paragraph = new Paragraph(new Run(e.logText)) { Foreground = e.color, Margin = margin };
-                    flowDocuments[uuid].Blocks.Add(paragraph);
-                    var maxLog = (ulong)Config.System.MaxGameLog;
-                    switch (maxLog)
-                    {
-                        case <= 5UL:
-                        {
-                            maxLog = (ulong)Math.Round(maxLog * 10m + 50m);
-                            break;
-                        }
-                        case <= 13UL:
-                        {
-                            maxLog = (ulong)Math.Round(maxLog * 50m - 150m);
-                            break;
-                        }
-                        case <= 28UL:
-                        {
-                            maxLog = (ulong)Math.Round(maxLog * 100m - 800m);
-                            break;
-                        }
-                        default:
-                        {
-                            maxLog = 18446744073709551615UL;
-                            break;
-                        }
-                    }
+        lock (pending)
+        {
+            pending.Enqueue((sender, e));
+            if (flushScheduled) return;
+            flushScheduled = true;
+        }
+        Dispatcher.InvokeAsync(FlushLogs, DispatcherPriority.Background);
+    }
 
-                    while (flowDocuments[uuid].Blocks.Count > (decimal)maxLog)
-                        flowDocuments[uuid].Blocks.Remove(flowDocuments[uuid].Blocks.FirstBlock);
+    private void FlushLogs()
+    {
+        var setting = Math.Max(0, Config.System.MaxGameLog);
+        var maxLines = setting switch
+        {
+            <= 5 => setting * 10 + 50,
+            <= 13 => setting * 50 - 150,
+            <= 28 => setting * 100 - 800,
+            _ => int.MaxValue
+        };
+        var refresh = false;
+        // 限制单次 UI 工作量，给输入和渲染留出时间。
+        for (var i = 0; i < 64; i++)
+        {
+            (ModWatcher.Watcher Sender, ModWatcher.LogOutputEventArgs Line) item;
+            lock (pending)
+                if (!pending.TryDequeue(out item)) break;
+
+            foreach (var (id, watcher) in shownLogs)
+            {
+                if (watcher != item.Sender) continue;
+                var blocks = flowDocuments[id].Blocks;
+                blocks.Add(new Paragraph(new Run(item.Line.logText))
+                {
+                    Foreground = item.Line.color,
+                    Margin = watcher.gameProcess.HasExited ? new Thickness(0, 12, 0, 0) : new Thickness(0)
                 });
-                return;
+                while (blocks.Count > maxLines) blocks.Remove(blocks.FirstBlock);
+                refresh |= watcher == currentLog;
+                break;
             }
+        }
+
+        bool more;
+        lock (pending) more = flushScheduled = pending.Count > 0;
+        if (more) Dispatcher.InvokeAsync(FlushLogs, DispatcherPriority.Background);
+        if (refresh) ModMain.frmLogRight?.RefreshOutput();
     }
 
     public void Add(ModWatcher.Watcher watcher)
     {
-        var uuid = ModBase.GetUuid();
-        shownLogs.Add(new KeyValuePair<int, ModWatcher.Watcher>(uuid, watcher));
-        watcher.LogOutput += OnLogOutput;
-        ModBase.RunInUi(() => flowDocuments.Add(uuid, new FlowDocument())); // TODO：在 UI 线程创建
-        SelectionChange(uuid);
-        ModMain.frmMain.BtnExtraLog.ShowRefresh();
+        ModBase.RunInUiWait(() =>
+        {
+            var uuid = ModBase.GetUuid();
+            shownLogs.Add(new KeyValuePair<int, ModWatcher.Watcher>(uuid, watcher));
+            flowDocuments.Add(uuid, new FlowDocument());
+            watcher.LogOutput += OnLogOutput;
+            SelectionChange(uuid);
+            ModMain.frmMain.BtnExtraLog.ShowRefresh();
+        });
     }
 
     public void SelectionChange(int uuid)
@@ -184,6 +194,9 @@ public partial class PageLogLeft
             var item = shownLogs[i];
             if (item.Key != uuid)
                 continue;
+            item.Value.LogOutput -= OnLogOutput;
+            item.Value.StopRealTimeLog();
+            flowDocuments.Remove(uuid);
             shownLogs.RemoveAt(i);
             if (currentUuid == item.Key)
             {

@@ -10,6 +10,8 @@ pub struct HostAppearance {
     theme: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     language: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    accent: Option<String>,
     background: String,
     top: String,
     bottom: String,
@@ -27,6 +29,7 @@ pub fn bccl_host_appearance() -> Option<HostAppearance> {
     let palette: HostAppearance = serde_json::from_slice(&bytes).ok()?;
     let color = |s: &str| s.len() == 7 && s.starts_with('#') && s.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit);
     if !matches!(palette.theme.as_str(), "light" | "dark")
+        || palette.accent.as_deref().is_some_and(|value| !color(value))
         || !color(&palette.background) || !color(&palette.top) || !color(&palette.bottom) { return None; }
     Some(palette)
 }

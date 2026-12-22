@@ -24,6 +24,9 @@ public partial class PageInstanceSetup
     {     
         Loaded += PageSetupSystem_Loaded;
         InitializeComponent();
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        timer.Tick += (_, _) => RefreshRam();
+        IsVisibleChanged += (_, _) => timer.IsEnabled = IsVisible;
 
         ComboArgumentIndieV2.SelectionChanged += ComboArgumentIndieV2_SelectionChanged;
         TextArgumentTitle.TextChanged += TextArgumentTitle_TextChanged;
@@ -84,10 +87,6 @@ public partial class PageInstanceSetup
             return;
         isLoaded = true;
 
-        // 内存自动刷新
-        var timer = new DispatcherTimer { Interval = new TimeSpan(0, 0, 0, 1) };
-        timer.Tick += (_, _) => RefreshRam();
-        timer.Start();
         RectRamGame.SizeChanged += (s, e) => RefreshRamText();
     }
 
@@ -482,8 +481,7 @@ public partial class PageInstanceSetup
             if (version is not null && version.Modable)
             {
                 // 可安装 Mod 的实例
-                var modDir = new DirectoryInfo(version.PathIndie + @"mods\");
-                var modCount = modDir.Exists ? modDir.GetFiles().Length : 0;
+                var modCount = PageSetupLaunch.CountModFiles(version.PathIndie);
                 ramMininum = 0.5d + modCount / 150d;
                 ramTarget1 = 1.5d + modCount / 90d;
                 ramTarget2 = 2.7d + modCount / 50d;

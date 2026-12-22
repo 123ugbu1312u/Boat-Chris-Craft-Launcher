@@ -23,7 +23,7 @@
             <TextBlock Name="TextName" Text="Username" Margin="8,0" FontSize="16" HorizontalAlignment="Center"
                        TextTrimming="CharacterEllipsis" />
             <TextBlock Name="TextType" Text="AuthType" Margin="8,4,8,5" FontSize="12" HorizontalAlignment="Center"
-                       TextTrimming="CharacterEllipsis" Foreground="{DynamicResource ColorBrushGray4}" />
+                       TextTrimming="CharacterEllipsis" Foreground="{DynamicResource LaunchSecondaryText}" />
         </StackPanel>
         <local:MyCapsuleCard Grid.Column="1" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Top" x:Name="PanButtons" Opacity="0"
                              Margin="0,8,0,0">

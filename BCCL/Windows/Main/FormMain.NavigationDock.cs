@@ -2,6 +2,7 @@
 using System.Windows.Input;
 using System.Globalization;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using BCCL.Core.App;
@@ -15,6 +16,33 @@ public partial class FormMain
     private MyPageLeft? multiplayerLeft;
     private PageMultiplayerOriginal? multiplayerPage;
 
+    internal void UpdateWorkspaceViewport()
+    {
+        // Keep only the embedded server and multiplayer panels at their collapsed-rail size.
+        var overlay = PanMainRight.Child is PageToolsServerLauncher or PageMultiplayerOriginal;
+        Grid.SetColumn(WorkspaceViewport, overlay ? 0 : 1);
+        Grid.SetColumnSpan(WorkspaceViewport, overlay ? 2 : 1);
+        WorkspaceViewport.Margin = new Thickness(overlay ? NavigationEdgeWidth : 0, 0, 0, 0);
+        UpdateMultiplayerClip();
+    }
+
+    internal void UpdateMultiplayerClip()
+    {
+        // A child HWND paints above WPF regardless of ZIndex. Exclude only the overlapping strip.
+        if (PanMainRight.Child is not PageMultiplayerOriginal ||
+            MultiplayerSurface.Child is not HwndHost host || host.Handle == 0) return;
+        var dpi = VisualTreeHelper.GetDpi(host);
+        var left = (int)Math.Ceiling((NavigationDock.ActualWidth - NavigationEdgeWidth) * dpi.DpiScaleX);
+        if (left <= 0)
+        {
+            SetWindowRgn(host.Handle, 0, true);
+            return;
+        }
+        var region = CreateRoundRectRgn(left, 0, (int)Math.Ceiling(host.ActualWidth * dpi.DpiScaleX),
+            (int)Math.Ceiling(host.ActualHeight * dpi.DpiScaleY), 0, 0);
+        if (region != 0 && SetWindowRgn(host.Handle, region, true) == 0) DeleteObject(region);
+    }
+
     public void ShowMultiplayerExtras(bool extras)
     {
         if (pageCurrent.page != PageType.Multiplayer || multiplayerLeft is null) return;
@@ -25,6 +53,7 @@ public partial class FormMain
 
     private void InitializeNavigationDock()
     {
+        NavigationDock.SizeChanged += (_, _) => UpdateMultiplayerClip();
         foreach (var item in PanTitleSelect.Children.OfType<MyRadioButton>())
             item.LabText.Opacity = 0d;
         Loaded += (_, _) => UpdateNavigationDockSize();

@@ -34,7 +34,12 @@ public partial class CaptureSettings
     {
         recording = isRecording;
         FrameRatePanel.Visibility = IncludeMicrophone.Visibility = recording ? Visibility.Visible : Visibility.Collapsed;
-        if (!recording)
+        if (recording)
+        {
+            FrameRate.SetResourceReference(ToolTipProperty, "Tools.Capture.FrameRate.Help");
+            Quality.SetResourceReference(ToolTipProperty, "Tools.Capture.VideoQuality.Help");
+        }
+        else
             HideLauncher.SetResourceReference(ToolTipProperty, "Tools.Capture.HideLauncher.ScreenshotHelp");
         foreach (var option in new[] { HideLauncher, IncludePointer, IncludeMicrophone })
         {
@@ -119,6 +124,7 @@ public partial class CaptureSettings
         if (!IsLoaded || editing || FrameRate.SelectedIndex < 0) return;
         if (FrameRate.SelectedIndex == 5 && !EditFrameRate()) { ResetSelection(FrameRate, lastRate); return; }
         lastRate = FrameRate.SelectedIndex;
+        GameCaptureHelp.Visibility = Fps == 500 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void CustomQualityClick(object sender, MouseButtonEventArgs e)
@@ -132,7 +138,7 @@ public partial class CaptureSettings
     {
         if (FrameRate.SelectedIndex != 5) return;
         e.Handled = true;
-        EditFrameRate();
+        if (EditFrameRate()) GameCaptureHelp.Visibility = Fps == 500 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private bool EditQuality()

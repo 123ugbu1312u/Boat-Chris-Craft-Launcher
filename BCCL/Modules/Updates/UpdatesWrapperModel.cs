@@ -6,8 +6,8 @@ namespace BCCL;
 public class UpdatesWrapperModel : IUpdateSource
 {
     private readonly IEnumerable<IUpdateSource> _sources;
-    private IUpdateSource _announcementSource;
-    private IUpdateSource _versionSource;
+    private IUpdateSource? _announcementSource;
+    private IUpdateSource? _versionSource;
 
     public UpdatesWrapperModel(IEnumerable<IUpdateSource> sources)
     {
@@ -47,116 +47,50 @@ public class UpdatesWrapperModel : IUpdateSource
         return _versionSource is not null;
     }
 
-    public VersionDataModel GetLatestVersion(UpdateChannel channel, UpdateArch arch)
+    public VersionDataModel GetLatestVersion(UpdateChannel channel, UpdateArch arch) =>
+        Query(ref _versionSource, source => source.GetLatestVersion(channel, arch));
+
+    public bool IsLatest(UpdateChannel channel, UpdateArch arch, SemVer currentVersion, int currentVersionCode) =>
+        Query(ref _versionSource, source => source.IsLatest(channel, arch, currentVersion, currentVersionCode));
+
+    public VersionAnnouncementDataModel GetAnnouncementList() =>
+        Query(ref _announcementSource, source => source.GetAnnouncementList(), "Update.Task.GetAnnouncementFailed");
+
+    public List<ModLoader.LoaderBase> GetDownloadLoader(UpdateChannel channel, UpdateArch arch, string output) =>
+        Query(ref _versionSource, source => source.GetDownloadLoader(channel, arch, output));
+
+    private T Query<T>(ref IUpdateSource? cached, Func<IUpdateSource, T> action,
+        string errorKey = "Update.Task.GetVersionInfoFailed")
     {
-        foreach (var item in _sources)
+        // 同一次检查只尝试一次上次成功的源，避免限流时立即重复请求。
+        var preferred = cached;
+        Exception? lastError = null;
+        if (preferred is not null)
+        {
+            try { return action(preferred); }
+            catch (Exception ex)
+            {
+                lastError = ex;
+                ModBase.Log(ex, $"[Update] 缓存的源 {preferred.SourceName} 不可用");
+            }
+        }
+
+        foreach (var source in _sources)
+        {
+            if (source == preferred) continue;
             try
             {
-                if (_versionSource is not null)
-                    try
-                    {
-                        return _versionSource.GetLatestVersion(channel, arch);
-                    }
-                    catch (Exception ex)
-                    {
-                        ModBase.Log(ex, $"[Update] 缓存的版本源 {_versionSource.SourceName} 不可用");
-                    }
-
-                var ret = item.GetLatestVersion(channel, arch);
-                _versionSource = item;
-                return ret;
+                var result = action(source);
+                cached = source;
+                return result;
             }
             catch (Exception ex)
             {
-                ModBase.Log(ex, $"[Update] {item.SourceName} 无法获取最新版本信息");
+                lastError = ex;
+                ModBase.Log(ex, $"[Update] {source.SourceName} 不可用");
             }
-
-        ModBase.Log("[Update] 错误！所有的版本源都无法使用！");
-        throw new Exception(Lang.Text("Update.Task.GetVersionInfoFailed"));
-    }
-
-    public bool IsLatest(UpdateChannel channel, UpdateArch arch, SemVer currentVersion, int currentVersionCode)
-    {
-        foreach (var item in _sources)
-            try
-            {
-                if (_versionSource is not null)
-                    try
-                    {
-                        return _versionSource.IsLatest(channel, arch, currentVersion, currentVersionCode);
-                    }
-                    catch (Exception ex)
-                    {
-                        ModBase.Log(ex, $"[Update] 缓存的版本源 {_versionSource.SourceName} 不可用");
-                    }
-
-                var ret = item.IsLatest(channel, arch, currentVersion, currentVersionCode);
-                _versionSource = item;
-                return ret;
-            }
-            catch (Exception ex)
-            {
-                ModBase.Log(ex, $"[Update] {item.SourceName} 无法获取最新版本信息");
-            }
-
-        ModBase.Log("[Update] 错误！所有的版本源都无法使用！");
-        throw new Exception(Lang.Text("Update.Task.GetVersionInfoFailed"));
-    }
-
-    public VersionAnnouncementDataModel GetAnnouncementList()
-    {
-        foreach (var item in _sources)
-            try
-            {
-                if (_announcementSource is not null)
-                    try
-                    {
-                        return _announcementSource.GetAnnouncementList();
-                    }
-                    catch (Exception ex)
-                    {
-                        ModBase.Log(ex, $"[Update] 缓存的公告源 {_announcementSource.SourceName} 不可用");
-                    }
-
-                var ret = item.GetAnnouncementList();
-                _announcementSource = item;
-                return ret;
-            }
-            catch (Exception ex)
-            {
-                ModBase.Log(ex, $"[Update] {item.SourceName} 无法获取最新公告信息");
-            }
-
-        ModBase.Log("[Update] 错误！所有的公告源都无法使用！");
-        throw new Exception(Lang.Text("Update.Task.GetAnnouncementFailed"));
-    }
-
-    public List<ModLoader.LoaderBase> GetDownloadLoader(UpdateChannel channel, UpdateArch arch, string output)
-    {
-        foreach (var item in _sources)
-            try
-            {
-                if (_versionSource is not null)
-                    try
-                    {
-                        return _versionSource.GetDownloadLoader(channel, arch, output);
-                    }
-                    catch (Exception ex)
-                    {
-                        ModBase.Log(ex, $"[Update] 缓存的版本源 {_versionSource.SourceName} 不可用");
-                    }
-
-                var ret = item.GetDownloadLoader(channel, arch, output);
-                _versionSource = item;
-                return ret;
-            }
-            catch (Exception ex)
-            {
-                ModBase.Log(ex, $"[Update] {item.SourceName} 无法获取最新版本信息");
-            }
-
-        ModBase.Log("[Update] 错误！所有的版本源都无法使用！");
-        throw new Exception(Lang.Text("Update.Task.GetVersionInfoFailed"));
+        }
+        throw new Exception(Lang.Text(errorKey), lastError);
     }
 
     public async Task<bool> IsLatestAsync(UpdateChannel channel, UpdateArch arch, SemVer currentVersion,

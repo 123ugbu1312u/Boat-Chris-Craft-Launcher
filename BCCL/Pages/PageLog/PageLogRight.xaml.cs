@@ -16,11 +16,13 @@ public partial class PageLogRight
     public Run labFatal;
     public Run labInfo;
     public Run labWarn;
+    private ModWatcher.Watcher? observedLog;
 
     public PageLogRight()
     {
         Initialized += (_, _) => Init();
         Loaded += PageLogRight_Loaded;
+        Unloaded += (_, _) => StopObserving();
         InitializeComponent();
     }
 
@@ -61,12 +63,21 @@ public partial class PageLogRight
         ModAnimation.AniControlEnabled -= 1;
     }
 
+    private void StopObserving()
+    {
+        if (observedLog is null) return;
+        observedLog.GameExit -= OnGameExit;
+        observedLog = null;
+    }
+
     public void Reload()
     {
+        StopObserving();
         // 初始化
         if (ModMain.frmLogLeft.currentLog is null || ModMain.frmLogLeft.currentUuid <= 0 ||
             ModMain.frmLogLeft.shownLogs.Count == 0)
         {
+            PanLog.Document = new FlowDocument();
             ModMain.frmMain.PageChange(ModMain.frmMain.pageCurrent);
             return;
         }
@@ -93,8 +104,11 @@ public partial class PageLogRight
         // 绑定日志输出
         PanLog.Document = ModMain.frmLogLeft.flowDocuments[ModMain.frmLogLeft.currentUuid];
         // 绑定事件
-        ModMain.frmLogLeft.currentLog.LogOutput += OnLogOutput;
-        ModMain.frmLogLeft.currentLog.GameExit += OnGameExit;
+        if (IsLoaded)
+        {
+            observedLog = ModMain.frmLogLeft.currentLog;
+            observedLog.GameExit += OnGameExit;
+        }
         RefreshLabText();
     }
 
@@ -109,16 +123,11 @@ public partial class PageLogRight
         labDebug.Text = $"{ModMain.frmLogLeft.currentLog.countDebug} {Lang.Text("LogPage.Level.Debug")}";
     }
 
-    private void OnLogOutput(ModWatcher.Watcher sender, ModWatcher.LogOutputEventArgs e)
+    internal void RefreshOutput()
     {
-        ModBase.RunInUi(() =>
-        {
-            if (ModMain.frmLogLeft.currentLog is not null)
-            {
-                if (CheckAutoScroll.Checked == true) PanBack.ScrollToBottom();
-                RefreshLabText();
-            }
-        });
+        if (!IsLoaded) return;
+        if (CheckAutoScroll.Checked == true) PanBack.ScrollToBottom();
+        RefreshLabText();
     }
 
     #region 滑动条
@@ -148,7 +157,7 @@ public partial class PageLogRight
             Lang.Text("LogPage.Export.GameLog.Filter"));
         if (savePath.Length < 3)
             return;
-        File.WriteAllLines(savePath, ModMain.frmLogLeft.currentLog.fullLog);
+        File.WriteAllLines(savePath, ModMain.frmLogLeft.currentLog.GetLogSnapshot());
         HintService.Hint(Lang.Text("LogPage.Export.Success"), HintType.Success);
         ModBase.OpenExplorer(savePath);
     }
@@ -191,8 +200,12 @@ public partial class PageLogRight
 
     private void OnGameExit()
     {
-        ModBase.RunInUi(() => BtnOperationKill.IsEnabled = false);
-        ModBase.RunInUi(() => BtnOperationExportStackDump.IsEnabled = false);
+        ModBase.RunInUi(() =>
+        {
+            if (observedLog?.gameProcess.HasExited != true) return;
+            BtnOperationKill.IsEnabled = false;
+            BtnOperationExportStackDump.IsEnabled = false;
+        });
     }
 
     #endregion

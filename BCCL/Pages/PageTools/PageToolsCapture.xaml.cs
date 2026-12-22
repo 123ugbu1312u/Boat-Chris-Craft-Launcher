@@ -134,7 +134,7 @@ public partial class PageToolsCapture
             recording = new ScreenRecording(target, width, height, rate, temporary,
                 VideoSettings.ShowPointer, VideoSettings.RecordMicrophone);
             if (await recording.Started && Stop.IsEnabled) ShowRecordingButtons("Tools.Capture.Recording", canPause: true);
-            if (await recording.Completion) CaptureFiles.NotifySaved(CaptureFiles.Commit(temporary, folder, ".mp4"));
+            if (await recording.Completion) CaptureFiles.NotifySaved(CaptureFiles.Commit(temporary, folder, ".mp4"), recording);
             if (recording.MicrophoneFailure is { } audioError) ShowError(audioError);
         }
         catch (OperationCanceledException) when (delay.IsCancellationRequested) { }
@@ -218,13 +218,16 @@ public partial class PageToolsCapture
     private static void ShowError(Exception error)
     {
         ModBase.Log(error, "[Capture] Media capture failed", ModBase.LogLevel.Debug);
-        HintService.Hint(Lang.Text(error switch
+        var message = error switch
         {
-            CaptureEncoderUnavailableException => "Tools.Capture.EncoderUnavailable",
-            CaptureMicrophoneUnavailableException => "Tools.Capture.MicrophoneUnavailable",
-            CaptureUnavailableException => "Tools.Capture.TargetUnavailable",
-            _ => "Tools.Capture.Failed"
-        }), HintType.Error);
+            CaptureQualityUnavailableException quality => Lang.Text("Tools.Capture.ExactQualityUnavailable", quality.Width, quality.Height),
+            CaptureGpuUnavailableException => Lang.Text("Tools.Capture.GpuUnavailable"),
+            CaptureEncoderUnavailableException => Lang.Text("Tools.Capture.EncoderUnavailable"),
+            CaptureMicrophoneUnavailableException => Lang.Text("Tools.Capture.MicrophoneUnavailable"),
+            CaptureUnavailableException => Lang.Text("Tools.Capture.TargetUnavailable"),
+            _ => Lang.Text("Tools.Capture.Failed")
+        };
+        HintService.Hint(message, HintType.Error);
     }
 
     private static void Animate(UIElement element)

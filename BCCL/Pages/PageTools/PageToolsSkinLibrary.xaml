@@ -88,9 +88,8 @@
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
-                                        <Image Stretch="Uniform" Margin="0,0,0,4"
-                                               RenderOptions.BitmapScalingMode="NearestNeighbor"
-                                               Loaded="PreviewLoaded" Unloaded="PreviewUnloaded" />
+                                        <Image Stretch="Uniform" Margin="0,0,0,4" Source="{Binding Preview}"
+                                               RenderOptions.BitmapScalingMode="NearestNeighbor" />
                                         <TextBlock Grid.Row="1" Text="{Binding Name}" FontWeight="SemiBold"
                                                    TextAlignment="Center" TextTrimming="CharacterEllipsis"
                                                    AutomationProperties.AutomationId="SkinName"

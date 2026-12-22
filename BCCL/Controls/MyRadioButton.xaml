@@ -1,4 +1,4 @@
-﻿<Border x:Name="PanBack" x:Class="BCCL.MyRadioButton"
+<Border x:Name="PanBack" x:Class="BCCL.MyRadioButton"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:BCCL.Core.UI.Controls;assembly=BCCL.Core"
@@ -27,7 +27,7 @@
                     Visibility="{DynamicResource GlassButtonBorderVisibility}" />
         </Grid>
         <StackPanel x:Name="PanContent" Orientation="Horizontal" VerticalAlignment="Center">
-        <Grid x:Name="LogoHost"
+        <Grid x:Name="LogoHost" Effect="{DynamicResource GlassTextShadow}"
               Width="16" Height="16"
               Margin="12,0,0,0"
               RenderTransformOrigin="0.5,0.5"

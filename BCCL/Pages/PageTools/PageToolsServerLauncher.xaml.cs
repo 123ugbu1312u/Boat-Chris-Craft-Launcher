@@ -1,0 +1,199 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Media;
+using BCCL.Core.App;
+using BCCL.Multiplayer.Original;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
+
+namespace BCCL;
+
+public partial class PageToolsServerLauncher
+{
+    // The HWND-backed control reparents its browser when Workspace moves between windows.
+    private WebView2? browser;
+    private string? origin;
+    private bool connecting;
+    private static string SettingsPath => Path.Combine(Paths.Data, "setting.server.json");
+    private bool restoreDetached = MCTierWindowPreference.Load(SettingsPath);
+    private MCTierDetachedWindow? detached;
+
+    public PageToolsServerLauncher()
+    {
+        InitializeComponent();
+        disabledPageAnimControls.Add(Status);
+        Loaded += OnLoaded;
+        Unloaded += (_, _) => ModMain.frmMain.UpdateWorkspaceViewport();
+        Workspace.Loaded += (_, _) => ThemeManager.AppearanceChanged += SyncTheme;
+        Workspace.Unloaded += (_, _) => ThemeManager.AppearanceChanged -= SyncTheme;
+    }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        ModMain.frmMain.UpdateWorkspaceViewport();
+        if (browser == null) await ConnectAsync();
+        else if (!connecting)
+        {
+            SyncTheme();
+            RestoreWindow();
+        }
+    }
+
+    private void RestoreWindow()
+    {
+        if (!restoreDetached || !IsLoaded || Overlay.Visibility != Visibility.Collapsed) return;
+        restoreDetached = false;
+        SetDetached(true);
+    }
+
+    private void ActivateWindow(object sender, RoutedEventArgs e)
+    {
+        detached?.BringToFront(() => browser?.Focus());
+    }
+
+    private void SetDetached(bool value)
+    {
+        if (!value)
+        {
+            detached?.Close();
+            return;
+        }
+        if (detached != null) return;
+        var window = new MCTierDetachedWindow { Title = "BCCL 服务器", MinWidth = 620 };
+        window.Workspace.Padding = new Thickness(16, 14, 8, 10);
+        window.Show();
+        detached = window;
+        Dock.Children.Remove(Workspace);
+        window.Workspace.Child = Workspace;
+        DetachedNotice.Visibility = Visibility.Visible;
+        window.Closing += (_, _) =>
+        {
+            window.Workspace.Child = null;
+            detached = null;
+            DetachedNotice.Visibility = Visibility.Collapsed;
+            Dock.Children.Add(Workspace);
+            SyncWindow();
+        };
+        window.Closed += (_, _) =>
+        {
+            if (!IsLoaded) return;
+            Window.GetWindow(this)?.Activate();
+            browser?.Focus();
+        };
+        browser?.Focus();
+        SyncWindow();
+    }
+
+    private void SyncWindow()
+    {
+        if (browser?.CoreWebView2 is not { } core || !IsPanel(core.Source)) return;
+        core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "server-window", detached = detached != null }));
+    }
+
+    private async void RetryClick(object sender, RoutedEventArgs e) => await ConnectAsync();
+
+    private async Task ConnectAsync()
+    {
+        if (connecting) return;
+        connecting = true;
+        Overlay.Visibility = Visibility.Visible;
+        Retry.Visibility = Visibility.Collapsed;
+        Status.Text = "正在打开开服器…";
+        try
+        {
+            PanelHost.Children.Clear();
+            browser?.Dispose();
+            browser = new WebView2
+            {
+                Visibility = Visibility.Hidden,
+                DefaultBackgroundColor = System.Drawing.Color.Transparent,
+                CreationProperties = new CoreWebView2CreationProperties
+                {
+                    UserDataFolder = Path.Combine(Paths.Data, "Cache", "MSLX")
+                }
+            };
+            PanelHost.Children.Add(browser);
+            await browser.EnsureCoreWebView2Async();
+            var uri = await MslxLauncher.GetPanelUriAsync();
+            origin = uri.GetLeftPart(UriPartial.Authority);
+            var core = browser.CoreWebView2;
+            core.Settings.IsStatusBarEnabled = false;
+            core.Settings.AreDefaultContextMenusEnabled = false;
+            core.Settings.IsZoomControlEnabled = false;
+            core.NavigationStarting += (_, args) => args.Cancel = !IsPanel(args.Uri);
+            core.NewWindowRequested += (_, args) =>
+            {
+                args.Handled = true;
+                if (IsPanel(args.Uri)) core.Navigate(args.Uri);
+                else if (args.IsUserInitiated && Uri.TryCreate(args.Uri, UriKind.Absolute, out var link)
+                         && link.Scheme is "http" or "https")
+                    ModBase.OpenWebsite(link.AbsoluteUri);
+            };
+            var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            core.WebMessageReceived += (_, args) =>
+            {
+                if (!IsPanel(args.Source)) return;
+                switch (args.WebMessageAsJson)
+                {
+                    case "\"ready\"":
+                        SyncTheme();
+                        SyncWindow();
+                        ready.TrySetResult();
+                        break;
+                    case "\"detach\"":
+                    case "\"attach\"":
+                        var value = args.WebMessageAsJson == "\"detach\"";
+                        Dispatcher.InvokeAsync(() =>
+                        {
+                            SetDetached(value);
+                            MCTierWindowPreference.Save(SettingsPath, detached != null);
+                        });
+                        break;
+                }
+            };
+            core.NavigationCompleted += (_, args) =>
+            {
+                if (args.IsSuccess || args.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
+                if (!ready.TrySetException(new IOException(args.WebErrorStatus.ToString()))) ShowError();
+            };
+            core.ProcessFailed += (_, args) =>
+            {
+                if (args.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited
+                    or CoreWebView2ProcessFailedKind.RenderProcessExited) ShowError();
+            };
+            core.Navigate(uri.AbsoluteUri);
+            await ready.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            browser.Visibility = Visibility.Visible;
+            Overlay.Visibility = Visibility.Collapsed;
+            RestoreWindow();
+        }
+        catch (Exception ex)
+        {
+            ModBase.Log(ex, "[MSLX] 内嵌面板连接失败", ModBase.LogLevel.Debug);
+            ShowError();
+        }
+        finally { connecting = false; }
+    }
+
+    private bool IsPanel(string url) => origin != null && url.StartsWith(origin + "/", StringComparison.Ordinal);
+
+    private void SyncTheme()
+    {
+        if (browser?.CoreWebView2 is not { } core || !IsPanel(core.Source)) return;
+        var color = ((SolidColorBrush)ThemeManager.AppResources["ColorBrush3"]).Color;
+        core.PostWebMessageAsJson(JsonSerializer.Serialize(new
+        {
+            type = "appearance", mode = ThemeManager.IsDarkMode ? "dark" : "light",
+            accent = $"#{color.R:X2}{color.G:X2}{color.B:X2}"
+        }));
+    }
+
+    private void ShowError()
+    {
+        if (browser != null) browser.Visibility = Visibility.Hidden;
+        Overlay.Visibility = Visibility.Visible;
+        Status.Text = "开服器未能连接，请检查本地服务和 WebView2 运行环境。";
+        Retry.Visibility = Visibility.Visible;
+    }
+}

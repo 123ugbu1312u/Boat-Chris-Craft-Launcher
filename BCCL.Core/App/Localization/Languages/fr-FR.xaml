@@ -358,6 +358,9 @@ Ce que vous pouvez essayer
     <sys:String x:Key="Tools.Capture.Width">Largeur (px)</sys:String>
     <sys:String x:Key="Tools.Capture.Height">Hauteur (px)</sys:String>
     <sys:String x:Key="Tools.Capture.FrameRate">Fréquence d’images (i/s)</sys:String>
+    <sys:String x:Key="Tools.Capture.FrameRate.Help">Pour la capture directe à 500 i/s, lancez le jeu depuis ce BCCL avec Java 17+, LWJGL 3 et OpenGL 4.3+. Choisissez Fenêtre et désactivez la capture du pointeur. Les images manquantes ne sont pas remplacées.</sys:String>
+    <sys:String x:Key="Tools.Capture.VideoQuality.Help">Le préréglage fixe la taille maximale de sortie, limitée à la taille en pixels de la source.</sys:String>
+    <sys:String x:Key="Tools.Capture.VideoSaved">{0} enregistré · {1}×{2} · {3} nouvelles images par seconde en moyenne</sys:String>
     <sys:String x:Key="Tools.Capture.AdaptiveFps">Fréquence adaptative</sys:String>
     <sys:String x:Key="Tools.Capture.Fps500">500 i/s (à utiliser avec précaution)</sys:String>
     <sys:String x:Key="Tools.Capture.CustomFps">Fréquence personnalisée</sys:String>
@@ -388,7 +391,10 @@ Ce que vous pouvez essayer
     <sys:String x:Key="Tools.Capture.PickPolygon">Cliquez pour ajouter des points. Double-cliquez ou validez avec Entrée. Clic droit pour retirer un point, Échap pour annuler.</sys:String>
     <sys:String x:Key="Tools.Capture.InvalidDelay">Le délai est trop long. Saisissez un nombre plus petit.</sys:String>
     <sys:String x:Key="Tools.Capture.InvalidFolder">Saisissez un chemin de dossier complet ou cliquez sur Parcourir.</sys:String>
-    <sys:String x:Key="Tools.Capture.EncoderUnavailable">Ces réglages nécessitent FFmpeg avec libx264. Vous pouvez aussi réduire la résolution et la fréquence d’images.</sys:String>
+    <sys:String x:Key="Tools.Capture.EncoderUnavailable">Aucun encodeur matériel GPU ne prend en charge ces paramètres. Vérifiez le pilote graphique ou utilisez une version de FFmpeg avec encodage matériel.</sys:String>
+    <sys:String x:Key="Tools.Capture.GpuUnavailable">La capture GPU n’a pas pu démarrer. Vérifiez votre version de Windows et votre pilote graphique.</sys:String>
+    <sys:String x:Key="Tools.Capture.ExactRateUnavailable">La vidéo a été conservée malgré une cadence inférieure à {1} i/s à la seconde {0}.</sys:String>
+    <sys:String x:Key="Tools.Capture.ExactQualityUnavailable">La source ne permet pas un enregistrement à la résolution native de {0}×{1}. Choisissez une source plus grande ou une résolution plus basse.</sys:String>
     <sys:String x:Key="Tools.Capture.TargetUnavailable">Impossible de capturer la zone sélectionnée. Vérifiez que la fenêtre cible est ouverte et restaurée.</sys:String>
     <sys:String x:Key="Tools.Capture.Failed">Échec de la capture ou de l’enregistrement. Consultez le journal du lanceur.</sys:String>
     <sys:String x:Key="Tools.Capture.Saved">Votre fichier {0} a été enregistré ! Vous pouvez :</sys:String>
@@ -468,4 +474,24 @@ Ce que vous pouvez essayer
     <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Checking">Vulkan : vérification…</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Supported">Vulkan : pris en charge</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Unsupported">Vulkan : non pris en charge</sys:String>
+
+    <sys:String x:Key="Main.Tab.News">Actualités</sys:String>
+    <sys:String x:Key="News.Back">Retour</sys:String>
+    <sys:String x:Key="News.Forward">Suivant</sys:String>
+    <sys:String x:Key="News.WikiHome">Accueil</sys:String>
+    <sys:String x:Key="News.WikiLoading">Chargement du wiki…</sys:String>
+    <sys:String x:Key="News.WikiSearch">Rechercher dans Minecraft Wiki</sys:String>
+    <sys:String x:Key="News.WikiFeatured">Sélection</sys:String>
+    <sys:String x:Key="News.WikiNew">Nouveaux articles</sys:String>
+    <sys:String x:Key="News.WikiResults">Résultats de recherche</sys:String>
+    <sys:String x:Key="News.WikiEmpty">Aucun résultat. Essayez un autre mot-clé.</sys:String>
+    <sys:String x:Key="News.WikiNext">Page suivante</sys:String>
+    <sys:String x:Key="News.WikiError">Impossible de charger le wiki. Vérifiez votre connexion et actualisez.</sys:String>
+    <sys:String x:Key="News.Translating">Traduction en cours…</sys:String>
+    <sys:String x:Key="News.Partial">Certains passages restent dans la langue d’origine.</sys:String>
+    <sys:String x:Key="News.Title">Actualités de Minecraft</sys:String>
+    <sys:String x:Key="News.Read">Lire l’article</sys:String>
+    <sys:String x:Key="News.Loading">Chargement…</sys:String>
+    <sys:String x:Key="News.Error">Vérifiez votre connexion et actualisez la page.</sys:String>
+    <sys:String x:Key="News.Stale">Échec de l’actualisation. Les dernières actualités chargées restent affichées.</sys:String>
 </ResourceDictionary>

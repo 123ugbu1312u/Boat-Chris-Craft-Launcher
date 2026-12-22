@@ -1,0 +1,57 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.2.11408.102
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MSLX.Daemon", "MSLX.Daemon\MSLX.Daemon.csproj", "{10E7BCBB-73FE-40E2-87AB-06CE41BB0EB6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MSLX.Desktop", "MSLX.Desktop\MSLX.Desktop.csproj", "{46289062-33D8-4BF3-9007-E0806777BCBB}"
+	ProjectSection(ProjectDependencies) = postProject
+		{E1BFAE3D-08CF-5322-3DCC-A88E0863D9C2} = {E1BFAE3D-08CF-5322-3DCC-A88E0863D9C2}
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SukiUI", "SukiUI\SukiUI\SukiUI.csproj", "{E1BFAE3D-08CF-5322-3DCC-A88E0863D9C2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MSLX.SDK", "MSLX.SDK\MSLX.SDK.csproj", "{9B401DBE-033D-4933-AE91-FA46EFE21C8D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MSLX.Tests", "MSLX.Tests\MSLX.Tests.csproj", "{61FF3A5D-7EF8-4178-870A-68A6BBCA6E66}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "解决方案项", "解决方案项", "{60BC9A36-FCD8-4AC2-B9F9-2B114A49CE00}"
+	ProjectSection(SolutionItems) = preProject
+		Version.props = Version.props
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{10E7BCBB-73FE-40E2-87AB-06CE41BB0EB6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{10E7BCBB-73FE-40E2-87AB-06CE41BB0EB6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{10E7BCBB-73FE-40E2-87AB-06CE41BB0EB6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{10E7BCBB-73FE-40E2-87AB-06CE41BB0EB6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{46289062-33D8-4BF3-9007-E0806777BCBB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{46289062-33D8-4BF3-9007-E0806777BCBB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{46289062-33D8-4BF3-9007-E0806777BCBB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{46289062-33D8-4BF3-9007-E0806777BCBB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E1BFAE3D-08CF-5322-3DCC-A88E0863D9C2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E1BFAE3D-08CF-5322-3DCC-A88E0863D9C2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E1BFAE3D-08CF-5322-3DCC-A88E0863D9C2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E1BFAE3D-08CF-5322-3DCC-A88E0863D9C2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9B401DBE-033D-4933-AE91-FA46EFE21C8D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9B401DBE-033D-4933-AE91-FA46EFE21C8D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9B401DBE-033D-4933-AE91-FA46EFE21C8D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9B401DBE-033D-4933-AE91-FA46EFE21C8D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{61FF3A5D-7EF8-4178-870A-68A6BBCA6E66}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{61FF3A5D-7EF8-4178-870A-68A6BBCA6E66}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{61FF3A5D-7EF8-4178-870A-68A6BBCA6E66}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{61FF3A5D-7EF8-4178-870A-68A6BBCA6E66}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {08EB1357-929D-4E7D-B73C-FFDEE2FCFB57}
+	EndGlobalSection
+EndGlobal

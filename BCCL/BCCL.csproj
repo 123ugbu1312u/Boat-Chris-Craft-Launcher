@@ -1,7 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <Nullable>enable</Nullable>
-        <TargetFramework>net8.0-windows</TargetFramework>
+        <TargetFramework>net8.0-windows10.0.26100.0</TargetFramework>
+        <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
         <OutputType>WinExe</OutputType>
         <RootNamespace>BCCL</RootNamespace>
         <MyType>Custom</MyType>
@@ -39,9 +40,9 @@
         <Description>Minecraft 启动器 (作者: 龙腾猫跃; 经社区二次开发版本)</Description>
         <Product>Boat Chris Craft Launcher</Product>
         <Copyright>Copyright © 龙腾猫跃 2016. All Rights Reserved.</Copyright>
-        <AssemblyVersion>1.0.0.0</AssemblyVersion>
-        <FileVersion>1.0.0.0</FileVersion>
-        <InformationalVersion>1.0.0</InformationalVersion>
+        <AssemblyVersion>1.0.1.0</AssemblyVersion>
+        <FileVersion>1.0.1.0</FileVersion>
+        <InformationalVersion>1.0.1</InformationalVersion>
         <MicrosoftOAuthClientId Condition="'$(MicrosoftOAuthClientId)' == ''">$(BCCL_MS_CLIENT_ID)</MicrosoftOAuthClientId>
         <NoWarn>
             41999;42016;42017;42018;42019;42020;42021;42022;42032;42036;42314;
@@ -78,6 +79,10 @@
         <Optimize>true</Optimize>
         <DefineConstants>BETA</DefineConstants>
     </PropertyGroup>
+    <Target Name="BuildMissingServerLauncher" BeforeTargets="PrepareForBuild"
+            Condition="'$(MSBuildProjectName)' == 'BCCL' and !Exists('../../Temp/mslx-release/MSLX-Daemon.exe')">
+        <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)/../scripts/Packaging/Build-MSLX.ps1&quot;" />
+    </Target>
     <Target Name="ValidateMicrosoftOAuthPublishConfiguration" BeforeTargets="PrepareForPublish"
             Condition="('$(Configuration)' == 'Release' Or '$(Configuration)' == 'Beta') And '$(AllowUnconfiguredMicrosoftLogin)' != 'true'">
         <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(MicrosoftOAuthClientId)', '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')) Or '$(MicrosoftOAuthClientId)' == '00000000-0000-0000-0000-000000000000'"
@@ -91,7 +96,9 @@
         <PackageReference Include="Dapper" Version="2.1.79" />
         <PackageReference Include="DotNet.Glob" Version="3.1.3" />
         <PackageReference Include="Downloader" Version="5.9.4" />
+        <PackageReference Include="HtmlAgilityPack" Version="1.13.1" />
         <PackageReference Include="Markdig.Wpf" Version="0.5.0.1" />
+        <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
         <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.9" />
         <PackageReference Include="NAudio" Version="2.3.0" />
         <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
@@ -138,6 +145,10 @@
         <Resource Include="Images\**" />
         <Resource Include="Resources\**" />
         <EmbeddedResource Include="metadata.json" />
+        <Content Include="../../Temp/mslx-release/MSLX-Daemon.exe" TargetPath="MSLX-Daemon.bin"
+                 CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+        <Content Include="../ThirdParty/MSLX/LICENSE.txt" TargetPath="MSLX-LICENSE.txt"
+                 CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
         <!-- Give the already compressed payload its own entry so the bundler can compress BCCL.dll separately. -->
         <Content Include="$(MCTierBundleArchive)" Condition="'$(MCTierBundleArchive)' != ''"
                  TargetPath="BCCL.Multiplayer.Original.bundle.zip" CopyToOutputDirectory="PreserveNewest"
@@ -147,4 +158,22 @@
     <ItemGroup>
         <Content Include="LICENCE" />
     </ItemGroup>
+    <!-- Framework-dependent apphosts cannot inflate .NET bundle entries. Only the
+         recording SDK is packed separately and restored on demand by Program. -->
+    <Target Name="PackRecordingSdk" AfterTargets="PrepareForBundle"
+            Condition="'$(SelfContained)' != 'true' and '$(PublishSingleFile)' == 'true'">
+        <ItemGroup>
+            <_RecordingSdk Include="@(FilesToBundle)" Condition="'%(FilesToBundle.RelativePath)' == 'Microsoft.Windows.SDK.NET.dll'" />
+        </ItemGroup>
+        <PropertyGroup>
+            <_PackedSdk>$(IntermediateOutputPath)Microsoft.Windows.SDK.NET.dll.br</_PackedSdk>
+        </PropertyGroup>
+        <Exec Condition="'@(_RecordingSdk)' != ''"
+              Command="node &quot;$(MSBuildProjectDirectory)/../scripts/Packaging/Compress-WindowsSdk.mjs&quot; &quot;@(_RecordingSdk)&quot; &quot;$(_PackedSdk)&quot;" />
+        <ItemGroup Condition="'@(_RecordingSdk)' != ''">
+            <FilesToBundle Remove="@(_RecordingSdk)" />
+            <FilesToBundle Include="$(_PackedSdk)" RelativePath="Microsoft.Windows.SDK.NET.dll.br" />
+            <FileWrites Include="$(_PackedSdk)" />
+        </ItemGroup>
+    </Target>
 </Project>

@@ -81,6 +81,9 @@
     <sys:String x:Key="Tools.Capture.Width">Ancho (px)</sys:String>
     <sys:String x:Key="Tools.Capture.Height">Alto (px)</sys:String>
     <sys:String x:Key="Tools.Capture.FrameRate">Tasa de fotogramas (FPS)</sys:String>
+    <sys:String x:Key="Tools.Capture.FrameRate.Help">Para capturar a 500 FPS directamente, inicia el juego desde este BCCL con Java 17+, LWJGL 3 y OpenGL 4.3+. Selecciona Ventana y desactiva la captura del puntero. Se guarda el vídeo sin rellenar los fotogramas que falten.</sys:String>
+    <sys:String x:Key="Tools.Capture.VideoQuality.Help">El ajuste fija el tamaño máximo de salida, limitado por el tamaño original de la fuente.</sys:String>
+    <sys:String x:Key="Tools.Capture.VideoSaved">Guardado {0} · {1}×{2} · {3} fotogramas nuevos por segundo de media</sys:String>
     <sys:String x:Key="Tools.Capture.AdaptiveFps">FPS adaptativos</sys:String>
     <sys:String x:Key="Tools.Capture.Fps500">500 FPS (usar con precaución)</sys:String>
     <sys:String x:Key="Tools.Capture.CustomFps">FPS personalizados</sys:String>
@@ -111,7 +114,10 @@
     <sys:String x:Key="Tools.Capture.PickPolygon">Haz clic para añadir puntos. Haz doble clic o pulsa Intro para terminar. Clic derecho para retirar un punto, Esc para cancelar.</sys:String>
     <sys:String x:Key="Tools.Capture.InvalidDelay">El retardo es demasiado largo. Introduce un número menor.</sys:String>
     <sys:String x:Key="Tools.Capture.InvalidFolder">Introduce una ruta de carpeta completa o selecciónala con Examinar.</sys:String>
-    <sys:String x:Key="Tools.Capture.EncoderUnavailable">Estos ajustes requieren FFmpeg con libx264. También puedes reducir la resolución y la tasa de fotogramas.</sys:String>
+    <sys:String x:Key="Tools.Capture.EncoderUnavailable">Ningún codificador de hardware de la GPU admite estos ajustes. Comprueba el controlador gráfico o utiliza una versión de FFmpeg con codificación por hardware.</sys:String>
+    <sys:String x:Key="Tools.Capture.GpuUnavailable">No se pudo iniciar la captura con la GPU. Comprueba la versión de Windows y el controlador gráfico.</sys:String>
+    <sys:String x:Key="Tools.Capture.ExactRateUnavailable">No se alcanzaron los {1} FPS en el segundo {0}. Se guardó el vídeo.</sys:String>
+    <sys:String x:Key="Tools.Capture.ExactQualityUnavailable">La fuente no se puede grabar a la resolución nativa seleccionada de {0}×{1}. Selecciona una fuente más grande o una resolución más baja.</sys:String>
     <sys:String x:Key="Tools.Capture.TargetUnavailable">No se pudo capturar el área seleccionada. Comprueba que la ventana esté abierta y restaurada.</sys:String>
     <sys:String x:Key="Tools.Capture.Failed">Falló la captura o el guardado. Consulta el registro del lanzador.</sys:String>
     <sys:String x:Key="Tools.Capture.Saved">¡Se ha guardado {0}! Puedes:</sys:String>
@@ -193,4 +199,25 @@
     <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Checking">Vulkan: comprobando…</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Supported">Vulkan: compatible</sys:String>
     <sys:String x:Key="Setup.Launch.Advanced.VulkanSupport.Unsupported">Vulkan: no compatible</sys:String>
+
+    <sys:String x:Key="Main.Tab.News">Noticias</sys:String>
+    <sys:String x:Key="News.Back">Atrás</sys:String>
+    <sys:String x:Key="News.Forward">Adelante</sys:String>
+    <sys:String x:Key="News.WikiHome">Inicio</sys:String>
+    <sys:String x:Key="News.WikiLoading">Cargando la wiki…</sys:String>
+    <sys:String x:Key="News.WikiSearch">Buscar en Minecraft Wiki</sys:String>
+    <sys:String x:Key="News.WikiFeatured">Recomendados</sys:String>
+    <sys:String x:Key="News.WikiNew">Artículos nuevos</sys:String>
+    <sys:String x:Key="News.WikiResults">Resultados de búsqueda</sys:String>
+    <sys:String x:Key="News.WikiEmpty">Sin resultados. Prueba con otra palabra.</sys:String>
+    <sys:String x:Key="News.WikiNext">Página siguiente</sys:String>
+    <sys:String x:Key="News.WikiError">No se pudo cargar la wiki. Comprueba la conexión y actualiza.</sys:String>
+    <sys:String x:Key="News.Translating">Traduciendo…</sys:String>
+    <sys:String x:Key="News.Partial">Se muestra el texto original de los fragmentos que no se pudieron traducir.</sys:String>
+    <sys:String x:Key="News.Title">Noticias oficiales de Minecraft</sys:String>
+    <sys:String x:Key="News.Read">Leer artículo</sys:String>
+    <sys:String x:Key="News.Loading">Cargando noticias…</sys:String>
+    <sys:String x:Key="News.Error">Comprueba tu conexión y actualiza las noticias.</sys:String>
+    <sys:String x:Key="News.Stale">No se pudo actualizar. Se muestran las noticias anteriores.</sys:String>
+    <sys:String x:Key="Common.Action.Refresh">Actualizar</sys:String>
 </ResourceDictionary>

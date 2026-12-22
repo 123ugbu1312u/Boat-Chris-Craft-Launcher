@@ -1,0 +1,53 @@
+/* ================= 单选框与分段控制器统一风格 ================= */
+
+/* 分段背景仅用于按钮式选项，避免普通圆形单选框带上底色。 */
+.t-radio-group.t-radio-group__outline:has(.t-radio-button),
+.t-radio-group.t-radio-group--filled:has(.t-radio-button) {
+  @apply !bg-zinc-100/80 dark:!bg-zinc-900/80 !rounded-[8px] !p-[2px] !border-none !shadow-inner !relative !inline-flex !gap-0 !m-0 !w-auto;
+}
+
+.t-radio-group__bg-block {
+  @apply !bg-white dark:!bg-zinc-700 !rounded-[6px] !shadow-sm !border-none;
+  transition: all 0.3s cubic-bezier(0.38, 0, 0.24, 1) !important;
+}
+
+.t-radio-button,
+.t-radio-button.t-is-checked,
+.t-radio-button:hover {
+  background: transparent !important;
+  background-color: transparent !important;
+  @apply !border-none !rounded-[6px] !z-10 transition-colors duration-300 !m-0 !p-0;
+}
+
+.t-radio-button:not(.t-is-checked) {
+  @apply !text-zinc-500 dark:!text-zinc-400;
+}
+
+.t-radio-button.t-is-checked {
+  @apply !text-zinc-900 dark:!text-zinc-100 !font-bold;
+}
+
+.t-radio-button__label {
+  @apply !px-2.5 !py-1 !text-xs !leading-none !font-medium !h-auto !flex !items-center !justify-center !gap-1.5;
+}
+
+.t-radio-button__label .t-icon {
+  @apply !m-0 !text-sm;
+}
+
+.t-radio-button::before,
+.t-radio-button::after,
+.t-radio-button:hover::before,
+.t-radio-button:hover::after {
+  display: none !important;
+}
+
+/* 针对 outline 变体（无背景滑块 block 元素）下的选中按钮，显式补充底色 */
+.t-radio-group__outline .t-radio-button.t-is-checked {
+  background-color: #ffffff !important;
+  @apply !shadow-sm;
+}
+html[theme-mode='dark'] .t-radio-group__outline .t-radio-button.t-is-checked,
+.dark .t-radio-group__outline .t-radio-button.t-is-checked {
+  background-color: #3f3f46 !important;
+}

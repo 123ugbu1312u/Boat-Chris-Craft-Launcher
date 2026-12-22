@@ -1,0 +1,39 @@
+import Layout from '@/layouts/index.vue';
+
+// 这里放隐藏的页面
+export default [
+  {
+    path: '/instance/console',
+    component: Layout,
+    meta: { hidden: true },
+    children: [
+      {
+        path: ':serverId',
+        name: 'InstanceConsole',
+        component: () => import('@/pages/instance/console/index.vue'),
+        meta: {
+          title: '服务器控制台',
+          hidden: true,
+          activeMenu: '/instance/list'
+        },
+      },
+    ],
+  },
+  {
+    path: '/instance/files',
+    component: Layout,
+    meta: { hidden: true },
+    children: [
+      {
+        path: ':serverFilesId',
+        name: 'InstanceFiles',
+        component: () => import('@/pages/instance/files/index.vue'),
+        meta: {
+          title: '文件管理',
+          hidden: true,
+          activeMenu: '/instance/list'
+        },
+      },
+    ],
+  },
+]

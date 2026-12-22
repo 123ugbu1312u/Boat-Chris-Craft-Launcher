@@ -11,6 +11,7 @@ public partial class PageToolsLeft
     private bool isPageSwitched; // 如果在 Loaded 前切换到其他页面，会导致触发 Loaded 时再次切换一次
     private PageToolsDailyRecommendations? dailyRecommendations;
     private PageToolsCapture? capture;
+    private PageToolsServerLauncher? serverLauncher;
     private PageToolsSkinLibrary? skinLibrary;
 
     internal Task FinishCaptureAsync() => capture?.FinishAsync() ?? Task.CompletedTask;
@@ -25,6 +26,7 @@ public partial class PageToolsLeft
 
     private void PageLinkLeft_Loaded(object sender, RoutedEventArgs e)
     {
+        PageToolsSkinLibrary.Prefetch();
         var isHiddenPage = false;
         var hide = Config.Preference.Hide;
 
@@ -84,6 +86,8 @@ public partial class PageToolsLeft
                     ModMain.frmToolsTest = new PageToolsTest();
                 return ModMain.frmToolsTest;
             }
+            case FormMain.PageSubType.ToolsServerLauncher:
+                return serverLauncher ??= new PageToolsServerLauncher();
             case FormMain.PageSubType.ToolsDailyRecommendations:
                 return dailyRecommendations ??= new PageToolsDailyRecommendations();
             case FormMain.PageSubType.ToolsCapture:
