@@ -46,6 +46,7 @@ import { NativeCapturePicker } from './components/NativeCapture/NativeCapture';
 import { ScreenRecordingExitHandler } from './components/RoomTools/ScreenRecording';
 import { DesktopComplianceGate } from './components/ComplianceGate/ComplianceGate';
 import { BCCL_EMBEDDED } from './bcclEmbedding';
+import { HostWallpaper } from './theme/HostWallpaper';
 import { startWorkspaceActivitySync, useWorkspaceReady } from './bcclWorkspace';
 import './components/ComplianceGate/ComplianceGate.css';
 import './bcclEmbedding.css';
@@ -844,6 +845,7 @@ function MainWindowApp() {
           <ScreenRecordingExitHandler />
           <GlobalTooltip />
           <GlobalButtonTheme />
+          {BCCL_EMBEDDED && <HostWallpaper />}
           <div className="app-container">
             {/* 根据应用状态显示不同的界面 */}
             {appState === 'in-lobby' && lobby

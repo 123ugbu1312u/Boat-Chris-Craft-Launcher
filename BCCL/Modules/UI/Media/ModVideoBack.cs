@@ -4,6 +4,7 @@ public static class ModVideoBack
 {
     public static bool isMinimized = false; // 窗口是否被最小化
     public static bool inBackground = false; // 窗口是否在其他窗口后面
+    internal static bool IsPlaying => !isMinimized && !inBackground && (!IsGaming || ForcePlay);
 
     public static bool IsGaming // 判断用户是否在游戏中
     {
@@ -90,6 +91,7 @@ public static class ModVideoBack
                     try
                     {
                         ModMain.frmMain.VideoBack.Play();
+                        GlassBackdrop.Invalidate();
                         ModBase.Log("[UI] 已开始视频背景播放");
                     }
                     catch (Exception ex)
@@ -135,6 +137,7 @@ public static class ModVideoBack
                     try
                     {
                         ModMain.frmMain.VideoBack.Pause();
+                        GlassBackdrop.Invalidate();
                         ModBase.Log("[UI] 已暂停视频背景播放");
                     }
                     catch (Exception ex)
@@ -151,6 +154,7 @@ public static class ModVideoBack
                 {
                     if (ModMain.frmSetupUI is not null) ModMain.frmSetupUI.BtnBackgroundRefresh.IsEnabled = false;
                     ModMain.frmMain.VideoBack.Pause();
+                    GlassBackdrop.Invalidate();
                     ModBase.Log("[UI] 已暂停视频背景播放");
                 }
                 catch (Exception ex)

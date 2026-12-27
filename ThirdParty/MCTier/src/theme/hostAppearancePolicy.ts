@@ -8,6 +8,21 @@ export interface HostAppearance {
   top: string;
   bottom: string;
   glass?: unknown;
+  wallpaper?: {
+    detached: boolean;
+    path: string;
+    video: boolean;
+    opacity: number;
+    blur: number;
+    fit: 'cover' | 'fill' | 'tile';
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    position: number;
+    timestamp: number;
+    playing: boolean;
+  };
 }
 
 export interface HostGlass {

@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -9,6 +9,8 @@ namespace BCCL;
 /// <summary>Loads an image wallpaper once, no larger than the screen can show.</summary>
 internal static class Wallpaper
 {
+    internal static string? CurrentImage { get; private set; }
+
     /// <summary>Throws for files that are not images, which the caller then plays as video.</summary>
     public static ImageBrush Load(string path)
     {
@@ -35,6 +37,7 @@ internal static class Wallpaper
         image.StreamSource = stream;
         image.EndInit();
         image.Freeze();
+        CurrentImage = path;
         return new ImageBrush(image);
     }
 }

@@ -13,11 +13,14 @@ public partial class FormMain
 {
     private const double NavigationEdgeWidth = 76;
     private bool navigationExpanded;
+    private readonly ScaleTransform railContentScale = new();
     private MyPageLeft? multiplayerLeft;
     private PageMultiplayerOriginal? multiplayerPage;
 
     internal void UpdateWorkspaceViewport()
     {
+        WorkspaceRailScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        WorkspaceViewport.CacheMode = null;
         // Keep only the embedded server and multiplayer panels at their collapsed-rail size.
         var overlay = PanMainRight.Child is PageToolsServerLauncher or PageMultiplayerOriginal;
         Grid.SetColumn(WorkspaceViewport, overlay ? 0 : 1);
@@ -26,13 +29,34 @@ public partial class FormMain
         UpdateMultiplayerClip();
     }
 
+    private void AnimateVideoWorkspace(DoubleAnimation width)
+    {
+        if (PanMainRight.Child is PageToolsServerLauncher or PageMultiplayerOriginal)
+            return;
+        // Lay out at the destination width once. Keep the right edge fixed while the rail moves.
+        var available = PanForm.ActualWidth - width.To!.Value;
+        if (available <= 0) return;
+        Grid.SetColumn(WorkspaceViewport, 0);
+        Grid.SetColumnSpan(WorkspaceViewport, 2);
+        WorkspaceViewport.Margin = new Thickness(width.To.Value, 0, 0, 0);
+        // Cache only the foreground for the animation. Restore native text rendering at rest.
+        WorkspaceViewport.CacheMode ??= new BitmapCache();
+        var scale = width.Clone();
+        scale.From = (PanForm.ActualWidth - width.From!.Value) / available;
+        scale.To = 1;
+        scale.Completed += (_, _) => UpdateWorkspaceViewport();
+        WorkspaceRailScale.BeginAnimation(ScaleTransform.ScaleXProperty, scale);
+    }
+
     internal void UpdateMultiplayerClip()
     {
         // A child HWND paints above WPF regardless of ZIndex. Exclude only the overlapping strip.
         if (PanMainRight.Child is not PageMultiplayerOriginal ||
             MultiplayerSurface.Child is not HwndHost host || host.Handle == 0) return;
         var dpi = VisualTreeHelper.GetDpi(host);
-        var left = (int)Math.Ceiling((NavigationDock.ActualWidth - NavigationEdgeWidth) * dpi.DpiScaleX);
+        // Reserve the full strip before opening. Keep it clear until the WPF animation closes.
+        var left = navigationExpanded || NavigationDock.Width > NavigationEdgeWidth
+            ? (int)Math.Ceiling((PanTitle.Width - NavigationEdgeWidth) * dpi.DpiScaleX) : 0;
         if (left <= 0)
         {
             SetWindowRgn(host.Handle, 0, true);
@@ -53,15 +77,35 @@ public partial class FormMain
 
     private void InitializeNavigationDock()
     {
-        NavigationDock.SizeChanged += (_, _) => UpdateMultiplayerClip();
+        LabNavigationBrand.Opacity = 0;
         foreach (var item in PanTitleSelect.Children.OfType<MyRadioButton>())
+        {
+            item.ContentHost.RenderTransform = railContentScale;
             item.LabText.Opacity = 0d;
+        }
+        NavigationDock.SizeChanged += (_, _) => UpdateRailButtonScale();
         Loaded += (_, _) => UpdateNavigationDockSize();
         DpiChanged += (_, _) => UpdateNavigationDockSize();
         BCCL.Core.App.Localization.LocalizationService.LanguageChanged += NavigationLanguageChanged;
         Closed += (_, _) => BCCL.Core.App.Localization.LocalizationService.LanguageChanged -= NavigationLanguageChanged;
         AddHandler(Mouse.PreviewMouseDownEvent, new MouseButtonEventHandler(NavigationDock_PreviewMouseDown), true);
         Deactivated += (_, _) => SetNavigationExpanded(false);
+    }
+
+    private void UpdateRailButtonScale()
+    {
+        // Keep all six glass buttons at a stable layout width. Counter-scale the icons and labels.
+        var margin = PanTitleSelect.Margin.Left + PanTitleSelect.Margin.Right;
+        var scale = NavigationScroll.MinWidth > margin
+            ? Math.Max(1, NavigationDock.ActualWidth - margin) / (NavigationScroll.MinWidth - margin) : 1;
+        RailButtonScale.ScaleX = scale;
+        railContentScale.ScaleX = 1 / scale;
+    }
+
+    private void ResetRailButtons()
+    {
+        NavigationScroll.MinWidth = 0;
+        UpdateRailButtonScale();
     }
 
     private void NavigationLanguageChanged() => Dispatcher.BeginInvoke(new Action(UpdateNavigationDockSize));
@@ -107,6 +151,8 @@ public partial class FormMain
         NavigationSlide.BeginAnimation(TranslateTransform.XProperty, null);
         NavigationSlide.X = 0;
         NavigationDock.BeginAnimation(WidthProperty, null);
+        ResetRailButtons();
+        UpdateWorkspaceViewport();
     }
 
     private void NavigationDock_MouseEnter(object sender, MouseEventArgs e)
@@ -134,19 +180,46 @@ public partial class FormMain
         var frameRate = Math.Clamp(Config.System.AnimationFpsLimit, 0, 59) + 1;
         // Apply width changes on WPF's animation clock, before layout. Changing Width
         // from Rendering invalidates the layout WPF has already prepared for that frame.
+        var width = CreateNavigationWidthAnimation(current, target, PanTitle.Width, expanded, frameRate);
+        var video = VideoBack.Source is not null;
+        if (video)
+        {
+            width.EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut };
+            AnimateVideoWorkspace(width);
+            if (NavigationScroll.ComputedVerticalScrollBarVisibility != Visibility.Visible)
+            {
+                NavigationScroll.MinWidth = PanTitle.Width;
+                UpdateRailButtonScale();
+                width.Completed += (_, _) => ResetRailButtons();
+            }
+        }
+        if (expanded) UpdateMultiplayerClip();
+        else width.Completed += (_, _) =>
+        {
+            if (navigationExpanded) return;
+            NavigationDock.BeginAnimation(WidthProperty, null);
+            UpdateMultiplayerClip();
+        };
         NavigationDock.Width = target;
-        NavigationDock.BeginAnimation(WidthProperty,
-            CreateNavigationWidthAnimation(current, target, PanTitle.Width, expanded, frameRate));
+        NavigationDock.BeginAnimation(WidthProperty, width);
+        var duration = width.Duration.TimeSpan.TotalMilliseconds;
+        void FadeLabel(TextBlock label)
+        {
+            var from = label.Opacity;
+            var to = expanded ? 1d : 0d;
+            label.Opacity = to;
+            var fade = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+            fade.KeyFrames.Add(new LinearDoubleKeyFrame(from, TimeSpan.Zero));
+            if (expanded) fade.KeyFrames.Add(new LinearDoubleKeyFrame(from, TimeSpan.FromMilliseconds(duration * (video ? 0.82 : 0.72))));
+            fade.KeyFrames.Add(new LinearDoubleKeyFrame(to, TimeSpan.FromMilliseconds(expanded ? duration : duration * (video ? 0.18 : 0.23))));
+            label.BeginAnimation(OpacityProperty, fade);
+        }
+        FadeLabel(LabNavigationBrand);
         foreach (var item in PanTitleSelect.Children.OfType<MyRadioButton>())
         {
             // Keep text hidden behind the collapsed rail despite the tighter gap.
             ToolTipService.SetIsEnabled(item, !expanded);
-            var label = item.LabText;
-            var previous = label.Opacity;
-            label.BeginAnimation(OpacityProperty, null);
-            label.Opacity = expanded ? 1d : 0d;
-            label.BeginAnimation(OpacityProperty, new DoubleAnimation(previous, label.Opacity,
-                TimeSpan.FromMilliseconds(expanded ? 140 : 80)) { FillBehavior = FillBehavior.Stop });
+            FadeLabel(item.LabText);
         }
         var previousOpacity = NavigationEdge.Opacity;
         NavigationEdge.BeginAnimation(OpacityProperty, null);

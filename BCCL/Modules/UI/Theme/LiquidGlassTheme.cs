@@ -177,7 +177,7 @@ public static class LiquidGlassTheme
         {
             var local = surface.Resources;
             // Over video, every effect above it is recomputed on each frame, which costs far more than the video.
-            if (strength > 0 && ModMain.frmMain.VideoBack.Source is null)
+            if (strength > 0)
             {
                 var shadow = new System.Windows.Media.Effects.DropShadowEffect
                 {
@@ -185,9 +185,15 @@ public static class LiquidGlassTheme
                     ShadowDepth = 0, BlurRadius = 3, Opacity = Math.Min(1, strength * 2)
                 };
                 shadow.Freeze();
-                local["GlassTextShadow"] = shadow;
+                local["GlassNavigationShadow"] = shadow;
+                if (ModMain.frmMain.VideoBack.Source is null) local["GlassTextShadow"] = shadow;
+                else local.Remove("GlassTextShadow");
             }
-            else local.Remove("GlassTextShadow");
+            else
+            {
+                local.Remove("GlassNavigationShadow");
+                local.Remove("GlassTextShadow");
+            }
             foreach (var key in new[] { "ColorBrushGray2", "ColorBrushGray3", "ColorBrushGray4" })
             {
                 if (strength >= 0.5) local[key] = resources["ColorBrushGray1"];

@@ -52,10 +52,17 @@ public partial class MyRadioButton
     {
         InitializeComponent();
         RefreshLogoHostVisibility();
-        SetResourceReference(CacheModeProperty, "GlassRasterCache");
 
         Loaded += (_, _) =>
         {
+            // Cache the glass separately so label fades don't redraw the button.
+            if (IsNavigationItem)
+            {
+                GlassSurface.SetResourceReference(CacheModeProperty, "GlassRasterCache");
+                LogoHost.SetResourceReference(CacheModeProperty, "GlassRasterCache");
+                LabText.SetResourceReference(CacheModeProperty, "GlassRasterCache");
+            }
+            else SetResourceReference(CacheModeProperty, "GlassRasterCache");
             LabText?.Text = (string)GetValue(TextProperty);
 
             ThemeService.ColorModeChanged += OnColorModeChanged;

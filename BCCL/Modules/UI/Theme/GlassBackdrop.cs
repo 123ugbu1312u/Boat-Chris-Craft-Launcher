@@ -22,6 +22,7 @@ internal static class GlassBackdrop
     public static BitmapSource? Scene { get; private set; }
     public static BitmapSource? Frost { get; private set; }
     public static Size Size { get; private set; }
+    internal static event Action? Rebuilt;
     public static Visual? Root => form?.PanForm;
 
     public static void Attach(FormMain owner)
@@ -86,6 +87,7 @@ internal static class GlassBackdrop
             catch (Exception ex) { ModBase.Log(ex, "[UI] 生成玻璃背景失败", ModBase.LogLevel.Debug); }
         }
         foreach (var surface in surfaces) surface.RefreshBackdrop();
+        Rebuilt?.Invoke();
     }
 
     private static void Render(Grid root)

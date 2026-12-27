@@ -120,6 +120,7 @@ internal sealed class MCTierEmbeddedSession
         Lifecycle.When(LifecycleState.Exiting, Close);
         ThemeManager.AppearanceChanged += MCTierAppearance.Publish;
         LiquidGlassTheme.Changed += MCTierAppearance.Publish;
+        GlassBackdrop.Rebuilt += MCTierAppearance.Publish;
         BCCL.Core.App.Localization.LocalizationService.LanguageChanged += MCTierAppearance.Publish;
     }
 
@@ -143,6 +144,8 @@ internal sealed class MCTierEmbeddedSession
         start.Environment["BCCL_MCTIER_EMBEDDED"] = "1";
         start.Environment["BCCL_MCTIER_PARENT_PID"] = Environment.ProcessId.ToString();
         start.Environment["BCCL_MCTIER_APPEARANCE_FILE"] = MCTierAppearance.FilePath;
+        start.Environment["BCCL_WALLPAPERS"] = Path.Combine(Paths.Data, "Pictures");
+        start.Environment["BCCL_VIDEO_CACHE"] = VideoWallpaper.Folder;
         if (RestrictedProfile is { } profile)
         {
             start.Environment["BCCL_MCTIER_DATA_ROOT"] = profile;

@@ -745,8 +745,19 @@ unsafe extern "system" fn window_subclass_proc(
     };
 
     const BCCL_WORKSPACE_VISIBILITY_CHANGED: u32 = WM_APP + 0x4D;
+    const BCCL_WALLPAPER_CLOCK: u32 = WM_APP + 0x4E;
     if crate::modules::bccl_embedding::enabled() {
         match msg {
+            BCCL_WALLPAPER_CLOCK => {
+                if let Some(window) = BCCL_MAIN_WEBVIEW.get() {
+                    let position = wparam.0;
+                    let timestamp = lparam.0;
+                    let _ = window.eval(&format!(
+                        "window.dispatchEvent(new CustomEvent('bccl-wallpaper-clock', {{detail: [{position},{timestamp}]}}))"
+                    ));
+                }
+                return LRESULT(0);
+            }
             BCCL_WORKSPACE_VISIBILITY_CHANGED => {
                 if let Some(window) = BCCL_MAIN_WEBVIEW.get() {
                     let active = crate::modules::bccl_embedding::bccl_workspace_active(window.clone());

@@ -17,6 +17,26 @@ pub struct HostAppearance {
     bottom: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     glass: Option<HostGlass>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    wallpaper: Option<HostWallpaper>,
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct HostWallpaper {
+    #[serde(skip_deserializing)]
+    detached: bool,
+    path: String,
+    video: bool,
+    opacity: f64,
+    blur: f64,
+    fit: String,
+    left: f64,
+    top: f64,
+    width: f64,
+    height: f64,
+    position: f64,
+    timestamp: u64,
+    playing: bool,
 }
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -28,7 +48,7 @@ pub struct HostGlass {
 }
 
 #[tauri::command]
-pub fn bccl_host_appearance() -> Option<HostAppearance> {
+pub fn bccl_host_appearance(window: tauri::WebviewWindow) -> Option<HostAppearance> {
     use std::io::Read;
     if !enabled() { return None; }
     let path = std::env::var_os("BCCL_MCTIER_APPEARANCE_FILE")?;
@@ -36,18 +56,36 @@ pub fn bccl_host_appearance() -> Option<HostAppearance> {
     let mut bytes = Vec::new();
     file.take(4097).read_to_end(&mut bytes).ok()?;
     if bytes.len() > 4096 { return None; }
-    let palette: HostAppearance = serde_json::from_slice(&bytes).ok()?;
+    let mut palette: HostAppearance = serde_json::from_slice(&bytes).ok()?;
     let color = |s: &str| s.len() == 7 && s.starts_with('#') && s.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit);
     if !matches!(palette.theme.as_str(), "light" | "dark")
         || palette.accent.as_deref().is_some_and(|value| !color(value))
         || !color(&palette.background) || !color(&palette.top) || !color(&palette.bottom)
         || palette.glass.as_ref().is_some_and(|glass| !color(&glass.rim) || !(0.0..=1.0).contains(&glass.strength)) { return None; }
+    palette.wallpaper = palette.wallpaper.filter(|wall| {
+        if window.label() != "main" { return false; }
+        let Ok(path) = std::fs::canonicalize(&wall.path) else { return false };
+        let allowed = ["BCCL_WALLPAPERS", "BCCL_VIDEO_CACHE"].iter()
+            .filter_map(std::env::var_os)
+            .filter_map(|dir| std::fs::canonicalize(dir).ok())
+            .any(|dir| path.starts_with(dir));
+        let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("").to_ascii_lowercase();
+        if !allowed || !matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp" | "mp4" | "webm" | "mov" | "m4v") {
+            return false;
+        }
+        let scope = window.asset_protocol_scope();
+        scope.is_allowed(&path) || scope.allow_file(&path).is_ok()
+    });
+    #[cfg(windows)]
+    if let Some(wall) = &mut palette.wallpaper {
+        wall.detached = window_property(&window, "BCCL_WORKSPACE_DETACHED", None) == 1;
+    }
     Some(palette)
 }
 
 pub fn apply_background(window: &tauri::WebviewWindow) {
     if !enabled() || window.label() != "main" { return; }
-    if let Some(palette) = bccl_host_appearance() {
+    if let Some(palette) = bccl_host_appearance(window.clone()) {
         let channel = |start| u8::from_str_radix(&palette.background[start..start + 2], 16).unwrap_or(0);
         let _ = window.set_background_color(Some(tauri::window::Color(channel(1), channel(3), channel(5), 255)));
     }

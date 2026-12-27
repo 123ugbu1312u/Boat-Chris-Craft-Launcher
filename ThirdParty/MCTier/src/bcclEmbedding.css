@@ -27,6 +27,47 @@ html[data-bccl-embedded='true'] .app-container {
   min-height: 0;
 }
 
+html[data-bccl-embedded='true'] .bccl-wallpaper {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(150deg, var(--bccl-host-top), var(--bccl-host-bottom));
+}
+.bccl-wallpaper > * {
+  position: absolute;
+  object-fit: cover;
+  max-width: none;
+}
+html[data-bccl-embedded='true'][data-bccl-glass]:has(.bccl-wallpaper) :is(
+  .main-window, .lobby-form-container, .settings-window, .settings-overlay,
+  .mini-window, .desktop-compliance-gate
+) {
+  background: transparent !important;
+}
+html[data-bccl-embedded='true']:has(.bccl-wallpaper) .app-container {
+  position: relative;
+  text-shadow: 0 1px 3px #000, 0 0 2px #000;
+}
+html[data-bccl-embedded='true']:has(.bccl-wallpaper) :is(
+  .main-window-title, .main-window-subtitle, .main-window-hint, .main-window-button
+) {
+  color: white !important;
+  -webkit-text-fill-color: currentColor;
+  background-clip: border-box;
+  text-shadow: 0 1px 3px #000, 0 0 2px #000 !important;
+  opacity: 1 !important;
+}
+html[data-bccl-embedded='true']:has(.bccl-wallpaper) .main-window-title {
+  background: none !important;
+}
+html[data-bccl-embedded='true']:has(.bccl-wallpaper) .main-window-title::before {
+  display: none;
+}
+html[data-bccl-embedded='true']:has(.bccl-wallpaper) .main-window-button:not(.create-button) {
+  background-color: rgb(15 23 35 / 32%) !important;
+}
+
 html[data-bccl-embedded='true'] :is(.main-window-drag-area, .settings-drag-area, .lobby-form-container) {
   -webkit-app-region: no-drag;
   app-region: no-drag;

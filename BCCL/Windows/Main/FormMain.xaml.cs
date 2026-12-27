@@ -1414,6 +1414,7 @@ public partial class FormMain
     {
         VideoBack.Position = TimeSpan.Zero;
         VideoBack.Play();
+        if (PanMainRight.Child is PageMultiplayerOriginal) GlassBackdrop.Invalidate();
     }
 
     // 最小化时暂停背景视频

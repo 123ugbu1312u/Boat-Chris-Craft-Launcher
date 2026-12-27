@@ -74,12 +74,12 @@
                       Background="Transparent" MouseEnter="NavigationDock_MouseEnter" MouseLeave="NavigationDock_MouseLeave"
                       GotKeyboardFocus="NavigationDock_GotKeyboardFocus" LostKeyboardFocus="NavigationDock_LostKeyboardFocus">
                   <Canvas>
-                   <local:AnimatedBackgroundGrid x:Name="PanTitle" Canvas.Left="0" Width="140"
+                   <Grid x:Name="PanTitle" Canvas.Left="0" Width="140"
                                               Height="{Binding ActualHeight, ElementName=NavigationDock}"
-                                              BackgroundBrush="{DynamicResource WorkbenchRailFill}"
+                                              Background="{DynamicResource WorkbenchRailFill}"
                                               SizeChanged="PanTitle_SizeChanged" MouseLeftButtonDown="FormDragMove">
-                    <local:AnimatedBackgroundGrid.RenderTransform><TranslateTransform x:Name="NavigationSlide" X="0" /></local:AnimatedBackgroundGrid.RenderTransform>
-                    <local:LiquidGlassSurface Radius="0" Fill="{DynamicResource WorkbenchRailFill}" />
+                    <Grid.RenderTransform><TranslateTransform x:Name="NavigationSlide" X="0" /></Grid.RenderTransform>
+                    <local:LiquidGlassSurface Radius="0" />
                     <local:MyImage x:Name="ImgTitle" IsHitTestVisible="False" Stretch="UniformToFill" IsEnabled="False"
                                    RenderOptions.BitmapScalingMode="LowQuality" />
 
@@ -101,11 +101,12 @@
                             <TextBlock Grid.Column="0" x:Name="LabTitleLogo" Visibility="Collapsed" SnapsToDevicePixels="False" UseLayoutRounding="False" IsHitTestVisible="False" HorizontalAlignment="Center" Margin="0" Foreground="{DynamicResource GlassNavigationForeground}" FontSize="14" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                             <local:MyImage Grid.Column="0" x:Name="ImageTitleLogo" MaxWidth="88" MaxHeight="36" SnapsToDevicePixels="False" UseLayoutRounding="False" IsHitTestVisible="False" HorizontalAlignment="Center" Margin="0" VerticalAlignment="Center" Visibility="Collapsed" />
                         </Grid>
-                        <TextBlock x:Name="LabNavigationBrand" Grid.Row="0" Text="BCCL" Visibility="{Binding Visibility, ElementName=ShapeTitleLogo}" FontSize="18" FontWeight="SemiBold" Margin="76,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource ColorBrushGray1}" IsHitTestVisible="False" />
-                        <ScrollViewer Grid.Row="1" Width="{Binding ActualWidth, ElementName=NavigationDock}" HorizontalAlignment="Left" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                        <TextBlock x:Name="LabNavigationBrand" Effect="{DynamicResource GlassNavigationShadow}" Grid.Row="0" Text="BCCL" Visibility="{Binding Visibility, ElementName=ShapeTitleLogo}" FontSize="18" FontWeight="SemiBold" Margin="76,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource ColorBrushGray1}" IsHitTestVisible="False" />
+                        <ScrollViewer x:Name="NavigationScroll" Grid.Row="1" Width="{Binding Width, ElementName=NavigationDock}" HorizontalAlignment="Left" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                       Padding="0" Focusable="False">
                             <StackPanel x:Name="PanTitleSelect" Margin="12,14,12,14" Orientation="Vertical"
                                         KeyboardNavigation.TabNavigation="Continue">
+                                <StackPanel.RenderTransform><ScaleTransform x:Name="RailButtonScale" /></StackPanel.RenderTransform>
                                 <local:MyRadioButton x:Name="BtnTitleSelect0" Text="{DynamicResource Workbench.Title}" Tag="0"
                                                      Checked="True" IsNavigationItem="True" Height="44"
                                                      Margin="0,0,0,8" Check="BtnTitleSelect_Click" SvgIcon="lucide/play" />
@@ -127,7 +128,7 @@
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>
-                   </local:AnimatedBackgroundGrid>
+                   </Grid>
                   </Canvas>
                   <Border x:Name="NavigationEdge" Width="24" Height="3" CornerRadius="1.5" Margin="26,0,0,24"
                           Background="{DynamicResource ColorBrush3}" HorizontalAlignment="Left" VerticalAlignment="Bottom"
@@ -185,7 +186,8 @@
                         </Rectangle.Fill>
                     </Rectangle>
                 </Grid>
-                <Grid x:Name="WorkspaceViewport" Grid.Row="1" Grid.Column="1" ClipToBounds="True">
+                <Grid x:Name="WorkspaceViewport" Grid.Row="1" Grid.Column="1" ClipToBounds="True" RenderTransformOrigin="1,0">
+                    <Grid.RenderTransform><ScaleTransform x:Name="WorkspaceRailScale" /></Grid.RenderTransform>
                 <Grid x:Name="PanMain" VerticalAlignment="Top" ClipToBounds="True">
                     <Grid.RenderTransform>
                         <TranslateTransform x:Name="WorkspaceEntrySlide" />

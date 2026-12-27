@@ -34,20 +34,10 @@ public sealed class PageMultiplayerOriginal : MyPageRight
         status.Children.Add(message);
         status.Children.Add(retry);
         disabledPageAnimControls.Add(message);
-        placeholder.SizeChanged += (_, _) => UpdateBackground();
-        Loaded += (_, _) =>
-        {
-            ThemeManager.AppearanceChanged += UpdateBackground;
-            UpdateBackground();
-        };
-        Unloaded += (_, _) => ThemeManager.AppearanceChanged -= UpdateBackground;
         retry.Click += async (_, _) => await PrepareAsync(force: true);
         PageExit += () => SetWorkspaceActive(false);
         idleTimer.Tick += (_, _) => ReleaseWhenIdle();
     }
-
-    private void UpdateBackground() =>
-        placeholder.Background = MCTierAppearance.CreateWorkspaceBackground(placeholder.RenderSize);
 
     internal void SetWorkspaceActive(bool value)
     {
@@ -57,6 +47,7 @@ public sealed class PageMultiplayerOriginal : MyPageRight
         if (value)
         {
             idleTimer.Stop();
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(MCTierAppearance.Publish));
             RestoreDetachedWhenReady();
         }
         else if (host is not null) idleTimer.Start();
@@ -186,6 +177,7 @@ public sealed class PageMultiplayerOriginal : MyPageRight
             ModBase.Log("[Multiplayer] 开始准备联机界面", ModBase.LogLevel.Debug);
             await MCTierEmbeddedSession.Current.EnsureReadyAsync(new Progress<string>(text => message.Text = text));
             await nextHost.PrepareFrameAsync();
+            if (active && ModMain.frmMain.VideoBack.Source is not null) MCTierAppearance.Publish();
             ModBase.Log("[Multiplayer] 联机界面首帧已绘制", ModBase.LogLevel.Debug);
             RestoreDetachedWhenReady();
         }

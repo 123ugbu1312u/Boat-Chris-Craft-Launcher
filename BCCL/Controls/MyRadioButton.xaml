@@ -14,8 +14,9 @@
                                      InteractionHost="{Binding ElementName=PanBack}"
                                      Fill="{Binding Background, ElementName=PanBack}" />
         </Grid>
+        <Grid x:Name="ContentHost">
         <StackPanel x:Name="PanContent" Orientation="Horizontal" VerticalAlignment="Center">
-        <Grid x:Name="LogoHost" Effect="{DynamicResource GlassTextShadow}"
+        <Grid x:Name="LogoHost" Effect="{DynamicResource GlassNavigationShadow}"
               Width="16" Height="16"
               Margin="12,0,0,0"
               RenderTransformOrigin="0.5,0.5"
@@ -34,12 +35,13 @@
                          Visibility="Collapsed"
                          IconBrush="{Binding Fill, ElementName=ShapeLogo}" />
         </Grid>
-        <TextBlock x:Name="LabText"
+        <TextBlock x:Name="LabText" Effect="{DynamicResource GlassNavigationShadow}"
                    VerticalAlignment="Center"
                    Foreground="White"
                    Margin="8,0,12,0"
                    SnapsToDevicePixels="False"
                    UseLayoutRounding="False" />
         </StackPanel>
+        </Grid>
     </Grid>
 </Border>

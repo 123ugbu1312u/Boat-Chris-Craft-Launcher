@@ -17,7 +17,7 @@ internal static class VideoWallpaper
     private const uint MaxFrameRate = 30;
     private static readonly HashSet<string> creating = [];
 
-    private static string Folder => Path.Combine(BCCL.Core.App.Paths.RestrictedLocalData ?? BCCL.Core.App.Paths.SharedLocalData, "Cache", "Wallpaper");
+    internal static string Folder => Path.Combine(BCCL.Core.App.Paths.RestrictedLocalData ?? BCCL.Core.App.Paths.SharedLocalData, "Cache", "Wallpaper");
 
     /// <summary>The file to play now. A missing copy is made in the background and swapped in when ready.</summary>
     public static string Resolve(string source)
