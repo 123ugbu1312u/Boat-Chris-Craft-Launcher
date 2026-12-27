@@ -1,0 +1,65 @@
+/* The launcher's Glisse-style material, driven by its personalization settings (see theme/hostAppearance.ts). */
+html[data-bccl-glass] {
+  --lg-blur: calc(24px - 16px * var(--bccl-glass));
+  --lg-tint: color-mix(in srgb, var(--bccl-host-top, #202b38) calc(84% - 52% * var(--bccl-glass)), transparent);
+  --lg-rim: var(--bccl-rim, #ffffff);
+  --lg-sheen: linear-gradient(170deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0) 45%, rgb(255 255 255 / 0.06));
+}
+
+/* Panels: frost and tint. */
+html[data-bccl-glass] :is(
+  .ant-card, .ant-modal-content, .ant-drawer-content, .ant-popover-inner, .ant-dropdown-menu, .ant-select-dropdown,
+  .ant-message-notice-content, .ant-notification-notice, .settings-card, .lobby-form-card, .favorite-card,
+  .lobby-card, .stats-card, .record-panel, .quark-panel, .desktop-compliance-card, .mini-lobby-card
+) {
+  background-color: var(--lg-tint) !important;
+  background-image: var(--lg-sheen) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(1.6);
+  backdrop-filter: blur(var(--lg-blur)) saturate(1.6);
+}
+
+/* Controls: the same light, keeping each control's own colour. */
+html[data-bccl-glass] :is(
+  .ant-btn:not(.ant-btn-link):not(.ant-btn-text), .ant-input, .ant-input-affix-wrapper, .ant-input-number,
+  .ant-select-selector, .ant-segmented, .main-window-button
+) {
+  background-image: var(--lg-sheen) !important;
+}
+
+html[data-bccl-glass] :is(.ant-slider-rail, .ant-slider-track, .ant-progress-inner, .ant-progress-bg,
+  .emoji-download-progress, .emoji-download-progress > i, .voice-message-wave > i),
+html[data-bccl-glass] input[type="range"]::-webkit-slider-runnable-track {
+  box-shadow: inset 0 1px rgb(255 255 255 / calc(.55 * var(--bccl-glass))),
+              inset 0 -1px rgb(0 0 0 / calc(.28 * var(--bccl-glass)));
+}
+html[data-bccl-glass] .ant-slider-handle::after,
+html[data-bccl-glass] input[type="range"]::-webkit-slider-thumb {
+  background-image: linear-gradient(165deg, #fff9, transparent 44%, #0002 74%, #fff6);
+}
+html[data-bccl-glass] :is(.ant-slider-handle, .ant-slider-track) {
+  transition-property: background-color, box-shadow;
+}
+
+/* The lit rim: bright from the top left, caught again at the bottom right. */
+html[data-bccl-glass][data-bccl-rim] :is(
+  .ant-card, .ant-modal-content, .ant-drawer-content, .ant-popover-inner, .ant-dropdown-menu, .ant-select-dropdown,
+  .ant-message-notice-content, .ant-notification-notice, .settings-card, .lobby-form-card, .favorite-card,
+  .lobby-card, .stats-card, .record-panel, .quark-panel, .desktop-compliance-card, .mini-lobby-card,
+  .ant-btn:not(.ant-btn-link):not(.ant-btn-text), .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector,
+  .ant-segmented, .main-window-button
+) {
+  border-color: transparent !important;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--lg-rim) 24%, transparent),
+    inset 1px 1px 0.5px color-mix(in srgb, var(--lg-rim) 62%, transparent),
+    inset -1px -1px 0.5px color-mix(in srgb, var(--lg-rim) 30%, transparent),
+    inset 0 0 10px color-mix(in srgb, var(--lg-rim) 9%, transparent),
+    0 6px 20px rgb(0 0 0 / 0.14) !important;
+}
+
+html[data-bccl-capsule] :is(
+  .ant-btn, .ant-input-affix-wrapper, input.ant-input, .ant-input-number, .ant-select-selector,
+  .ant-segmented, .ant-segmented-item, .ant-segmented-thumb, .main-window-button
+) {
+  border-radius: 999px !important;
+}

@@ -19,6 +19,8 @@ public partial class PageSetupLaunch
     {
         Loaded += PageSetupLaunch_Loaded;
         InitializeComponent();
+        SliderRamCustom.LostMouseCapture += (_, _) => RefreshRam(false);
+        SliderRamInitialCustom.LostMouseCapture += (_, _) => RefreshRam(false);
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         timer.Tick += (_, _) => RefreshRam();
         IsVisibleChanged += (_, _) => timer.IsEnabled = IsVisible;
@@ -273,8 +275,11 @@ public partial class PageSetupLaunch
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         HintRamTooHigh.Visibility = ramGame / ramTotal > 0.75d ? Visibility.Visible : Visibility.Collapsed;
-        if (showAnim)
+        if (showAnim && !SliderRamCustom.IsMouseCaptured && !SliderRamInitialCustom.IsMouseCaptured)
         {
+            if (Math.Abs(ColumnRamUsed.Width.Value - ramUsed) < 0.00001 &&
+                Math.Abs(ColumnRamGame.Width.Value - ramGameActual) < 0.00001 &&
+                Math.Abs(ColumnRamEmpty.Width.Value - ramEmpty) < 0.00001) return;
             // 宽度动画
             ModAnimation.AniStart(
                 new[]
@@ -290,6 +295,7 @@ public partial class PageSetupLaunch
         else
         {
             // 宽度设置
+            ModAnimation.AniStop("SetupLaunch Ram Grid");
             ColumnRamUsed.Width = new GridLength(ramUsed, GridUnitType.Star);
             ColumnRamGame.Width = new GridLength(ramGameActual, GridUnitType.Star);
             ColumnRamEmpty.Width = new GridLength(ramEmpty, GridUnitType.Star);

@@ -15,6 +15,16 @@ pub struct HostAppearance {
     background: String,
     top: String,
     bottom: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    glass: Option<HostGlass>,
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub struct HostGlass {
+    strength: f32,
+    rim: String,
+    border: bool,
+    capsule: bool,
 }
 
 #[tauri::command]
@@ -30,7 +40,8 @@ pub fn bccl_host_appearance() -> Option<HostAppearance> {
     let color = |s: &str| s.len() == 7 && s.starts_with('#') && s.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit);
     if !matches!(palette.theme.as_str(), "light" | "dark")
         || palette.accent.as_deref().is_some_and(|value| !color(value))
-        || !color(&palette.background) || !color(&palette.top) || !color(&palette.bottom) { return None; }
+        || !color(&palette.background) || !color(&palette.top) || !color(&palette.bottom)
+        || palette.glass.as_ref().is_some_and(|glass| !color(&glass.rim) || !(0.0..=1.0).contains(&glass.strength)) { return None; }
     Some(palette)
 }
 
@@ -102,6 +113,32 @@ pub fn bccl_workspace_active(window: tauri::WebviewWindow) -> bool {
     { window_property(&window, "BCCL_WORKSPACE_ACTIVE", None) != 0 }
     #[cfg(not(windows))]
     { window.is_visible().unwrap_or(false) }
+}
+
+/// Lets the launcher close an unused component: 1 is idle, 2 is busy. Uncertain states count as busy.
+#[cfg(windows)]
+pub fn publish_activity(app: &tauri::AppHandle) {
+    fn in_lobby(app: &tauri::AppHandle) -> bool {
+        let Some(state) = app.try_state::<crate::AppState>() else { return true };
+        // A held lock means a command such as joining a room is still running.
+        let Ok(core) = state.core.try_lock() else { return true };
+        let lobby = core.get_lobby_manager();
+        drop(core);
+        let Ok(manager) = lobby.try_lock() else { return true };
+        let joined = manager.is_in_lobby();
+        drop(manager);
+        joined
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            let busy = in_lobby(&app) || crate::modules::screen_recording::is_recording();
+            if let Some(window) = app.get_webview_window("main") {
+                window_property(&window, "BCCL_WORKSPACE_ACTIVITY", Some(if busy { 2 } else { 1 }));
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+        }
+    });
 }
 
 #[cfg(windows)]

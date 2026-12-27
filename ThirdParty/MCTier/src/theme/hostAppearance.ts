@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { BCCL_EMBEDDED } from '../bcclEmbedding';
 import { synchronizeHostLanguage } from '../i18n';
 import { readThemePreference, THEME_CHANGED_EVENT } from './themePreference';
-import { isHostAppearance, resolveWorkspaceTheme, type HostAppearance } from './hostAppearancePolicy';
+import { isHostAppearance, readHostGlass, resolveWorkspaceTheme, type HostAppearance } from './hostAppearancePolicy';
 
 let palette: HostAppearance | null = null;
 export async function initializeHostAppearance(): Promise<void> {
@@ -28,6 +28,14 @@ function applyPalette() {
   root.style.setProperty('--bccl-host-top', palette.top);
   root.style.setProperty('--bccl-host-bottom', palette.bottom);
   root.style.setProperty('--bccl-host-accent', palette.accent ?? palette.top);
+  const glass = readHostGlass(palette.glass);
+  root.toggleAttribute('data-bccl-glass', !!glass && glass.strength > 0);
+  root.toggleAttribute('data-bccl-rim', !!glass?.border);
+  root.toggleAttribute('data-bccl-capsule', !!glass?.capsule);
+  if (glass) {
+    root.style.setProperty('--bccl-glass', String(glass.strength));
+    root.style.setProperty('--bccl-rim', glass.rim);
+  }
   const theme = resolveWorkspaceTheme(preference, matchMedia('(prefers-color-scheme: dark)').matches, palette);
   root.dataset.theme = theme;
   root.style.colorScheme = theme;

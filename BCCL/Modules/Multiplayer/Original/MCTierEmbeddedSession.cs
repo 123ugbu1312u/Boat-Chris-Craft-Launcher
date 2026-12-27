@@ -24,6 +24,7 @@ internal sealed class MCTierEmbeddedSession
         ? Path.Combine(restricted, "Multiplayer")
         : null;
     private static string? RestrictedProfile => RestrictedRoot is { } root ? Path.Combine(root, "Profile") : null;
+    internal static string ProfilePath => RestrictedProfile ?? Paths.GetSpecialPath(Environment.SpecialFolder.LocalApplicationData, "com.bccl.mctier.embedded");
     private static string CachePath => Path.Combine(RestrictedRoot ?? Path.Combine(Paths.SharedLocalData, "Multiplayer"), "Runtime");
     public string ExecutablePath => executablePath ?? throw new InvalidOperationException("联机组件尚未准备完成。");
     public bool Ready => FindWindow() is var window && window != 0 && Native.GetProp(window, "BCCL_WORKSPACE_READY") == 1;
@@ -71,7 +72,7 @@ internal sealed class MCTierEmbeddedSession
                     throw new IOException($"联机组件启动失败（0x{process!.ExitCode:X8}），请重新打开重试。");
                 if (waiting.Elapsed > TimeSpan.FromSeconds(60))
                 {
-                    var profile = RestrictedProfile ?? Paths.GetSpecialPath(Environment.SpecialFolder.LocalApplicationData, "com.bccl.mctier.embedded");
+                    var profile = ProfilePath;
                     throw new TimeoutException($"联机界面启动超时，请重新打开联机。详细记录位于 {Path.Combine(profile, "mctier.log")}。");
                 }
                 await Task.Delay(30, shutdown.Token);
@@ -118,6 +119,7 @@ internal sealed class MCTierEmbeddedSession
     {
         Lifecycle.When(LifecycleState.Exiting, Close);
         ThemeManager.AppearanceChanged += MCTierAppearance.Publish;
+        LiquidGlassTheme.Changed += MCTierAppearance.Publish;
         BCCL.Core.App.Localization.LocalizationService.LanguageChanged += MCTierAppearance.Publish;
     }
 
@@ -182,6 +184,27 @@ internal sealed class MCTierEmbeddedSession
             return false;
         }, 0);
         return Window;
+    }
+
+    /// <summary>
+    /// The component publishes 1 while idle and 2 while in a room, recording or transferring.
+    /// A missing value means unknown, which must never close a room.
+    /// </summary>
+    internal bool IsIdle => FindWindow() is var window && window != 0 &&
+        Native.GetProp(window, "BCCL_WORKSPACE_ACTIVITY") == 1 && Native.GetProp(window, "BCCL_WORKSPACE_SHARING") != 1;
+
+    /// <summary>Asks an idle component to exit; the next visit starts it again.</summary>
+    internal async Task StopIdleAsync()
+    {
+        if (closing || startupTask is { IsCompleted: false } || !IsIdle) return;
+        var stopping = process!;
+        Native.PostMessage(Window, 0x10, 0, 0);
+        try { await stopping.WaitForExitAsync(shutdown.Token).WaitAsync(TimeSpan.FromSeconds(30)); }
+        catch (TimeoutException) { ModBase.Log("[Multiplayer] 空闲组件未能按时退出", ModBase.LogLevel.Debug); }
+        catch (OperationCanceledException) { return; }
+        Window = 0;
+        startupTask = null;
+        ModBase.Log("[Multiplayer] 联机组件空闲，已退出", ModBase.LogLevel.Debug);
     }
 
     public void Close()

@@ -20,6 +20,7 @@ public sealed record AuthenticationRequest
     public string? ClientId { get; init; }
     public bool ForceRefresh { get; init; }
     public bool ForceReselectProfile { get; init; }
+    public Func<string, CancellationToken, Task<AuthorizeResult?>>? WebAccountHandler { get; init; }
     public Func<DeviceCodeAuthenticationContext, CancellationToken, Task<AuthorizeResult?>>? DeviceCodeHandler { get; init; }
     public Func<Exception, CancellationToken, Task<bool>>? RefreshFailureHandler { get; init; }
     public Func<IReadOnlyList<AuthenticationCandidate>, CancellationToken, Task<AuthenticationCandidate?>>? ProfileSelector { get; init; }

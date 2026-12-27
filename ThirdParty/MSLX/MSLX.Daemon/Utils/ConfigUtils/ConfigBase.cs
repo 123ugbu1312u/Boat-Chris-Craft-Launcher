@@ -41,6 +41,10 @@ public static class IConfigBase
 
     public static string GetAppDataPath()
     {
+        var overridePath = Environment.GetEnvironmentVariable("MSLX_DATA_DIR");
+        if (!string.IsNullOrWhiteSpace(overridePath))
+            return overridePath;
+
         bool isMacAppBundle = PlatFormServices.GetOs() == "MacOS" &&
                               AppContext.BaseDirectory.Contains(".app/Contents/MacOS",
                                   StringComparison.OrdinalIgnoreCase);

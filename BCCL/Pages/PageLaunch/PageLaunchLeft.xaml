@@ -108,6 +108,7 @@
                     </Rectangle.Fill>
                 </Rectangle>
                 <Rectangle Grid.Column="1" Fill="{DynamicResource ColorBrush6}" Opacity="0.6" />
+                <Rectangle Grid.ColumnSpan="2" Style="{DynamicResource GlassProgressSheen}" />
             </Grid>
             <Grid HorizontalAlignment="Center" Name="PanLaunchingInfo" SizeChanged="PanLaunchingInfo_SizeChangedW">
                 <Grid.ColumnDefinitions>

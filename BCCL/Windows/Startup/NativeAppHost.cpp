@@ -67,6 +67,11 @@ namespace
         std::filesystem::path standardCache;
         if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, localData)))
             standardCache = std::filesystem::path(localData) / L"BCCL" / L"RuntimeCache";
+        wchar_t tempDir[MAX_PATH];
+        std::filesystem::path tempCache;
+        const DWORD tempLen = GetTempPathW(_countof(tempDir), tempDir);
+        if (tempLen > 0 && tempLen < _countof(tempDir))
+            tempCache = std::filesystem::path(tempDir) / L"BCCL" / L"RuntimeCache";
         const auto portableCache = executable.parent_path() / L"BCCL" / L"RuntimeCache";
         wchar_t configuredCache[pathCapacity];
         const DWORD length = GetEnvironmentVariableW(bundleCacheVariable, configuredCache, _countof(configuredCache));
@@ -75,11 +80,14 @@ namespace
         {
             if (!standardCache.empty() && CanWriteBundleCache(standardCache / executable.stem()))
                 SetEnvironmentVariableW(bundleCacheVariable, standardCache.c_str());
+            else if (!tempCache.empty() && CanWriteBundleCache(tempCache / executable.stem()))
+                SetEnvironmentVariableW(bundleCacheVariable, tempCache.c_str());
             else if (CanWriteBundleCache(portableCache / executable.stem()))
                 SetEnvironmentVariableW(bundleCacheVariable, portableCache.c_str());
         }
         else if (elevation.TokenIsElevated && length > 0 && length < _countof(configuredCache) &&
             (CompareStringOrdinal(configuredCache, -1, standardCache.c_str(), -1, TRUE) == CSTR_EQUAL ||
+             CompareStringOrdinal(configuredCache, -1, tempCache.c_str(), -1, TRUE) == CSTR_EQUAL ||
              CompareStringOrdinal(configuredCache, -1, portableCache.c_str(), -1, TRUE) == CSTR_EQUAL))
         {
             // An elevated restart can inherit the standard launcher's environment.

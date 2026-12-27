@@ -17,7 +17,8 @@
                     <ColumnDefinition Width="18" />
                     <ColumnDefinition Width="*" MinWidth="188" />
                 </Grid.ColumnDefinitions>
-                <Border Padding="12" Background="{DynamicResource GlassCardFill}" CornerRadius="14"
+                <Grid >
+<Border Padding="12" Background="{DynamicResource GlassCardFill}" CornerRadius="14"
                         BorderBrush="{DynamicResource GlassEdgeBrush}" BorderThickness="1">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Tools.Capture.ScreenshotSettings}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,8" />
@@ -26,6 +27,8 @@
                         <local:CaptureSettings x:Name="ImageSettings" />
                     </StackPanel>
                 </Border>
+<local:LiquidGlassSurface HasBackdrop="False" Radius="14" />
+</Grid>
                 <GridSplitter Grid.Column="1" Width="18" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                               ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Cursor="SizeWE"
                               AutomationProperties.Name="{DynamicResource Tools.Capture.ResizePanels}">
@@ -51,7 +54,8 @@
                         </ControlTemplate>
                     </GridSplitter.Template>
                 </GridSplitter>
-                <Border Grid.Column="2" Padding="12" Background="{DynamicResource GlassCardFill}" CornerRadius="14"
+                <Grid Grid.Column="2">
+<Border Padding="12" Background="{DynamicResource GlassCardFill}" CornerRadius="14"
                         BorderBrush="{DynamicResource GlassEdgeBrush}" BorderThickness="1">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Tools.Capture.RecordingSettings}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,8" />
@@ -69,6 +73,8 @@
                         <local:CaptureSettings x:Name="VideoSettings" />
                     </StackPanel>
                 </Border>
+<local:LiquidGlassSurface HasBackdrop="False" Radius="14" />
+</Grid>
             </Grid>
         </Grid>
     </local:MyScrollViewer>

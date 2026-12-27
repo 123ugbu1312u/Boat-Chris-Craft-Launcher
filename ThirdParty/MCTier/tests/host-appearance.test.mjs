@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isHostAppearance, resolveWorkspaceTheme } from '../src/theme/hostAppearancePolicy.ts';
+import { isHostAppearance, readHostGlass, resolveWorkspaceTheme } from '../src/theme/hostAppearancePolicy.ts';
+
+test('glass settings from the launcher are range and colour checked', () => {
+  const glass = { strength: 0.48, rim: '#39CC68', border: true, capsule: true };
+  assert.deepEqual(readHostGlass(glass), glass);
+  for (const value of [undefined, null, {}, { ...glass, strength: 2 }, { ...glass, strength: '1' }, { ...glass, rim: 'red; x' }])
+    assert.equal(readHostGlass(value), null);
+});
 
 const light = { theme: 'light', background: '#F1F5FA', top: '#F5F8FC', bottom: '#DEEAF3' };
 const dark = { ...light, theme: 'dark' };

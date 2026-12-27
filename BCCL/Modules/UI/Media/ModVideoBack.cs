@@ -3,6 +3,7 @@ namespace BCCL;
 public static class ModVideoBack
 {
     public static bool isMinimized = false; // 窗口是否被最小化
+    public static bool inBackground = false; // 窗口是否在其他窗口后面
 
     public static bool IsGaming // 判断用户是否在游戏中
     {
@@ -84,7 +85,7 @@ public static class ModVideoBack
     {
         ModBase.RunInUi(() =>
         {
-            if (ModMain.frmMain.VideoBack.Source is not null && !isMinimized)
+            if (ModMain.frmMain.VideoBack.Source is not null && !isMinimized && !inBackground)
                 if (!IsGaming || ForcePlay)
                     try
                     {
@@ -128,7 +129,7 @@ public static class ModVideoBack
         // 游戏启动后暂停
         ModBase.RunInUi(() =>
         {
-            if (isMinimized)
+            if (isMinimized || inBackground)
             {
                 if (ModMain.frmMain.VideoBack.Source is not null)
                     try

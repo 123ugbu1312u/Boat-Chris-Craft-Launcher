@@ -43,7 +43,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition />
                 </Grid.RowDefinitions>
-                <Grid Grid.RowSpan="2" Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True"
+                <Grid x:Name="GlowBack" Grid.RowSpan="2" Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True"
                       Visibility="{DynamicResource LiquidGlassVisibility}">
                     <Ellipse Width="650" Height="520" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-200,-150,0">
                         <Ellipse.Fill>
@@ -79,6 +79,7 @@
                                               BackgroundBrush="{DynamicResource WorkbenchRailFill}"
                                               SizeChanged="PanTitle_SizeChanged" MouseLeftButtonDown="FormDragMove">
                     <local:AnimatedBackgroundGrid.RenderTransform><TranslateTransform x:Name="NavigationSlide" X="0" /></local:AnimatedBackgroundGrid.RenderTransform>
+                    <local:LiquidGlassSurface Radius="0" Fill="{DynamicResource WorkbenchRailFill}" />
                     <local:MyImage x:Name="ImgTitle" IsHitTestVisible="False" Stretch="UniformToFill" IsEnabled="False"
                                    RenderOptions.BitmapScalingMode="LowQuality" />
 
@@ -142,7 +143,7 @@
                         </Border>
                     </StackPanel>
                     <Grid x:Name="PanTitleMain">
-                        <TextBlock x:Name="LabPageTitle" Text="{DynamicResource Workbench.Title}" Margin="26,0,300,0"
+                        <TextBlock x:Name="LabPageTitle" Effect="{DynamicResource GlassTextShadow}" Text="{DynamicResource Workbench.Title}" Margin="26,0,300,0"
                                    IsHitTestVisible="False" VerticalAlignment="Center" FontSize="24" FontWeight="SemiBold"
                                    Foreground="{DynamicResource ColorBrush1}" />
                     </Grid>
@@ -200,9 +201,12 @@
                     </Border>
                     <Border x:Name="WorkspaceContext" Grid.Column="0" CornerRadius="20" Margin="16,16,0,16" Background="{DynamicResource WorkbenchContextFill}" BorderBrush="{DynamicResource WorkbenchDivider}" BorderThickness="1" Grid.IsSharedSizeScope="True" UseLayoutRounding="True"
                             SnapsToDevicePixels="True">
-                        <Border x:Name="PanMainLeft" RenderOptions.BitmapScalingMode="NearestNeighbor"
-                                SizeChanged="PanMainLeft_SizeChanged"
-                                UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                        <Grid>
+                            <local:LiquidGlassSurface Radius="19" Fill="{DynamicResource WorkbenchContextFill}" />
+                            <Border x:Name="PanMainLeft" RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                    SizeChanged="PanMainLeft_SizeChanged"
+                                    UseLayoutRounding="False" SnapsToDevicePixels="False" />
+                        </Grid>
                     </Border>
                 </Grid>
                 <!-- Keep the native surface outside animated/replaced page hosts. -->

@@ -277,6 +277,7 @@ builder.Services.AddDataProtection()
 builder.Services.AddSingleton<AccountSecurityService>();
 
 var app = builder.Build();
+IdleShutdown.Track(app);
 
 // 重新初始化日志
 var loggerFactory = app.Services.GetRequiredService<ILoggerFactory>();
@@ -555,6 +556,7 @@ app.Lifetime.ApplicationStarted.Register(() =>
 {
     _ = CheckApiAsync();
     _ = LauncherPipe.ServeAsync(app);
+    if (isEmbeddedDaemon) _ = IdleShutdown.WatchAsync(app);
 });
 
 try

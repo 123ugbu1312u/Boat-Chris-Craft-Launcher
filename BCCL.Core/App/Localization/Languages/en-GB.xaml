@@ -1454,6 +1454,7 @@
 
     <sys:String x:Key="Launch.Account.Microsoft.Error.OperationFailed">A Microsoft sign-in operation failed. See the details below.</sys:String>
     <sys:String x:Key="Launch.Account.Microsoft.Error.Unknown">Unknown error!</sys:String>
+    <sys:String x:Key="Launch.Account.Microsoft.WebManagerFallback">Web Account Manager is unavailable. Using Device Code Flow for this sign-in.</sys:String>
     <sys:String x:Key="Launch.Account.Microsoft.Error.ClientNotConfigured">This launcher build is missing its Microsoft sign-in configuration. Contact the launcher publisher for a configured update.</sys:String>
     <sys:String x:Key="Launch.Account.Microsoft.LoginFailed.Message">Microsoft login authentication failed.&#xA;Please consider disabling the 'Verify SSL certificates for Microsoft login' option in 'Settings → Miscellaneous' and try again.&#xA;&#xA;Original error message:</sys:String>
     <sys:String x:Key="Launch.Account.Microsoft.LoginFailed.Title">Microsoft login authentication failed</sys:String>
@@ -1840,6 +1841,9 @@
     <sys:String x:Key="Main.FileDrag.ExtractFirst">Please extract the file before dragging it in!</sys:String>
     <sys:String x:Key="Main.FileDrag.FileNotFound">The file dragged in does not exist: {0}</sys:String>
     <sys:String x:Key="Main.FileDrag.FileOnly">Please drag in a file instead of a folder!</sys:String>
+    <sys:String x:Key="Main.FileDrag.EmojiInstalled">Installed 566 animated multiplayer emoji.</sys:String>
+    <sys:String x:Key="Main.FileDrag.EmojiInvalid">Drop a complete animated emoji pack (.gz) from the BCCL website.</sys:String>
+    <sys:String x:Key="Main.FileDrag.EmojiFailed">Could not install the emoji pack: {0}</sys:String>
     <sys:String x:Key="Main.FileDrag.HomepageExists">A homepage file already exists. Do you want to override it?</sys:String>
     <sys:String x:Key="Main.FileDrag.HomepageLoaded">Custom homepage file loaded!</sys:String>
     <sys:String x:Key="Main.FileDrag.Imported">Imported {0}</sys:String>
@@ -2673,8 +2677,8 @@
     <sys:String x:Key="Setup.Launch.Options.IpStack.ToolTip">Set the Minecraft IP protocol preference through JVM arguments.&#xA;In general, IPv4 preferred is recommended to ensure that the BCCL lobby works properly.&#xA;If you need manual IPv6 networking, you can choose another option.&#xA;&#xA;IPv4 preferred: -Djava.net.preferIPv4Stack=true&#xA;Default: no extra arguments&#xA;IPv6 preferred: -Djava.net.preferIPv6Stack=true</sys:String>
     <sys:String x:Key="Setup.Launch.Options.MsAuth.DeviceCode">Device Code Flow</sys:String>
     <sys:String x:Key="Setup.Launch.Options.MsAuth.Label">Microsoft login method</sys:String>
-    <sys:String x:Key="Setup.Launch.Options.MsAuth.ToolTip">The Web Account Manager has a simpler Microsoft login flow, whilst the Device Code Flow allows you to authenticate on any device with a web browser.&#xA;If you encounter issues with the Web Account Manager, try using the Device Code Flow.&#xA;If you are temporarily logging in on a public computer, Device Code Flow is recommended.&#xA;&#xA;Due to issues with some dependencies, this option is temporarily forced to Device Code Flow.</sys:String>
-    <sys:String x:Key="Setup.Launch.Options.MsAuth.WebManager">Web Account Manager (temporarily forced to Device Code Flow)</sys:String>
+    <sys:String x:Key="Setup.Launch.Options.MsAuth.ToolTip">Web Account Manager opens the Windows sign-in dialog. Device Code Flow lets you sign in from a browser on any device.&#xA;This setting applies the next time you need to sign in. Your current session stays active.</sys:String>
+    <sys:String x:Key="Setup.Launch.Options.MsAuth.WebManager">Web Account Manager</sys:String>
     <sys:String x:Key="Setup.Launch.Options.Priority.AboveNormal">High (prioritises game performance, but may cause other programmes to lag)</sys:String>
     <sys:String x:Key="Setup.Launch.Options.Priority.BelowNormal">Low (prioritises other programmes, but may cause the game to lag; suitable for running in the background)</sys:String>
     <sys:String x:Key="Setup.Launch.Options.Priority.High">Very high (use with caution, may severely impact other programmes)</sys:String>
@@ -2861,7 +2865,7 @@
     <sys:String x:Key="Setup.Ui.Background.ImageLoadFailed">Failed to load the image, trying to play the file as a video: {0}</sys:String>
     <sys:String x:Key="Setup.Ui.Background.NoAvailableContent">No available background detected!</sys:String>
     <sys:String x:Key="Setup.Ui.Background.OpenFolder.ToolTip">Put background images and videos in this folder, and BCCL will randomly load one each time it is opened.&#xA;For smoother playback, videos are recommended to use H.264 encoding.</sys:String>
-    <sys:String x:Key="Setup.Ui.Background.PauseVideo">Pause video backgrounds whilst an instance is running</sys:String>
+    <sys:String x:Key="Setup.Ui.Background.PauseVideo">Pause video backgrounds during play or when in the background</sys:String>
     <sys:String x:Key="Setup.Ui.Background.PauseVideo.ToolTip">If enabled, the background cannot be refreshed whilst the game is running</sys:String>
     <sys:String x:Key="Setup.Ui.Background.Refresh">Refresh</sys:String>
     <sys:String x:Key="Setup.Ui.Background.Refresh.Success">The background has been refreshed: {0}</sys:String>

@@ -19,6 +19,7 @@ internal static class LauncherPipe
                 await using var pipe = new NamedPipeServerStream(name, PipeDirection.Out, 1,
                     PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                 await pipe.WaitForConnectionAsync(stop);
+                IdleShutdown.Touch();
                 var ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
                 var user = IConfigBase.UserList.GetUserById("system-admin")!;
                 cache.Set("BROWSER_LAUNCH_" + ticket, JwtUtils.GenerateToken(user),

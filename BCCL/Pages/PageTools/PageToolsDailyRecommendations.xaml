@@ -39,6 +39,7 @@
                                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                               RecognizesAccessKey="True" />
+                            <local:LiquidGlassSurface HasBackdrop="False" Radius="32" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -342,7 +343,8 @@
                           IsHitTestVisible="False" Focusable="False" ClipToBounds="True">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Height="64" CornerRadius="{StaticResource RecommendationRadius}" Margin="0,0,0,7" Padding="14,0,18,0"
+                        <Grid Margin="0,0,0,7">
+<Border Height="64" CornerRadius="{StaticResource RecommendationRadius}" Padding="14,0,18,0"
                                 Background="{DynamicResource GlassCardFill}"
                                 BorderBrush="{DynamicResource WorkbenchDivider}" BorderThickness="1">
                             <Grid>
@@ -360,6 +362,8 @@
                                 </StackPanel>
                             </Grid>
                         </Border>
+<local:LiquidGlassSurface HasBackdrop="False" Radius="32" />
+</Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

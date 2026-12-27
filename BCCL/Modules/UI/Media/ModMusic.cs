@@ -162,14 +162,16 @@ public static class ModMusic
             {
                 musicAllList = new List<string>();
                 var musicDir = Path.Combine(Paths.Data, "Musics");
-                Directory.CreateDirectory(musicDir);
-                foreach (var file in ModBase.EnumerateFiles(musicDir))
+                if (Directory.Exists(musicDir))
                 {
-                    var ext = file.Extension.ToLowerInvariant();
-                    // 忽略非音频文件
-                    if (new[] { ".ini", ".jpg", ".txt", ".cfg", ".lrc", ".db", ".png" }.Contains(ext))
-                        continue;
-                    musicAllList.Add(file.FullName);
+                    foreach (var file in ModBase.EnumerateFiles(musicDir))
+                    {
+                        var ext = file.Extension.ToLowerInvariant();
+                        // 忽略非音频文件
+                        if (new[] { ".ini", ".jpg", ".txt", ".cfg", ".lrc", ".db", ".png" }.Contains(ext))
+                            continue;
+                        musicAllList.Add(file.FullName);
+                    }
                 }
             }
 

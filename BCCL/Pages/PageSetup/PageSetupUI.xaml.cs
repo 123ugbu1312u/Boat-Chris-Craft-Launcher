@@ -22,6 +22,7 @@ public partial class PageSetupUI
     public PageSetupUI()
     {
         InitializeComponent();
+        SliderGlassTransparency.LostMouseCapture += (_, _) => GlassTransparencyChanged(SliderGlassTransparency, true);
         Loaded += PageSetupUI_Loaded;
         Loaded += (_, _) => HiddenRefresh();
         Loaded += (_, _) => { LiquidGlassTheme.Changed += RefreshGlassSettings; RefreshGlassSettings(); };
@@ -216,10 +217,15 @@ public partial class PageSetupUI
             LabGlassStatus.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1");
         } finally { refreshingGlass = false; }
     }
+    private long lastGlassPreview;
     private void GlassTransparencyChanged(object sender, bool user)
     {
-        if (!refreshingGlass && ModAnimation.AniControlEnabled == 0 && !Config.Preference.GlassAutomatic)
-            Config.Preference.GlassTransparency = SliderGlassTransparency.Value;
+        if (refreshingGlass || ModAnimation.AniControlEnabled != 0 || Config.Preference.GlassAutomatic) return;
+        // Reapplying the whole theme is expensive. Keep the thumb live and always commit on release.
+        var now = Environment.TickCount64;
+        if (SliderGlassTransparency.IsMouseCaptured && now - lastGlassPreview < 50) return;
+        lastGlassPreview = now;
+        Config.Preference.GlassTransparency = SliderGlassTransparency.Value;
     }
     private void GlassAutomaticClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
@@ -282,6 +288,7 @@ public partial class PageSetupUI
     // 背景图片
     private void BtnUIBgOpen_Click(object sender, MouseButtonEventArgs e)
     {
+        Directory.CreateDirectory(ModBase.pathData + @"Pictures\");
         ModBase.OpenExplorer(ModBase.pathData + @"Pictures\");
     }
 
@@ -337,12 +344,14 @@ public partial class PageSetupUI
     {
         try
         {
-            // 获取可用的图片文件
-            Directory.CreateDirectory(ModBase.pathData + @"Pictures\");
-            var pic = ModBase.EnumerateFiles(ModBase.pathData + @"Pictures\").Where(file =>
-                    !(file.Extension.Equals(".ini", StringComparison.OrdinalIgnoreCase) ||
-                      file.Extension.Equals(".db", StringComparison.OrdinalIgnoreCase))).Select(file => file.FullName)
-                .ToList();
+            // 获取可用的图片文件（首次启动无壁纸时不创建空目录）
+            var picturesDir = ModBase.pathData + @"Pictures\";
+            var pic = Directory.Exists(picturesDir)
+                ? ModBase.EnumerateFiles(picturesDir).Where(file =>
+                        !(file.Extension.Equals(".ini", StringComparison.OrdinalIgnoreCase) ||
+                          file.Extension.Equals(".db", StringComparison.OrdinalIgnoreCase))).Select(file => file.FullName)
+                    .ToList()
+                : new List<string>();
 
             // 视频加载异常处理
 
@@ -409,7 +418,7 @@ public partial class PageSetupUI
                         ModMain.frmMain.ImgBack.Background = null;
                         ModVideoBack.VideoStop();
                         ModBase.Log("[UI] 加载背景内容：" + address);
-                        ModMain.frmMain.ImgBack.Background = new MyBitmap(address);
+                        ModMain.frmMain.ImgBack.Background = Wallpaper.Load(address);
                         _ = Config.Preference.Background.WallpaperSuitMode;
                         ModMain.frmMain.ImgBack.Visibility = Visibility.Visible;
                         if (isHint)
@@ -425,7 +434,7 @@ public partial class PageSetupUI
                             if (ModBase.modeDebug)
                                 HintService.Hint(Lang.Text("Setup.Ui.Background.ImageLoadFailed", address));
                             ModMain.frmMain.ImgBack.Visibility = Visibility.Visible;
-                            ModMain.frmMain.VideoBack.Source = new Uri(address, UriKind.Absolute);
+                            ModMain.frmMain.VideoBack.Source = new Uri(VideoWallpaper.Resolve(address), UriKind.Absolute);
                             ModVideoBack.VideoPlay();
                             if (isHint)
                             HintService.Hint(Lang.Text("Setup.Ui.Background.Refresh.Success", ModBase.GetFileNameFromPath(address)), HintType.Success,
@@ -587,6 +596,7 @@ public partial class PageSetupUI
     // 背景音乐
     private void BtnMusicOpen_Click(object sender, MouseButtonEventArgs e)
     {
+        Directory.CreateDirectory(ModBase.pathData + @"Musics\");
         ModBase.OpenExplorer(ModBase.pathData + @"Musics\");
     }
 
@@ -648,7 +658,6 @@ public partial class PageSetupUI
 
                 try
                 {
-                    Directory.CreateDirectory(ModBase.pathData + @"Musics");
                     ModBase.RunInUi(() => ModMusic.MusicRefreshPlay(false));
                 }
                 catch (Exception ex)

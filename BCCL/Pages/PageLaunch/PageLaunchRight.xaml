@@ -30,8 +30,8 @@
                 </Grid>
             </local:MyCard>
             <DockPanel Margin="2,0,2,12">
-                <TextBlock Text="{DynamicResource Workbench.Quick}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrushGray1}" />
-                <TextBlock Text="{DynamicResource Workbench.QuickHint}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource LaunchSecondaryText}" />
+                <TextBlock Effect="{DynamicResource GlassTextShadow}" Text="{DynamicResource Workbench.Quick}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrushGray1}" />
+                <TextBlock Effect="{DynamicResource GlassTextShadow}" Text="{DynamicResource Workbench.QuickHint}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource LaunchSecondaryText}" />
             </DockPanel>
             <Grid x:Name="WorkspaceShortcutGrid" Margin="0,0,0,20" TextOptions.TextRenderingMode="Grayscale">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>

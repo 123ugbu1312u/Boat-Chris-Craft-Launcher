@@ -7,9 +7,10 @@ namespace BCCL.Multiplayer.Original;
 
 internal static class MCTierWindowPreference
 {
-    private static string SettingsPath => Path.Combine(Basics.ExecutableDirectory, "BCCL", "setting.multiplayer.json");
+    private static string SettingsPath => Path.Combine(Paths.RestrictedLocalData ?? Paths.SharedLocalData, "setting.multiplayer.json");
+    private static string LegacySettingsPath => Path.Combine(Basics.ExecutableDirectory, "BCCL", "setting.multiplayer.json");
 
-    internal static bool Load() => Load(SettingsPath);
+    internal static bool Load() => Load(File.Exists(SettingsPath) ? SettingsPath : LegacySettingsPath);
 
     internal static bool Load(string path)
     {

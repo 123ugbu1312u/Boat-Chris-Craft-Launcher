@@ -291,7 +291,7 @@ internal static class RecommendedServers
         return port is > 0 and <= 65535 ? port == DefaultJavaPort ? host : $"{host}:{port}" : null;
     }
 
-    private static string CachePath => Path.Combine(Paths.Data, "Cache", "RecommendedServers.json");
+    private static string CachePath => Path.Combine(Paths.RestrictedLocalData ?? Paths.SharedLocalData, "Cache", "RecommendedServers.json");
 
     private static Snapshot? ReadCache()
     {

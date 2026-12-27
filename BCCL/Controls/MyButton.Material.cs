@@ -32,6 +32,7 @@ public partial class MyButton
     {
         SetResourceReference(GlassMaterialEnabledProperty, "GlassButtonsEnabled");
         SetResourceReference(CapsuleShapeEnabledProperty, "CapsuleButtonsEnabled");
+        SetResourceReference(CacheModeProperty, "GlassRasterCache");
         SizeChanged += (_, _) => CoerceValue(CornerRadiusProperty);
         Loaded += (_, _) => UpdateButtonMaterial();
         UpdateButtonMaterial();

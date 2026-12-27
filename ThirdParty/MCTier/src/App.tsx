@@ -49,6 +49,7 @@ import { BCCL_EMBEDDED } from './bcclEmbedding';
 import { startWorkspaceActivitySync, useWorkspaceReady } from './bcclWorkspace';
 import './components/ComplianceGate/ComplianceGate.css';
 import './bcclEmbedding.css';
+import './bcclGlass.css';
 import { startHostAppearanceSync, useHostAppearance } from './theme/hostAppearance';
 import { resolveWorkspaceTheme } from './theme/hostAppearancePolicy';
 

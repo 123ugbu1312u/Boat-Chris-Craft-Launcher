@@ -1,9 +1,13 @@
 <Border x:Name="PanBack" x:Class="BCCL.MyIconTextButton"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:BCCL"
         xmlns:svgIcon="clr-namespace:BCCL.Core.UI.Controls.SvgIcon;assembly=BCCL.Core"
         HorizontalAlignment="Center" VerticalAlignment="Center" Background="{StaticResource ColorBrushSemiTransparent}"
         CornerRadius="13.5" MinHeight="27" MaxHeight="27">
+    <Grid>
+    <local:LiquidGlassSurface Radius="13.5" InteractionHost="{Binding ElementName=PanBack}" Fill="{Binding Background, ElementName=PanBack}"
+                              Visibility="{DynamicResource GlassButtonVisibility}" />
     <StackPanel Orientation="Horizontal">
         <Grid x:Name="LogoHost"
               Width="16" Height="16"
@@ -31,4 +35,5 @@
                    SnapsToDevicePixels="False"
                    UseLayoutRounding="False" />
     </StackPanel>
+    </Grid>
 </Border>

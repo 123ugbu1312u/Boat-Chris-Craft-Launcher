@@ -52,6 +52,7 @@ public partial class MyRadioButton
     {
         InitializeComponent();
         RefreshLogoHostVisibility();
+        SetResourceReference(CacheModeProperty, "GlassRasterCache");
 
         Loaded += (_, _) =>
         {
@@ -74,7 +75,6 @@ public partial class MyRadioButton
         MouseLeave += RefreshColor;
         Loaded += RefreshColor;
         KeyDown += Navigation_KeyDown;
-        MouseMove += Navigation_MouseMove;
     }
 
     private void OnColorModeChanged(bool isDarkMode, ColorTheme theme)
@@ -618,24 +618,6 @@ public partial class MyRadioButton
     public void RefreshMyRadioButtonColor()
     {
         RefreshColor();
-    }
-
-    private RadialGradientBrush? _glassHighlight;
-    private long _lastGlassHighlightTick;
-
-    private void Navigation_MouseMove(object sender, MouseEventArgs e)
-    {
-        if (!IsNavigationItem || !LiquidGlassTheme.IsEnabled || ActualWidth <= 0 || ActualHeight <= 0)
-            return;
-        var now = Environment.TickCount64;
-        if (now - _lastGlassHighlightTick < 33) return;
-        _lastGlassHighlightTick = now;
-        _glassHighlight ??= (RadialGradientBrush)GlassSheen.Background.Clone();
-        GlassSheen.Background = _glassHighlight;
-        var point = e.GetPosition(this);
-        var relative = new Point(Math.Clamp(point.X / ActualWidth, 0, 1), Math.Clamp(point.Y / ActualHeight, 0, 1));
-        if ((relative - _glassHighlight.Center).LengthSquared < 0.0004) return;
-        _glassHighlight.Center = _glassHighlight.GradientOrigin = relative;
     }
 
     private void RefreshGlassColor(bool allowAnimation)

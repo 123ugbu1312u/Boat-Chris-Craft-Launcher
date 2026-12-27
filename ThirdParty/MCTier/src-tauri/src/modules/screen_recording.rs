@@ -114,6 +114,9 @@ pub fn recording_finish(window: WebviewWindow, id: String, discard: bool) -> Res
         .map_err(|e| format!("录像已保存到 {}，但无法授权打开位置: {e}", out.path.display()))?;
     Ok(out.path.to_string_lossy().into_owned())
 }
+pub fn is_recording() -> bool {
+    output().lock().unwrap_or_else(|e| e.into_inner()).is_some()
+}
 pub fn close_output() {
     if let Some(out) = output().lock().unwrap_or_else(|e| e.into_inner()).take() {
         let _ = out.file.sync_all();

@@ -713,6 +713,7 @@ public static class ModLaunch
             stored = ProfileService.AuthenticateAsync(ProfileType.Microsoft, new AuthenticationRequest
             {
                 ForceRefresh = data.isForceRestarting,
+                WebAccountHandler = Config.Launch.LoginMsAuthType == 0 ? ProfileUi.ShowWebAccountLoginAsync : null,
                 DeviceCodeHandler = ProfileUi.ShowDeviceCodeLoginAsync,
                 RefreshFailureHandler = _ConfirmMicrosoftRefreshFailureAsync
             }, existing, select: true, data.AbortedToken).GetAwaiter().GetResult();

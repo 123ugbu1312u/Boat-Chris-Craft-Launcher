@@ -15,8 +15,11 @@ public partial class PageToolsServerLauncher
     private WebView2? browser;
     private string? origin;
     private bool connecting;
-    private static string SettingsPath => Path.Combine(Paths.Data, "setting.server.json");
-    private bool restoreDetached = MCTierWindowPreference.Load(SettingsPath);
+    private long lastWrite;
+    private readonly System.Windows.Threading.DispatcherTimer idleTimer = new() { Interval = TimeSpan.FromMinutes(1) };
+    private static string SettingsPath => Path.Combine(Paths.RestrictedLocalData ?? Paths.SharedLocalData, "setting.server.json");
+    private static string LegacySettingsPath => Path.Combine(Paths.Data, "setting.server.json");
+    private bool restoreDetached = MCTierWindowPreference.Load(File.Exists(SettingsPath) ? SettingsPath : LegacySettingsPath);
     private MCTierDetachedWindow? detached;
 
     public PageToolsServerLauncher()
@@ -24,13 +27,42 @@ public partial class PageToolsServerLauncher
         InitializeComponent();
         disabledPageAnimControls.Add(Status);
         Loaded += OnLoaded;
-        Unloaded += (_, _) => ModMain.frmMain.UpdateWorkspaceViewport();
-        Workspace.Loaded += (_, _) => ThemeManager.AppearanceChanged += SyncTheme;
-        Workspace.Unloaded += (_, _) => ThemeManager.AppearanceChanged -= SyncTheme;
+        Unloaded += (_, _) =>
+        {
+            ModMain.frmMain.UpdateWorkspaceViewport();
+            idleTimer.Start();
+        };
+        idleTimer.Tick += (_, _) => ReleaseWhenIdle();
+        Workspace.Loaded += (_, _) =>
+        {
+            ThemeManager.AppearanceChanged += SyncTheme;
+            LiquidGlassTheme.Changed += SyncTheme;
+        };
+        Workspace.Unloaded += (_, _) =>
+        {
+            ThemeManager.AppearanceChanged -= SyncTheme;
+            LiquidGlassTheme.Changed -= SyncTheme;
+        };
+    }
+
+    /// <summary>Closes the panel's browser after leaving; running servers stay in the daemon.</summary>
+    private void ReleaseWhenIdle()
+    {
+        if (IsLoaded || browser == null) { idleTimer.Stop(); return; }
+        // Chunked uploads run inside the page, so wait until it stops sending data.
+        if (detached != null || connecting || Environment.TickCount64 - lastWrite < 120_000) return;
+        idleTimer.Stop();
+        PanelHost.Children.Clear();
+        browser.Dispose();
+        browser = null;
+        origin = null;
+        Overlay.Visibility = Visibility.Visible;
+        ModBase.Log("[MSLX] 开服器面板空闲，已关闭", ModBase.LogLevel.Debug);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        idleTimer.Stop();
         ModMain.frmMain.UpdateWorkspaceViewport();
         if (browser == null) await ConnectAsync();
         else if (!connecting)
@@ -110,7 +142,7 @@ public partial class PageToolsServerLauncher
                 DefaultBackgroundColor = System.Drawing.Color.Transparent,
                 CreationProperties = new CoreWebView2CreationProperties
                 {
-                    UserDataFolder = Path.Combine(Paths.Data, "Cache", "MSLX")
+                    UserDataFolder = Path.Combine(Paths.RestrictedLocalData ?? Paths.SharedLocalData, "Cache", "MSLX")
                 }
             };
             PanelHost.Children.Add(browser);
@@ -121,6 +153,10 @@ public partial class PageToolsServerLauncher
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.IsZoomControlEnabled = false;
+            core.WebResourceResponseReceived += (_, args) =>
+            {
+                if (args.Request.Method is not ("GET" or "HEAD" or "OPTIONS")) lastWrite = Environment.TickCount64;
+            };
             core.NavigationStarting += (_, args) => args.Cancel = !IsPanel(args.Uri);
             core.NewWindowRequested += (_, args) =>
             {
@@ -185,7 +221,8 @@ public partial class PageToolsServerLauncher
         core.PostWebMessageAsJson(JsonSerializer.Serialize(new
         {
             type = "appearance", mode = ThemeManager.IsDarkMode ? "dark" : "light",
-            accent = $"#{color.R:X2}{color.G:X2}{color.B:X2}"
+            accent = $"#{color.R:X2}{color.G:X2}{color.B:X2}",
+            glass = LiquidGlassTheme.WebAppearance()
         }));
     }
 

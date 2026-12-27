@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using BCCL.Core.App.IoC;
 using BCCL.Core.App.Localization;
 using BCCL.Multiplayer.Original;
 
@@ -18,6 +19,8 @@ public sealed class PageMultiplayerOriginal : MyPageRight
     private MCTierWindowHost? host;
     private MCTierDetachedWindow? detachedWindow;
     private Task? preparation;
+    private Task? releasing;
+    private readonly DispatcherTimer idleTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMinutes(1) };
     private bool active;
     private bool restoreDetached = MCTierWindowPreference.Load();
     private string? lastHostError;
@@ -40,6 +43,7 @@ public sealed class PageMultiplayerOriginal : MyPageRight
         Unloaded += (_, _) => ThemeManager.AppearanceChanged -= UpdateBackground;
         retry.Click += async (_, _) => await PrepareAsync(force: true);
         PageExit += () => SetWorkspaceActive(false);
+        idleTimer.Tick += (_, _) => ReleaseWhenIdle();
     }
 
     private void UpdateBackground() =>
@@ -50,7 +54,33 @@ public sealed class PageMultiplayerOriginal : MyPageRight
         active = value;
         surface.IsHitTestVisible = value && detachedWindow is null;
         host?.SetWorkspaceActive(value && lastHostError == null);
-        if (value) RestoreDetachedWhenReady();
+        if (value)
+        {
+            idleTimer.Stop();
+            RestoreDetachedWhenReady();
+        }
+        else if (host is not null) idleTimer.Start();
+    }
+
+    private void ReleaseWhenIdle()
+    {
+        if (active || host is null || Lifecycle.HasShutdownStarted) { idleTimer.Stop(); return; }
+        // Keep checking: a room can end while another page is open.
+        if (detachedWindow is not null || preparation is { IsCompleted: false } ||
+            !MCTierEmbeddedSession.Current.IsIdle) return;
+        idleTimer.Stop();
+        preparation = null;
+        releasing = ReleaseAsync(host);
+    }
+
+    private async Task ReleaseAsync(MCTierWindowHost idleHost)
+    {
+        idleHost.StopPreparing();
+        host = null;
+        try { await MCTierEmbeddedSession.Current.StopIdleAsync(); }
+        catch (Exception error) { ModBase.Log(error, "[Multiplayer] 空闲退出失败", ModBase.LogLevel.Debug); }
+        if (ReferenceEquals(surface.Child, idleHost)) surface.Child = null;
+        idleHost.Dispose();
     }
 
     private void RestoreDetachedWhenReady()
@@ -122,8 +152,9 @@ public sealed class PageMultiplayerOriginal : MyPageRight
 
     private async Task OpenAsync()
     {
-        if (host != null) { surface.Child = null; host.Dispose(); }
         message.Text = Lang.Text("Main.Multiplayer.Preparing");
+        if (releasing is { IsCompleted: false }) await releasing;
+        if (host != null) { surface.Child = null; host.Dispose(); }
         lastHostError = null;
         status.Visibility = Visibility.Visible;
         retry.Visibility = Visibility.Collapsed;

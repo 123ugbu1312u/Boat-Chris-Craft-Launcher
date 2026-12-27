@@ -6,6 +6,8 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Windows;
+using System.Windows.Interop;
+using Windows.Security.Authentication.Web.Core;
 using BCCL.Core.App.Localization;
 using BCCL.Core.Logging;
 using BCCL.Core.Minecraft.IdentityModel;
@@ -137,6 +139,43 @@ public static class ProfileUi
                 ModBase.OpenWebsite("https://www.minecraft.net/zh-hans/msaprofile/mygames/editprofile");
         });
         return true;
+    }
+
+    internal static async Task<AuthorizeResult?> ShowWebAccountLoginAsync(string clientId, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var window = ModMain.frmMain;
+        if (window is not null && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
+        {
+            try
+            {
+                var result = await window.Dispatcher.InvokeAsync(async () =>
+                {
+                    var provider = await WebAuthenticationCoreManager
+                        .FindAccountProviderAsync("https://login.microsoft.com", "consumers").AsTask(token);
+                    if (provider is null) return null;
+                    var request = new WebTokenRequest(provider, "XboxLive.signin", clientId,
+                        WebTokenRequestPromptType.ForceAuthentication);
+                    var response = await WebAuthenticationCoreManagerInterop.RequestTokenForWindowAsync(
+                        new WindowInteropHelper(window).Handle, request).AsTask(token);
+                    if (response.ResponseStatus == WebTokenRequestStatus.UserCancel)
+                        throw new ThreadInterruptedException();
+                    if (response.ResponseStatus == WebTokenRequestStatus.Success &&
+                        response.ResponseData.FirstOrDefault()?.Token is { Length: > 0 } accessToken)
+                        return new AuthorizeResult { AccessToken = accessToken };
+                    return null;
+                }).Task.Unwrap();
+                if (result is not null) return result;
+            }
+            catch (OperationCanceledException) { throw new ThreadInterruptedException(); }
+            catch (Exception ex) when (ex is not ThreadInterruptedException)
+            {
+                ModBase.Log($"[Profile] Web Account Manager unavailable (0x{ex.HResult:X8})", ModBase.LogLevel.Debug);
+            }
+        }
+        token.ThrowIfCancellationRequested();
+        HintService.Hint(Lang.Text("Launch.Account.Microsoft.WebManagerFallback"), HintType.Warning);
+        return null;
     }
 
     public static async Task<AuthorizeResult?> ShowDeviceCodeLoginAsync(DeviceCodeAuthenticationContext context,

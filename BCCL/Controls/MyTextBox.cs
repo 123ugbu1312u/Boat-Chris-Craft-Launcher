@@ -52,6 +52,7 @@ public class MyTextBox : TextBox
 
     public MyTextBox()
     {
+        SetResourceReference(CornerRadiusProperty, "InputCornerRadius");
         Loaded += (_, _) => Validate();
         TextChanged += (a, b) => MyTextBox_TextChanged((MyTextBox)a, b);
         IsEnabledChanged += (_, _) => RefreshColor();

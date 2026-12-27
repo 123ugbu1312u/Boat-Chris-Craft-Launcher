@@ -81,8 +81,11 @@ public sealed class MicrosoftProvider : IAuthenticateProvider
         var oauth = request.OAuthResult;
         if (oauth is null && !string.IsNullOrWhiteSpace(request.RefreshToken))
             oauth = await RefreshOAuthAsync(request.RefreshToken, token).ConfigureAwait(false);
+        if (oauth is null && request.WebAccountHandler is not null)
+            oauth = await request.WebAccountHandler(_clientId, token).ConfigureAwait(false);
         if (oauth is null && request.DeviceCodeHandler is not null)
         {
+            token.ThrowIfCancellationRequested();
             var device = await GetDeviceCodeAsync(token).ConfigureAwait(false);
             oauth = await request.DeviceCodeHandler(
                 new DeviceCodeAuthenticationContext(device, pollToken => PollDeviceCodeAsync(device, pollToken)), token)

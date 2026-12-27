@@ -40,6 +40,19 @@ public static class LiquidGlassTheme
         }
     }
 
+    /// <summary>The same material settings for the launcher's embedded web pages.</summary>
+    internal static object WebAppearance()
+    {
+        var tint = ButtonBorderPalette[ButtonBorderColorIndex].Tint;
+        return new
+        {
+            strength = IsEnabled ? EffectiveTransparency / 100d : 0d,
+            rim = tint.A == 0 ? "#FFFFFF" : $"#{tint.R:X2}{tint.G:X2}{tint.B:X2}",
+            border = Config.Preference.GlassButtonBorder,
+            capsule = Config.Preference.CapsuleButtons
+        };
+    }
+
     internal static void ApplyBorders()
     {
         var resources = ThemeManager.AppResources;
@@ -60,6 +73,7 @@ public static class LiquidGlassTheme
             resources["GlassEdgeBrush"] = brush;
         }
 
+        Changed?.Invoke();
         if (resources["GlassButtonBorderTint"] is Color current && current == tint) return;
         resources["GlassButtonBorderTint"] = tint;
         var splitter = new SolidColorBrush(color);
@@ -84,6 +98,9 @@ public static class LiquidGlassTheme
     public static bool IsEnabled => Config.Preference.LiquidGlass && !SystemParameters.HighContrast;
 
     public static event Action? Changed;
+    /// <summary>Glass was switched on or off, so the shared backdrop must be drawn or released.</summary>
+    internal static event Action? EnabledChanged;
+    private static bool? lastEnabled;
     public static int EffectiveTransparency { get; private set; } = 60;
     public static string Status => !IsEnabled ? Lang.Text("Setup.Ui.Glass.Disabled") : Config.Preference.GlassAutomatic
         ? Lang.Text("Setup.Ui.Glass.Status.Automatic", EffectiveTransparency, GlassLoadMonitor.Detail)
@@ -114,9 +131,19 @@ public static class LiquidGlassTheme
         var capsuleButtons = Config.Preference.CapsuleButtons;
         resources["CapsuleButtonsEnabled"] = capsuleButtons;
         resources["LaunchCustomInfoCornerRadius"] = new CornerRadius(capsuleButtons ? 14d : 0d);
+        resources["InputCornerRadius"] = new CornerRadius(capsuleButtons ? 14d : 6d);
         resources["GlassButtonVisibility"] = glassButtons ? Visibility.Visible : Visibility.Collapsed;
         ApplyBorders();
         resources["GlassStrength"] = strength;
+        // Over video, WPF redraws every vector above it on each frame. Cached textures are only composited.
+        if (ModMain.frmMain is { } window && window.VideoBack.Source is not null)
+        {
+            var scale = VisualTreeHelper.GetDpi(window).DpiScaleX;
+            var cache = new BitmapCache(scale) { SnapsToDevicePixels = true };
+            cache.Freeze();
+            resources["GlassRasterCache"] = cache;
+        }
+        else resources.Remove("GlassRasterCache");
         resources["GlassSearchButtonCornerRadius"] = new CornerRadius(enabled ? 12d : 3d);
         GlassLoadMonitor.ConfigureIfNeeded();
         var dark = ThemeManager.IsDarkMode;
@@ -149,7 +176,8 @@ public static class LiquidGlassTheme
         if (ModMain.frmMain?.PanForm is { } surface)
         {
             var local = surface.Resources;
-            if (strength > 0)
+            // Over video, every effect above it is recomputed on each frame, which costs far more than the video.
+            if (strength > 0 && ModMain.frmMain.VideoBack.Source is null)
             {
                 var shadow = new System.Windows.Media.Effects.DropShadowEffect
                 {
@@ -179,6 +207,12 @@ public static class LiquidGlassTheme
         resources["GlassButtonHoverFill"] = ButtonHover("ColorBrush7");
         resources["GlassButtonRedHoverFill"] = ButtonHover("ColorBrushRedBack");
         resources["GlassNavigationForeground"] = enabled ? resources["ColorBrush1"] : Brushes.White;
+
+        if (lastEnabled != enabled)
+        {
+            lastEnabled = enabled;
+            EnabledChanged?.Invoke();
+        }
 
         var form = ModMain.frmMain;
         Changed?.Invoke();

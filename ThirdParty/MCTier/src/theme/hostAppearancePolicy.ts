@@ -7,6 +7,22 @@ export interface HostAppearance {
   background: string;
   top: string;
   bottom: string;
+  glass?: unknown;
+}
+
+export interface HostGlass {
+  strength: number;
+  rim: string;
+  border: boolean;
+  capsule: boolean;
+}
+
+export function readHostGlass(value: unknown): HostGlass | null {
+  if (!value || typeof value !== 'object') return null;
+  const { strength, rim, border, capsule } = value as Record<string, unknown>;
+  if (typeof strength !== 'number' || !(strength >= 0 && strength <= 1)) return null;
+  if (typeof rim !== 'string' || !/^#[\da-f]{6}$/i.test(rim)) return null;
+  return { strength, rim, border: border === true, capsule: capsule === true };
 }
 
 export function isHostAppearance(value: unknown): value is HostAppearance {

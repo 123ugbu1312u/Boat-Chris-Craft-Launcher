@@ -1379,6 +1379,7 @@ pub fn run() {
             #[cfg(windows)]
             if crate::modules::bccl_embedding::enabled() {
                 crate::modules::bccl_embedding::watch_parent(&app_handle);
+                crate::modules::bccl_embedding::publish_activity(&app_handle);
             }
 
             // Linux：必须显式打开 WebKitGTK 的 MediaStream 开关，否则页面里的

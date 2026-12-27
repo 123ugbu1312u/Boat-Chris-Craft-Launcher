@@ -8,11 +8,14 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Card" CornerRadius="12" Padding="{TemplateBinding Padding}"
+                        <Grid >
+<Border x:Name="Card" CornerRadius="12" Padding="{TemplateBinding Padding}"
                                 Background="{DynamicResource GlassCardFill}" BorderThickness="1"
                                 BorderBrush="{DynamicResource GlassEdgeBrush}">
                             <ContentPresenter />
                         </Border>
+<local:LiquidGlassSurface HasBackdrop="False" Radius="12" />
+</Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource ColorBrush3}" />

@@ -1458,6 +1458,7 @@
 
     <sys:String x:Key="Launch.Account.Microsoft.Error.OperationFailed">Microsoft 登入操作失敗。請檢視錯誤詳情。</sys:String>
     <sys:String x:Key="Launch.Account.Microsoft.Error.Unknown">未知錯誤！</sys:String>
+    <sys:String x:Key="Launch.Account.Microsoft.WebManagerFallback">Web 帳戶管理器暫時無法使用，本次登入將使用裝置程式碼流。</sys:String>
     <sys:String x:Key="Launch.Account.Microsoft.Error.ClientNotConfigured">此版本啟動器缺少 Microsoft 登入設定，暫時無法進行正版登入。請聯絡啟動器發布者補齊設定並更新版本。</sys:String>
     <sys:String x:Key="Launch.Account.Microsoft.LoginFailed.Message">微軟登入驗證失敗，請考慮在 [設定 → 其他] 中關閉 [在微軟登入時驗證 SSL 證書]，然後再試。&#xA;&#xA;原始錯誤資訊：</sys:String>
     <sys:String x:Key="Launch.Account.Microsoft.LoginFailed.Title">微軟登入嘗試失敗</sys:String>
@@ -1844,6 +1845,9 @@
     <sys:String x:Key="Main.FileDrag.ExtractFirst">請將檔案解壓縮後再拖入！</sys:String>
     <sys:String x:Key="Main.FileDrag.FileNotFound">拖入的檔案不存在：{0}</sys:String>
     <sys:String x:Key="Main.FileDrag.FileOnly">請拖入一個檔案，而非資料夾！</sys:String>
+    <sys:String x:Key="Main.FileDrag.EmojiInstalled">已安裝 566 個連線動態表情。</sys:String>
+    <sys:String x:Key="Main.FileDrag.EmojiInvalid">請拖入完整的 BCCL 官網動態表情包（.gz）。</sys:String>
+    <sys:String x:Key="Main.FileDrag.EmojiFailed">安裝連線表情包失敗：{0}</sys:String>
     <sys:String x:Key="Main.FileDrag.HomepageExists">已存在一個首頁檔案，是否要將它覆蓋？</sys:String>
     <sys:String x:Key="Main.FileDrag.HomepageLoaded">已載入首頁自訂檔案！</sys:String>
     <sys:String x:Key="Main.FileDrag.Imported">已匯入 {0}</sys:String>
@@ -2680,8 +2684,8 @@
     <sys:String x:Key="Setup.Launch.Options.IpStack.ToolTip">透過設定 Java 虛擬機器參數來設定 Minecraft 的 IP 協議版本偏好。&#xA;一般建議設定為 "IPv4 優先"，這能確保 BCCL 大廳正常運作。&#xA;如果有手動 IPv6 連線等需要，可以選擇其他選項。&#xA;&#xA;IPv4 優先：-Djava.net.preferIPv4Stack=true&#xA;預設：不新增額外參數&#xA;IPv6 優先：-Djava.net.preferIPv6Stack=true</sys:String>
     <sys:String x:Key="Setup.Launch.Options.MsAuth.DeviceCode">裝置程式碼流</sys:String>
     <sys:String x:Key="Setup.Launch.Options.MsAuth.Label">微軟驗證方式</sys:String>
-    <sys:String x:Key="Setup.Launch.Options.MsAuth.ToolTip">Web 帳戶管理器的微軟驗證流程更為簡單，而裝置程式碼流允許你在任意裝置上開啟網頁進行驗證。&#xA;如果使用 Web 帳戶管理器登入遇到問題，可以嘗試使用裝置程式碼流。&#xA;如果正在公用電腦上臨時登入帳戶，推薦使用裝置程式碼流。&#xA;&#xA;由於部分依賴元件存在較多問題，該選項暫時強制指定為裝置程式碼流。</sys:String>
-    <sys:String x:Key="Setup.Launch.Options.MsAuth.WebManager">Web 帳戶管理器（暫時強制裝置程式碼流）</sys:String>
+    <sys:String x:Key="Setup.Launch.Options.MsAuth.ToolTip">Web 帳戶管理器使用 Windows 登入視窗。裝置程式碼流允許你在任意裝置的瀏覽器中驗證。&#xA;此設定會在下次需要登入時生效，不會登出目前的帳戶。</sys:String>
+    <sys:String x:Key="Setup.Launch.Options.MsAuth.WebManager">Web 帳戶管理器</sys:String>
     <sys:String x:Key="Setup.Launch.Options.Priority.AboveNormal">高（優先保證遊戲執行，遊戲效能更佳，但可能造成其他程式卡頓）</sys:String>
     <sys:String x:Key="Setup.Launch.Options.Priority.BelowNormal">低（優先保證其他程式執行，但可能讓遊戲卡頓，適合掛機時使用）</sys:String>
     <sys:String x:Key="Setup.Launch.Options.Priority.High">極高（謹慎使用，可能嚴重影響其他程式執行）</sys:String>
@@ -2868,7 +2872,7 @@
     <sys:String x:Key="Setup.Ui.Background.ImageLoadFailed">圖片載入失敗，嘗試將檔案作為影片播放：{0}</sys:String>
     <sys:String x:Key="Setup.Ui.Background.NoAvailableContent">未偵測到可用背景內容！</sys:String>
     <sys:String x:Key="Setup.Ui.Background.OpenFolder.ToolTip">將背景圖片和影片放到該資料夾，BCCL 將會在每次開啟時隨機載入其中的一張圖片或影片&#xA;為提高播放時的流暢度，影片推薦使用H264格式編碼</sys:String>
-    <sys:String x:Key="Setup.Ui.Background.PauseVideo">遊戲啟動後暫停影片背景，遊戲退出後重新播放</sys:String>
+    <sys:String x:Key="Setup.Ui.Background.PauseVideo">遊戲啟動後或啟動器在背景時暫停影片背景</sys:String>
     <sys:String x:Key="Setup.Ui.Background.PauseVideo.ToolTip">若啟用此項設定，遊戲時將無法重新整理背景</sys:String>
     <sys:String x:Key="Setup.Ui.Background.Refresh">重新整理背景內容</sys:String>
     <sys:String x:Key="Setup.Ui.Background.Refresh.Success">背景內容已重新整理：{0}</sys:String>

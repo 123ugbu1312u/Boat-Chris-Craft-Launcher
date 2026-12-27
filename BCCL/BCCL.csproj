@@ -145,7 +145,7 @@
         <Resource Include="Images\**" />
         <Resource Include="Resources\**" />
         <EmbeddedResource Include="metadata.json" />
-        <Content Include="../../Temp/mslx-release/MSLX-Daemon.exe" TargetPath="MSLX-Daemon.bin"
+        <Content Include="../../Temp/mslx-release/MSLX-Daemon.exe" TargetPath="MSLX-Daemon.exe"
                  CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
         <Content Include="../ThirdParty/MSLX/LICENSE.txt" TargetPath="MSLX-LICENSE.txt"
                  CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

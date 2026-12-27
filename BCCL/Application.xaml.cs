@@ -56,9 +56,7 @@ public partial class Application
                         Lifecycle.ForceShutdown((int)ModBase.ProcessReturnValues.Fail);
                     }
 
-            // 初始化文件结构
-            Directory.CreateDirectory(ModBase.pathData + @"Pictures");
-            Directory.CreateDirectory(ModBase.pathData + @"Musics");
+            // 初始化文件结构（壁纸和音乐文件夹仅在用户主动打开时创建，减少初次启动空目录）
             Directory.CreateDirectory(Path.Combine(ModBase.pathTemp, "Cache"));
             Directory.CreateDirectory(Path.Combine(ModBase.pathTemp, "Download"));
             Directory.CreateDirectory(ModBase.pathAppdata);

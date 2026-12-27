@@ -21,14 +21,6 @@ public partial class FormMain
         Activate();
     }
 
+    // Hovering only verifies files. The component's processes start when the page is opened.
     private void MultiplayerIntent(object sender, MouseEventArgs e) => MCTierEmbeddedSession.Current.BeginCacheCheck();
-
-    private void PreloadMultiplayerWorkspace()
-    {
-        if (closeRequested || Lifecycle.HasShutdownStarted || SingleInstanceService.IsAdditionalWindow || multiplayerPage is not null ||
-            !MCTierPrerequisites.HasWebView2()) return;
-
-        ModBase.Log("[Multiplayer] 开始后台预加载联机界面", ModBase.LogLevel.Debug);
-        _ = InitializeMultiplayerWorkspace().PrepareAsync();
-    }
 }

@@ -61,6 +61,7 @@
                             <RectangleGeometry RadiusX="6" RadiusY="6" x:Name="RectProgressClip" />
                         </Grid.Clip>
                         <Rectangle Fill="{Binding Foreground, ElementName=Load}" VerticalAlignment="Bottom" Height="2" />
+                        <Rectangle Style="{DynamicResource GlassProgressSheen}" VerticalAlignment="Bottom" Height="2" />
                     </Grid>
                 </Grid>
             </local:MyCard>

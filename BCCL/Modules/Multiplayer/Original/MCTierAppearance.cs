@@ -11,7 +11,7 @@ namespace BCCL.Multiplayer.Original;
 internal static class MCTierAppearance
 {
     private static string? published;
-    public static string FilePath => Path.Combine(Paths.Data, "Multiplayer", "Original", "appearance.json");
+    public static string FilePath => Path.Combine(Paths.RestrictedLocalData ?? Paths.SharedLocalData, "Multiplayer", "appearance.json");
     public static Color BackgroundColor => ThemeManager.AppResources["WorkbenchSceneFill"] is SolidColorBrush fill
         ? fill.Color : ThemeManager.IsDarkMode ? Color.FromRgb(24, 32, 43) : Colors.White;
 
@@ -50,7 +50,8 @@ internal static class MCTierAppearance
                 theme = ThemeManager.IsDarkMode ? "dark" : "light",
                 language = LocalizationService.CurrentLanguage.CultureName,
                 background = Hex(background), top = Hex(top), bottom = Hex(bottom),
-                accent = ThemeManager.AppResources["ColorBrush3"] is SolidColorBrush brush ? Hex(brush.Color) : null
+                accent = ThemeManager.AppResources["ColorBrush3"] is SolidColorBrush brush ? Hex(brush.Color) : null,
+                glass = LiquidGlassTheme.WebAppearance()
             });
             if (json == published && File.Exists(FilePath)) return;
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);

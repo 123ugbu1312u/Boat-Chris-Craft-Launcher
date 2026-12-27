@@ -10,6 +10,8 @@ public class CreationTaskTracker
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _activeTasks = new();
     private readonly ConcurrentDictionary<string, bool> _cleanupPreferences = new();
 
+    public bool HasActiveTasks => !_activeTasks.IsEmpty;
+
     /// <summary>
     /// 注册一个正在执行的任务
     /// </summary>

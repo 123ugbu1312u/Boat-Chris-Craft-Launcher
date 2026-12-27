@@ -20,6 +20,7 @@ using BCCL.Core.UI.Theme;
 using BCCL.Core.Utils;
 using BCCL.Core.Utils.OS;
 using BCCL.Core.Utils.Validate;
+using BCCL.Multiplayer.Original;
 using BCCL.Network;
 
 namespace BCCL;
@@ -154,7 +155,7 @@ public partial class FormMain
         ModBase.applicationStartTick = TimeUtils.GetTimeTick();
         ModBase.frmHandle = new WindowInteropHelper(this).Handle;
         _ = Task.Run(TaskbarIconService.RefreshPinnedIcons);
-        _ = Task.Run(MslxLauncher.Start);
+        _ = Task.Run(MslxLauncher.StartIfResident);
         // 读取设置
         PageSetupUI.BackgroundRefresh(false, true);
         ModMusic.MusicRefreshPlay(false, true);
@@ -175,6 +176,36 @@ public partial class FormMain
 
         ThemeManager.ThemeRefresh();
         ModSetup.ApplyAll();
+        GlassBackdrop.Attach(this);
+        // Hand back what loading needed once the window has settled, and again each time it is left alone.
+        static void Compact()
+        {
+            GC.Collect(2, GCCollectionMode.Aggressive, true, true);
+            GC.WaitForPendingFinalizers(); // Releases decoded images and native handles.
+            GC.Collect(2, GCCollectionMode.Aggressive, true, true);
+        }
+        _ = Task.Delay(TimeSpan.FromSeconds(20)).ContinueWith(_ => Compact(), TaskScheduler.Default);
+        var leftAlone = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(10) };
+        leftAlone.Tick += (_, _) =>
+        {
+            leftAlone.Stop();
+            _ = Task.Run(Compact);
+        };
+        Deactivated += (_, _) => leftAlone.Start();
+        Activated += (_, _) => leftAlone.Stop();
+        // Nobody is watching a background window; "pause video backgrounds" covers that too.
+        Deactivated += (_, _) =>
+        {
+            if (!Config.Preference.Background.AutoPauseVideo) return;
+            ModVideoBack.inBackground = true;
+            ModVideoBack.VideoPause();
+        };
+        Activated += (_, _) =>
+        {
+            if (!ModVideoBack.inBackground) return;
+            ModVideoBack.inBackground = false;
+            ModVideoBack.VideoPlay();
+        };
         Lifecycle.CurrentApplication.Resources["BlurSamplingRate"] = Config.Preference.Blur.SamplingRate * 0.01d;
         Lifecycle.CurrentApplication.Resources["BlurType"] = Config.Preference.Blur.KernelType;
         if (Config.Preference.Blur.IsEnabled)
@@ -314,7 +345,6 @@ public partial class FormMain
     {
         RenderTransform = null;
         isWindowLoadFinished = true;
-        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(PreloadMultiplayerWorkspace));
         ModBase.Log($"[System] DPI：{ModBase.dpi}，系统版本：{Environment.OSVersion.VersionString}，BCCL 位置：{Basics.ExecutablePath}");
     }
 
@@ -908,7 +938,9 @@ public partial class FormMain
 
             // 确定拖放效果
             e.Effects = DragDropEffects.None;
-            if (e.Data.GetDataPresent(DataFormats.Text))
+            if (DroppedEmojiPack(e.Data) != null)
+                e.Effects = DragDropEffects.Copy;
+            else if (e.Data.GetDataPresent(DataFormats.Text))
             {
                 var str = (string)e.Data.GetData(DataFormats.Text);
                 if (str.StartsWithF("authlib-injector:yggdrasil-server:"))
@@ -935,11 +967,21 @@ public partial class FormMain
         }
     }
 
+    private static string? DroppedEmojiPack(IDataObject data) =>
+        data.GetDataPresent(DataFormats.FileDrop) && data.GetData(DataFormats.FileDrop) is string[] { Length: 1 } files
+            && files[0].EndsWith(".gz", StringComparison.OrdinalIgnoreCase) ? files[0] : null;
+
     private void FrmMain_Drop(object sender, DragEventArgs e)
     {
         try
         {
-            if (e.Data.GetDataPresent(DataFormats.Text))
+            if (DroppedEmojiPack(e.Data) is { } pack)
+            {
+                e.Handled = true;
+                e.Effects = DragDropEffects.Copy;
+                FileDrag([pack]);
+            }
+            else if (e.Data.GetDataPresent(DataFormats.Text))
             {
                 // 获取文本
                 try
@@ -975,7 +1017,7 @@ public partial class FormMain
                     else if (str.StartsWithF("file:///"))
                     {
                         // 文件拖拽（例如从浏览器下载窗口拖入）
-                        var filePath = WebUtility.UrlDecode(str).Substring("file:///".Length).Replace("/", @"\");
+                        var filePath = new Uri(str).LocalPath;
                         e.Handled = true;
                         e.Effects = DragDropEffects.Copy;
                         FileDrag(new List<string> { filePath });
@@ -1051,8 +1093,27 @@ public partial class FormMain
                 }
             }
 
-            // 主页
             var extension = filePath.AfterLast(".").ToLower();
+            if (extension == "gz")
+            {
+                try
+                {
+                    MCTierEmojiPack.Install(filePath, MCTierEmbeddedSession.ProfilePath);
+                    HintService.Hint(Lang.Text("Main.FileDrag.EmojiInstalled"), HintType.Success);
+                }
+                catch (InvalidDataException)
+                {
+                    HintService.Hint(Lang.Text("Main.FileDrag.EmojiInvalid"), HintType.Error);
+                }
+                catch (Exception ex)
+                {
+                    ModBase.Log(ex, "安装联机表情包失败", ModBase.LogLevel.Debug);
+                    HintService.Hint(Lang.Text("Main.FileDrag.EmojiFailed", ex.Message), HintType.Error);
+                }
+                return;
+            }
+
+            // 主页
             if (extension == "xaml")
             {
                 ModBase.Log("[System] 文件后缀为 XAML，作为主页加载");

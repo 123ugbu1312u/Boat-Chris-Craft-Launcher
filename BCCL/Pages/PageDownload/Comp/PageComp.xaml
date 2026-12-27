@@ -63,6 +63,11 @@
                                Grid.Row="2" />
                     <local:MyComboBox x:Name="TextSearchVersion" Grid.Row="2" Grid.Column="1" IsEditable="True"
                                       MaxDropDownHeight="320">
+                        <!-- 玻璃覆盖整个版本框，内嵌编辑器不再单独绘制边缘。 -->
+                        <local:MyComboBox.Resources>
+                            <Visibility x:Key="LiquidGlassVisibility">Collapsed</Visibility>
+                            <Visibility x:Key="GlassButtonVisibility">Collapsed</Visibility>
+                        </local:MyComboBox.Resources>
                         <local:MyComboBoxItem Content="{DynamicResource Download.Comp.Filter.Version.Any}"
                                               IsSelected="True" />
                         <local:MyComboBoxItem Content="1.21.11" />
@@ -78,6 +83,10 @@
                         <local:MyComboBoxItem Content="1.8.9" />
                         <local:MyComboBoxItem Content="1.7.10" />
                     </local:MyComboBox>
+                    <local:LiquidGlassSurface Grid.Row="2" Grid.Column="1" HasBackdrop="False"
+                                              Visibility="{DynamicResource GlassButtonVisibility}"
+                                              Radius="{Binding CornerRadius.TopLeft, ElementName=TextSearchVersion}"
+                                              InteractionHost="{Binding ElementName=TextSearchVersion}" />
                     <!--加载器-->
                     <TextBlock x:Name="LabLoader" VerticalAlignment="Center" HorizontalAlignment="Left"
                                Text="{DynamicResource Download.Comp.Filter.Loader}"

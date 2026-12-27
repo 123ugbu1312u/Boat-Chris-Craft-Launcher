@@ -26,7 +26,7 @@ public partial class MyMsgSelect
             myConverter = converter;
             if (converter.UseCapsuleCorners)
             {
-                PanBorder.CornerRadius = new CornerRadius(Config.Preference.CapsuleButtons ? 32d : 7d);
+                PanBorder.CornerRadius = new CornerRadius(Config.Preference.CapsuleButtons ? 32d : 24d);
                 PanBorder.BorderThickness = new Thickness(1);
                 PanBorder.SetResourceReference(Border.BorderBrushProperty, "ColorBrush6");
             }

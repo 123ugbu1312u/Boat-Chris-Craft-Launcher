@@ -38,11 +38,9 @@ public class MyCard : AnimatedBackgroundGrid
         Children.Insert(0, MainChrome);
         mainBorder = new BlurBorder { CornerRadius = new CornerRadius(20d), IsHitTestVisible = false };
         mainBorder.SetResourceReference(BlurBorder.BlurRadiusProperty, "GlassCardBlurRadius");
-        glassChrome = new Border { CornerRadius = new CornerRadius(20d), BorderThickness = new Thickness(1) };
-        glassChrome.SetResourceReference(Border.BorderBrushProperty, "GlassEdgeBrush");
+        glassChrome = new Border { CornerRadius = new CornerRadius(20d) };
         var glassSurface = new LiquidGlassSurface { Radius = 20, InteractionHost = this };
-        glassSurface.SetResourceReference(LiquidGlassSurface.RimVisibilityProperty, "GlassButtonBorderVisibility");
-        glassSurface.SetResourceReference(LiquidGlassSurface.RimTintProperty, "GlassButtonBorderTint");
+        glassSurface.SetBinding(LiquidGlassSurface.FillProperty, new Binding("Background") { Source = mainBorder });
         glassChrome.Child = glassSurface;
         glassChrome.SetResourceReference(VisibilityProperty, "LiquidGlassVisibility");
         mainBorder.Child = glassChrome;
@@ -55,6 +53,12 @@ public class MyCard : AnimatedBackgroundGrid
         MouseEnter += MyCard_MouseEnter;
         MouseLeave += MyCard_MouseLeave;
         SizeChanged += MySizeChanged;
+        // Cache ordinary cards over video; a very tall one would cost more memory than it saves.
+        SizeChanged += (_, e) =>
+        {
+            if (e.NewSize.Height <= 900) SetResourceReference(CacheModeProperty, "GlassRasterCache");
+            else ClearValue(CacheModeProperty);
+        };
         MouseLeftButtonDown += MyCard_MouseLeftButtonDown;
         MouseLeftButtonUp += MyCard_MouseLeftButtonUp;
         MouseLeave += MyCard_MouseLeave_Swap;

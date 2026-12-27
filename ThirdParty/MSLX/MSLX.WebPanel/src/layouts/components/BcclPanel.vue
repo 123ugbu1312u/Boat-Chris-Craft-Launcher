@@ -28,6 +28,13 @@ function applyTheme({ data }: MessageEvent) {
   settings.setThemeCustomized(true);
   settings.updateConfig({ mode: data.mode, brandTheme: data.accent, enableCustomTheme: false });
   document.documentElement.style.setProperty('--bccl-accent', data.accent);
+  const glass = data.glass ?? {};
+  const root = document.documentElement;
+  root.toggleAttribute('data-bccl-glass', glass.strength > 0);
+  root.toggleAttribute('data-bccl-rim', glass.border === true);
+  root.toggleAttribute('data-bccl-capsule', glass.capsule === true);
+  root.style.setProperty('--bccl-glass', String(glass.strength ?? 0));
+  if (/^#[\da-f]{6}$/i.test(glass.rim)) root.style.setProperty('--bccl-rim', glass.rim);
 }
 onMounted(() => {
   host.addEventListener('message', applyTheme);
@@ -106,6 +113,35 @@ html:has(.bccl-host), body:has(.bccl-host), #app:has(.bccl-host), .global-layout
   background-color: color-mix(in srgb, var(--td-bg-color-container) 76%, transparent);
 }
 .bccl-host .t-button, .bccl-host .t-input { border-radius: 9px; }
+/* The launcher's Glisse-style material, driven by its personalization settings. */
+html[data-bccl-glass] :is(.design-card, .t-card, .t-dialog, .t-drawer__content-wrapper, .t-popup__content, .bccl-tabs) {
+  background-color: color-mix(in srgb, var(--td-bg-color-container) calc(92% - 50% * var(--bccl-glass)), transparent) !important;
+  background-image: linear-gradient(170deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 45%, rgb(255 255 255 / 0.05));
+  backdrop-filter: blur(calc(24px - 16px * var(--bccl-glass))) saturate(1.6);
+}
+html[data-bccl-glass] :is(.t-button:not(.t-button--variant-text), .t-input) {
+  background-image: linear-gradient(170deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0) 45%, rgb(255 255 255 / 0.06));
+}
+html[data-bccl-glass] :is(.t-slider__rail, .t-slider__track, .t-progress__bar, .t-progress__inner) {
+  box-shadow: inset 0 1px rgb(255 255 255 / calc(.55 * var(--bccl-glass))),
+              inset 0 -1px rgb(0 0 0 / calc(.28 * var(--bccl-glass)));
+}
+html[data-bccl-glass] .t-slider__button {
+  background-image: linear-gradient(165deg, #fff9, transparent 44%, #0002 74%, #fff6);
+}
+html[data-bccl-glass] :is(.t-slider__button-wrapper, .t-slider__track) {
+  transition-property: background-color, box-shadow;
+}
+html[data-bccl-glass][data-bccl-rim] :is(.design-card, .t-card, .t-dialog, .t-drawer__content-wrapper, .t-popup__content, .bccl-tabs, .t-button:not(.t-button--variant-text), .t-input) {
+  border-color: transparent !important;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--bccl-rim, #fff) 26%, transparent),
+    inset 1px 1px 0.5px color-mix(in srgb, var(--bccl-rim, #fff) 62%, transparent),
+    inset -1px -1px 0.5px color-mix(in srgb, var(--bccl-rim, #fff) 30%, transparent);
+}
+html[data-bccl-capsule] :is(.bccl-host, .t-dialog, .t-drawer) :is(.t-button, .t-input), html[data-bccl-capsule] .bccl-tabs, html[data-bccl-capsule] .bccl-tabs button {
+  border-radius: 999px;
+}
 @media (max-width: 510px) {
   .bccl-tabs button { padding-inline: 6px; font-size: 13px; }
   .bccl-tabs { gap: 1px; }

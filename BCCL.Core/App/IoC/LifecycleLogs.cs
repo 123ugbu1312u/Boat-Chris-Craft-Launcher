@@ -18,13 +18,23 @@ partial class Lifecycle
         service.OnLog(item);
     }
 
-    public static string PendingLogDirectory { get; set; } = @"BCCL\Log";
+    public static string? PendingLogDirectory { get; set; }
     public static string PendingLogFileName { get; set; } = "LastPending.log";
 
     /// <summary>
     /// 日志服务启动状态
     /// </summary>
     public static bool IsLogServiceStarted => _logService is not null;
+
+    private static string _ResolvePendingLogDirectory()
+    {
+        if (!string.IsNullOrWhiteSpace(PendingLogDirectory))
+            return Path.IsPathRooted(PendingLogDirectory)
+                ? PendingLogDirectory
+                : Path.Combine(Basics.ExecutableDirectory, PendingLogDirectory);
+        try { return Path.Combine(Paths.RestrictedLocalData ?? Paths.SharedLocalData, "Log"); }
+        catch { return Path.Combine(Path.GetTempPath(), "BCCL", "Log"); }
+    }
 
     private static void _SavePendingLogs()
     {
@@ -35,9 +45,7 @@ partial class Lifecycle
         }
         try
         {
-            // 直接写入剩余未输出日志到程序目录
-            var path = Path.Combine(PendingLogDirectory, PendingLogFileName);
-            if (!Path.IsPathRooted(path)) path = Path.Combine(Basics.ExecutableDirectory, path);
+            var path = Path.Combine(_ResolvePendingLogDirectory(), PendingLogFileName);
             Directory.CreateDirectory(Basics.GetParentPathOrDefault(path));
             using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
             using var writer = new StreamWriter(stream, Encoding.UTF8);

@@ -131,6 +131,8 @@ public class BackgroundTaskManager : IBackgroundTaskManager
         return false;
     }
 
+    internal bool HasUnfinishedTasks => _tasks.Values.Any(t => t.State is TaskState.Pending or TaskState.Running);
+
     public BackgroundTaskItem? GetTask(string taskId)
     {
         _tasks.TryGetValue(taskId, out var task);

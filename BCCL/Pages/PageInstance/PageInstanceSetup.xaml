@@ -207,6 +207,7 @@
                                    Fill="{DynamicResource ColorBrush3}" Opacity="0.5" x:Name="RectRamGame" />
                         <Rectangle x:Name="RectRamEmpty" Grid.Row="1" StrokeThickness="0" Grid.Column="2"
                                    Fill="{DynamicResource ColorBrush6}" Opacity="0.7" />
+                        <Rectangle Grid.Row="1" Grid.ColumnSpan="3" Style="{DynamicResource GlassProgressSheen}" />
                         <TextBlock x:Name="LabRamUsedTitle" Text="{DynamicResource Instance.Setup.Memory.Used}"
                                    Grid.ColumnSpan="3" Opacity="0.7"
                                    TextTrimming="None" Margin="2,0,0,5" FontSize="11" HorizontalAlignment="Left" />

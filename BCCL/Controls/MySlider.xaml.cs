@@ -19,7 +19,7 @@ public partial class MySlider
 
     // 拖动
 
-    public Delegate getHintText;
+    public Delegate? getHintText;
 
     // 基础
 
@@ -30,6 +30,13 @@ public partial class MySlider
         InitializeComponent();
         SizeChanged += RefreshWidth;
         MouseLeftButtonDown += DragStart;
+        MouseLeftButtonUp += (_, e) =>
+        {
+            if (!ReferenceEquals(ModMain.dragControl, this)) return;
+            DragTo(e.GetPosition(PanMain).X);
+            if (ReferenceEquals(ModMain.dragControl, this)) DragStop();
+        };
+        LostMouseCapture += (_, _) => { if (ReferenceEquals(ModMain.dragControl, this)) DragStop(); };
         IsEnabledChanged += (_, _) => RefreshColor();
         MouseEnter += (_, _) => RefreshColor();
         MouseLeave += (_, _) => RefreshColor();
@@ -75,40 +82,19 @@ public partial class MySlider
                     }
                 }
 
-                if (IsLoaded && ModAnimation.AniControlEnabled == 0)
+                if (!ReferenceEquals(ModMain.dragControl, this))
                 {
-                    if (ActualWidth < ShapeDot.Width)
-                        return;
-                    var newWidth = _Value / (double)MaxValue * (ActualWidth - ShapeDot.Width);
-                    var deltaProcess =
-                        Math.Abs(LineFore.Width / (ActualWidth - ShapeDot.Width) - _Value / (double)MaxValue);
-                    var time = (1d - Math.Pow(1d - deltaProcess, 3d)) * 300d + (changeByKey ? 100 : 0);
-                    ModAnimation.AniStart(
-                        new[]
-                        {
-                            ModAnimation.AaWidth(LineFore,
-                                Math.Max(0d, newWidth + (newWidth < 0.5d ? 0d : 0.5d)) - LineFore.Width,
-                                (int)Math.Round(time),
-                                ease: time > 50d
-                                    ? new ModAnimation.AniEaseOutFluent()
-                                    : new ModAnimation.AniEaseLinear()),
-                            ModAnimation.AaWidth(LineBack,
-                                Math.Max(0d,
-                                    ActualWidth - ShapeDot.Width - newWidth +
-                                    (ActualWidth - ShapeDot.Width - newWidth < 0.5d ? 0d : 0.5d)) - LineBack.Width,
-                                (int)Math.Round(time),
-                                ease: time > 50d
-                                    ? new ModAnimation.AniEaseOutFluent()
-                                    : new ModAnimation.AniEaseLinear()),
-                            ModAnimation.AaX(ShapeDot, newWidth - ShapeDot.Margin.Left, (int)Math.Round(time),
-                                ease: time > 50d
-                                    ? new ModAnimation.AniEaseOutFluent()
-                                    : new ModAnimation.AniEaseLinear())
-                        }, "MySlider Progress " + Uuid);
-                }
-                else
-                {
-                    RefreshWidth(null, null);
+                    if (IsLoaded && ModAnimation.AniControlEnabled == 0 && Travel > 0)
+                    {
+                        var delta = TickPosition - ThumbOffset.X;
+                        var distance = Math.Clamp(Math.Abs(delta) / Travel, 0, 1);
+                        var time = (1 - Math.Pow(1 - distance, 3)) * 300 + (changeByKey ? 100 : 0);
+                        ModAnimation.AniStart(ModAnimation.AaDouble(
+                            step => SetPosition(ThumbOffset.X + (double)step!), delta, Math.Max(1, (int)Math.Round(time)),
+                            ease: time > 50 ? new ModAnimation.AniEaseOutFluent() : new ModAnimation.AniEaseLinear()),
+                            "MySlider Progress " + Uuid);
+                    }
+                    else RefreshWidth(null, null);
                 }
 
                 if (ModAnimation.AniControlEnabled == 0)
@@ -132,55 +118,65 @@ public partial class MySlider
     public event ChangeEventHandler? Change;
     public event PreviewChangeEventHandler? PreviewChange;
 
-    private void RefreshWidth(object sender, SizeChangedEventArgs? e)
+    private double Travel => Math.Max(0, ActualWidth - Thumb.Width);
+    private double TickPosition => MaxValue > 0 ? Travel * Math.Min(_Value, MaxValue) / MaxValue : 0;
+
+    private void RefreshWidth(object? sender, SizeChangedEventArgs? e)
     {
-        if (e is not null)
-            PanMain.Width = e.NewSize.Width;
         ModAnimation.AniStop("MySlider Progress " + Uuid);
-        var newWidth = _Value / (double)MaxValue * (ActualWidth - ShapeDot.Width);
-        LineFore.Width = Math.Max(0d, newWidth + (newWidth < 0.5d ? 0d : 0.5d));
-        LineBack.Width = Math.Max(0d,
-            ActualWidth - ShapeDot.Width - newWidth + (ActualWidth - ShapeDot.Width - newWidth < 0.5d ? 0d : 0.5d));
-        ModBase.SetLeft(ShapeDot, newWidth);
+        SetPosition(TickPosition);
+    }
+
+    private void SetPosition(double x)
+    {
+        // Only change render transforms. Width and Margin would relayout the settings page on each move.
+        var travel = Travel;
+        var track = Math.Max(1, ActualWidth - 2);
+        ThumbOffset.X = Math.Clamp(x, 0, travel);
+        ForeScale.ScaleX = ThumbOffset.X / track;
+        BackScale.ScaleX = (travel - ThumbOffset.X) / track;
     }
 
     private void DragStart(object sender, MouseButtonEventArgs e)
     {
-        CaptureMouse();
-        MouseMove += OnDragMouseMove;
-        e.Handled = true; // 防止 ScrollViewer 失焦问题
+        if (Travel <= 0 || !CaptureMouse()) return;
+        e.Handled = true;
         ModMain.dragControl = this;
-        RefreshColor();
-        ModMain.frmMain.DragDoing();
-        ModAnimation.AniStart(
-            ModAnimation.AaScaleTransform(ShapeDot, 1.3d - ((ScaleTransform)ShapeDot.RenderTransform).ScaleX, 40,
-                ease: new ModAnimation.AniEaseOutFluent()), "MySlider Scale " + Uuid);
-        RefreshPopup();
+        MouseMove += OnDragMouseMove;
+        ModAnimation.AniStop("MySlider Progress " + Uuid);
         ModAnimation.AniStop("MySlider KeyPopup " + Uuid);
-    }
-
-    public void DragDoing()
-    {
-        var percent =
-            ModBase.MathClamp((Mouse.GetPosition(PanMain).X - ShapeDot.Width / 2d) / (ActualWidth - ShapeDot.Width), 0d,
-                1d);
-        var newValue = (int)Math.Round(percent * MaxValue);
-        if (newValue != Value) Value = newValue;
-        RefreshPopup();
-    }
-    
-    private void OnDragMouseMove(object sender, MouseEventArgs e)
-    {
+        RefreshColor();
+        ModAnimation.AniStart(
+            ModAnimation.AaScaleTransform(ThumbBody, 1.3d - ((ScaleTransform)ThumbBody.RenderTransform).ScaleX, 40,
+                ease: new ModAnimation.AniEaseOutFluent()), "MySlider Scale " + Uuid);
         DragDoing();
     }
-    
+
+    public void DragDoing() => DragTo(Mouse.GetPosition(PanMain).X);
+
+    private void OnDragMouseMove(object sender, MouseEventArgs e) => DragTo(e.GetPosition(PanMain).X);
+
+    private void DragTo(double pointerX)
+    {
+        if (Travel <= 0) return;
+        // Follow sub-tick movement without changing the saved setting until the next tick.
+        SetPosition(pointerX - Thumb.Width / 2);
+        var next = (int)Math.Round(ThumbOffset.X / Travel * MaxValue);
+        var changed = next != Value;
+        if (changed) Value = next;
+        if (getHintText is not null && ReferenceEquals(ModMain.dragControl, this) && (changed || !Popup.IsOpen))
+            RefreshPopup();
+    }
+
     public void DragStop()
     {
         MouseMove -= OnDragMouseMove;
+        if (ReferenceEquals(ModMain.dragControl, this)) ModMain.dragControl = null;
         if (IsMouseCaptured) ReleaseMouseCapture();
+        SetPosition(TickPosition);
         RefreshColor();
         ModAnimation.AniStart(
-            ModAnimation.AaScaleTransform(ShapeDot, 1d - ((ScaleTransform)ShapeDot.RenderTransform).ScaleX, 200,
+            ModAnimation.AaScaleTransform(ThumbBody, 1d - ((ScaleTransform)ThumbBody.RenderTransform).ScaleX, 200,
                 ease: new ModAnimation.AniEaseOutFluent()), "MySlider Scale " + Uuid);
         Popup.IsOpen = false;
     }
@@ -189,6 +185,7 @@ public partial class MySlider
     {
         if (getHintText is null)
             return;
+        Popup.HorizontalOffset = TickPosition;
         Popup.IsOpen = true;
         TextHint.Text = getHintText.DynamicInvoke(Value)?.ToString() ?? "";
         var typeface = new Typeface(TextHint.FontFamily, TextHint.FontStyle, TextHint.FontWeight, TextHint.FontStretch);

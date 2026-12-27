@@ -48,7 +48,21 @@ public partial class MySearchBox : MyCard
         get => BtnSearch.Visibility;
         set
         {
-            BtnClear.Margin = new Thickness(0d, 0d, value == Visibility.Visible ? 70 : 10, 0d);
+            var searchWidth = value == Visibility.Visible ? BtnSearch.Width : 0;
+            BtnClear.Margin = new Thickness(0, 0, 10 + searchWidth, 0);
+            TextBox.Padding = new Thickness(32, 0, 40 + searchWidth, 0);
+            // 下载页由外层卡片绘制玻璃，输入框只保留文字和光标。
+            if (value == Visibility.Visible)
+            {
+                TextBox.Resources["LiquidGlassVisibility"] = Visibility.Collapsed;
+                TextBox.Resources["GlassButtonVisibility"] = Visibility.Collapsed;
+                BtnSearch.ButtonOptics.Margin = new Thickness(-BtnSearch.PanFore.BorderThickness.Left);
+            }
+            else
+            {
+                TextBox.Resources.Remove("LiquidGlassVisibility");
+                TextBox.Resources.Remove("GlassButtonVisibility");
+            }
             BtnSearch.Visibility = value;
         }
     }

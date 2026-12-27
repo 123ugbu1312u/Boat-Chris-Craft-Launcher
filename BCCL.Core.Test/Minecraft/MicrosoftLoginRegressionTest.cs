@@ -59,7 +59,39 @@ public sealed class MicrosoftLoginRegressionTest
     }
 
     [TestMethod]
-    public async Task CompleteLoginUsesXboxXstsEntitlementsAndJavaProfile()
+    public async Task OnlyUnavailableWebAccountManagerFallsBackToDeviceCode()
+    {
+        var calls = 0;
+        using var client = new HttpClient(new ScriptedHandler(request =>
+        {
+            calls++;
+            Assert.AreEqual("/consumers/oauth2/v2.0/devicecode", request.RequestUri!.AbsolutePath);
+            return Task.FromResult(Json(HttpStatusCode.OK,
+                """{"user_code":"sample","device_code":"test","verification_uri":"https://example.org","expires_in":900}"""));
+        }));
+        var provider = new MicrosoftProvider(ClientId, client);
+        var request = new AuthenticationRequest
+        {
+            WebAccountHandler = (_, _) => throw new ThreadInterruptedException(),
+            DeviceCodeHandler = (context, _) =>
+            {
+                Assert.AreEqual("sample", context.Data.UserCode);
+                throw new OperationCanceledException();
+            }
+        };
+        await Assert.ThrowsAsync<ThreadInterruptedException>(() => provider.AuthenticateAsync(request, default));
+        Assert.AreEqual(0, calls);
+        await Assert.ThrowsAsync<OperationCanceledException>(() => provider.AuthenticateAsync(request with
+        {
+            WebAccountHandler = (_, _) => Task.FromResult<AuthorizeResult?>(null)
+        }, default));
+        Assert.AreEqual(1, calls);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task CompleteLoginUsesXboxXstsEntitlementsAndJavaProfile(bool useWebAccount)
     {
         var requests = new List<string>();
         using var handler = new ScriptedHandler(async request =>
@@ -93,9 +125,19 @@ public sealed class MicrosoftLoginRegressionTest
         });
         using var client = new HttpClient(handler);
         var provider = new MicrosoftProvider(ClientId, client);
-        var result = await provider.CompleteAsync(new AuthorizeResult { AccessToken = "oauth", RefreshToken = "refresh" }, default);
+        var result = await provider.AuthenticateAsync(new AuthenticationRequest
+        {
+            OAuthResult = useWebAccount ? null : new AuthorizeResult { AccessToken = "oauth", RefreshToken = "refresh" },
+            WebAccountHandler = (id, _) =>
+            {
+                Assert.IsTrue(useWebAccount);
+                Assert.AreEqual(ClientId, id);
+                return Task.FromResult<AuthorizeResult?>(new AuthorizeResult { AccessToken = "oauth" });
+            },
+            DeviceCodeHandler = (_, _) => throw new AssertFailedException("Unexpected device code prompt")
+        }, default);
         Assert.AreEqual("TestPlayer", result.UserName);
-        Assert.AreEqual("refresh", result.RefreshToken);
+        Assert.AreEqual(useWebAccount ? "" : "refresh", result.RefreshToken);
         Assert.AreEqual("minecraft", result.AccessToken);
         Assert.IsTrue(result.ExpiresAt > DateTimeOffset.UtcNow.AddHours(23));
         Assert.HasCount(5, requests);

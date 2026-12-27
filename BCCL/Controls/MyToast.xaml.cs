@@ -38,7 +38,6 @@ public partial class MyToast
     private FrameworkElement? _dragReference;
 
     // 进度条状态
-    private double _progressStartWidth;
     private double _progressTotalMs;
 
     public MyToast()
@@ -64,7 +63,7 @@ public partial class MyToast
             ModAnimation.AniStop($"Toast Dismiss {Uuid}");
             ModAnimation.AniStop($"Toast Emphasize {Uuid}");
             ModAnimation.AniStop($"Toast Drag Return {Uuid}");
-            ProgressBar.BeginAnimation(WidthProperty, null);
+            ProgressScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
         };
     }
 
@@ -136,7 +135,7 @@ public partial class MyToast
         ModAnimation.AniStop($"Toast Hide {Uuid}");
         ModAnimation.AniStop($"Toast Emphasize {Uuid}");
         ModAnimation.AniStop($"Toast Drag Return {Uuid}");
-        ProgressBar.BeginAnimation(WidthProperty, null);
+        ProgressScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
         if (RenderTransform is TranslateTransform tt) tt.X = 0;
         Opacity = 1;
         Height = _targetHeight;
@@ -182,7 +181,7 @@ public partial class MyToast
         ModAnimation.AniStop($"Toast Hide {Uuid}");
         ModAnimation.AniStop($"Toast Emphasize {Uuid}");
         ModAnimation.AniStop($"Toast Drag Return {Uuid}");
-        ProgressBar.BeginAnimation(WidthProperty, null);
+        ProgressScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
         ModAnimation.AniStart(new List<ModAnimation.AniData>
         {
             ModAnimation.AaTranslateX(this, 60, 150, ease: new ModAnimation.AniEaseInFluent()),
@@ -200,14 +199,9 @@ public partial class MyToast
         var totalMs = (int)Math.Round(duration);
         if (totalMs <= 0)
             return;
-        var w = ProgressBar.ActualWidth;
-        if (w <= 0) w = 300;
-        ProgressBar.HorizontalAlignment = HorizontalAlignment.Left;
-        ProgressBar.Width = w;
-        _progressStartWidth = w;
         _progressTotalMs = totalMs;
-        var anim = new DoubleAnimation(w, 0d, TimeSpan.FromMilliseconds(totalMs));
-        ProgressBar.BeginAnimation(WidthProperty, anim);
+        ProgressScale.ScaleX = 1;
+        ProgressScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(totalMs)));
     }
 
     private void RootGrid_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -235,7 +229,7 @@ public partial class MyToast
         Root.Background = bg;
         Root.BorderBrush = bg;
         TitleText.Foreground = text;
-        ProgressBar.Fill = accentBrush;
+        ProgressBar.Background = accentBrush;
         BtnClose.Foreground = text;
         ToastIcon.Icon = Icon;
         ToastIcon.IconBrush = accentBrush;
@@ -419,29 +413,20 @@ public partial class MyToast
 
     private void PauseProgress()
     {
-        var currentWidth = ProgressBar.Width;
-        ProgressBar.BeginAnimation(WidthProperty, null);
-        ProgressBar.Width = currentWidth;
+        var remaining = ProgressScale.ScaleX;
+        ProgressScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        ProgressScale.ScaleX = remaining;
     }
 
     private void ResumeProgress(double remainingMs)
     {
         if (remainingMs <= 0)
             return;
-        var currentWidth = ProgressBar.Width;
-        if (currentWidth <= 0)
-            return;
-        var anim = new DoubleAnimation(currentWidth, 0d, TimeSpan.FromMilliseconds(remainingMs));
-        ProgressBar.BeginAnimation(WidthProperty, anim);
+        var anim = new DoubleAnimation(ProgressScale.ScaleX, 0d, TimeSpan.FromMilliseconds(remainingMs));
+        ProgressScale.BeginAnimation(ScaleTransform.ScaleXProperty, anim);
     }
 
-    private double GetProgressRemainingMs()
-    {
-        if (_progressStartWidth <= 0)
-            return 0d;
-        var currentWidth = ProgressBar.Width;
-        return _progressTotalMs * (currentWidth / _progressStartWidth);
-    }
+    private double GetProgressRemainingMs() => _progressTotalMs * ProgressScale.ScaleX;
 
     #endregion
 }
