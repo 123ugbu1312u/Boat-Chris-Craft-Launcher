@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { ref, watch, onMounted, onUnmounted } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import { useInstanceHubStore } from '@/store/modules/instanceHub';
@@ -21,11 +22,11 @@ let unSubLeft: (() => void) | null = null;
 let unSubCleared: (() => void) | null = null;
 
 const actionOptions = [
-  { content: '设为管理员', value: 'op' },
-  { content: '取消管理员', value: 'deop' },
-  { content: '踢出服务器', value: 'kick', theme: 'warning' },
-  { content: '封禁玩家', value: 'ban', theme: 'error' },
-  { content: '加入白名单', value: 'whitelist add' },
+  { content: panelText('设为管理员'), value: 'op' },
+  { content: panelText('取消管理员'), value: 'deop' },
+  { content: panelText('踢出服务器'), value: 'kick', theme: 'warning' },
+  { content: panelText('封禁玩家'), value: 'ban', theme: 'error' },
+  { content: panelText('加入白名单'), value: 'whitelist add' },
 ];
 
 // 初始化拉取在线玩家
@@ -107,26 +108,26 @@ const handleDropdownClick = async (dropdownItem: any, playerName: string) => {
     await hubStore.sendCommand(fullCmd);
     switch (cmdPrefix) {
       case 'kick':
-        MessagePlugin.success(`已将 ${playerName} 踢出服务器`);
+        MessagePlugin.success(panelText('已将 {0} 踢出服务器', playerName));
         break;
       case 'ban':
-        MessagePlugin.success(`已将 ${playerName} 封禁`);
+        MessagePlugin.success(panelText('已将 {0} 封禁', playerName));
         break;
       case 'op':
-        MessagePlugin.success(`已将 ${playerName} 设置为服务器管理员`);
+        MessagePlugin.success(panelText('已将 {0} 设置为服务器管理员', playerName));
         break;
       case 'deop':
-        MessagePlugin.success(`已取消 ${playerName} 为服务器管理员`);
+        MessagePlugin.success(panelText('已取消 {0} 为服务器管理员', playerName));
         break;
       case 'whitelist add':
-        MessagePlugin.success(`已将 ${playerName} 添加到白名单`);
+        MessagePlugin.success(panelText('已将 {0} 添加到白名单', playerName));
         break;
       default:
-        MessagePlugin.success(`针对 ${playerName} 的指令已发送`);
+        MessagePlugin.success(panelText('针对 {0} 的指令已发送', playerName));
         break;
     }
   } catch (error: any) {
-    MessagePlugin.error(`执行失败: ${error.message}`);
+    MessagePlugin.error(panelText('执行失败: {0}', error.message));
   }
 };
 </script>
@@ -137,12 +138,12 @@ const handleDropdownClick = async (dropdownItem: any, playerName: string) => {
     <div class="flex justify-between items-center mb-4 pb-4 border-b border-zinc-200/60 dark:border-zinc-700/60">
       <div class="flex items-center gap-1.5 font-bold text-sm text-[var(--td-text-color-primary)] m-0">
         <usergroup-icon size="16px" class="text-[var(--td-text-color-secondary)]" />
-        在线玩家
+        {{ panelText('在线玩家') }}
         <span v-if="status === 2" class="text-xs font-medium text-[var(--td-text-color-secondary)]">({{ onlinePlayers.length }})</span>
       </div>
 
       <t-button size="small" variant="text" theme="primary" class="!rounded-md hover:!bg-[var(--color-primary)]/10 transition-colors" @click="showManager = true">
-        <template #icon><setting-icon /></template>管理
+        <template #icon><setting-icon /></template>{{ panelText('管理') }}
       </t-button>
     </div>
 
@@ -164,10 +165,10 @@ const handleDropdownClick = async (dropdownItem: any, playerName: string) => {
           </t-dropdown>
         </div>
 
-        <div v-else class="py-4 text-center text-xs font-medium text-[var(--td-text-color-secondary)]">当前无人在线</div>
+        <div v-else class="py-4 text-center text-xs font-medium text-[var(--td-text-color-secondary)]">{{ panelText('当前无人在线') }}</div>
       </template>
 
-      <div v-else class="py-4 text-center text-xs font-medium text-[var(--td-text-color-secondary)]">服务器未运行</div>
+      <div v-else class="py-4 text-center text-xs font-medium text-[var(--td-text-color-secondary)]">{{ panelText('服务器未运行') }}</div>
     </div>
 
     <player-manager-dialog v-model:visible="showManager" :server-id="serverId" :is-running="status === 2" />

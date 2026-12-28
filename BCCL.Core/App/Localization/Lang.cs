@@ -184,11 +184,14 @@ public static class Lang
         var isPast = span.TotalMilliseconds < 0;
         if (isPast) span = span.Negate();
 
+        var language = LocalizationService.CurrentLanguage.Code;
         var text = span.Humanize(
             precision,
             maxUnit: maxUnit,
             minUnit: minUnit,
-            culture: Culture);
+            culture: CultureInfo.GetCultureInfo(language == "zh-TW" ? "zh-CN" : language));
+        if (language == "zh-TW")
+            text = text.Replace("个月", "個月").Replace("周", "週").Replace("小时", "小時").Replace("分钟", "分鐘");
 
         return addAffixes
             ? Text(isPast ? "Common.Format.TimeSpan.Past" : "Common.Format.TimeSpan.Future", text)

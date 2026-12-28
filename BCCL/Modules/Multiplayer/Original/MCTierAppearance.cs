@@ -43,7 +43,7 @@ internal static class MCTierAppearance
             blur = (layer.Effect as System.Windows.Media.Effects.BlurEffect)?.Radius / 3 ?? 0,
             fit = image?.TileMode == TileMode.Tile ? "tile" : image?.Stretch == Stretch.Fill ? "fill" : "cover",
             left = offset.X, top = offset.Y, width = layer.ActualWidth, height = layer.ActualHeight,
-            position = video ? player.Position.TotalSeconds : 0,
+            position = video ? ModVideoBack.Position.TotalSeconds : 0,
             timestamp = video ? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() : 0,
             playing = video && ModVideoBack.IsPlaying
         };

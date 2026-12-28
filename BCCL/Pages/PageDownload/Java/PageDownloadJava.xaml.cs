@@ -3,6 +3,8 @@ using System.Windows;
 using Microsoft.Win32;
 using BCCL.JavaDownloads;
 
+using BCCL.Core.App.Localization;
+
 namespace BCCL;
 
 public partial class PageDownloadJava
@@ -26,7 +28,7 @@ public partial class PageDownloadJava
         using var cancellation = new CancellationTokenSource();
         operation = cancellation;
         RefreshButton.IsEnabled = false;
-        Status.Text = "正在刷新官方版本列表…";
+        Status.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Download.Jdk.Refreshing");
         try
         {
             var versions = await JavaDownloadService.GetVersionsAsync(cancellation.Token);
@@ -46,15 +48,15 @@ public partial class PageDownloadJava
     private async void Install(int version)
     {
         if (operation is not null) return;
-        var folder = new OpenFolderDialog { Title = $"选择 Java {version} 的安装位置（将在里面新建 Java{version}）", Multiselect = false };
+        var folder = new OpenFolderDialog { Title = Lang.Text("Download.Jdk.Location", version), Multiselect = false };
         if (folder.ShowDialog() != true) return;
         var destination = Path.Combine(folder.FolderName, $"Java{version}");
         if (Directory.Exists(destination) || File.Exists(destination))
         {
-            ModMain.MyMsgBox($"{destination}\n\n此位置已存在，请选择其他文件夹。", "无法安装 Java");
+            ModMain.MyMsgBox(Lang.Text("Download.Jdk.Exists", destination), Lang.Text("Download.Jdk.Unable"));
             return;
         }
-        var choice = ModMain.MyMsgBox($"Java {version} 完整 JDK\n安装位置：{destination}\n\n请选择发行方。Oracle 为默认选项，OpenJDK 使用 Eclipse Temurin。下载和使用须遵守所选发行方条款。", "确认 Java 下载", "Oracle（默认）", "OpenJDK", "取消");
+        var choice = ModMain.MyMsgBox(Lang.Text("Download.Jdk.Provider", version, destination), Lang.Text("Download.Jdk.Confirm"), Lang.Text("Download.Jdk.Default"), "OpenJDK", Lang.Text("Common.Action.Cancel"));
         if (choice is not (1 or 2)) return;
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMinutes(60));
         operation = cancellation;
@@ -64,13 +66,13 @@ public partial class PageDownloadJava
         try
         {
             JavaPackage package;
-            Status.Text = "正在获取官方安装包信息…";
+            Status.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Download.Jdk.Fetching");
             try { package = await JavaDownloadService.ResolveAsync(version, choice == 1 ? JavaVendor.Oracle : JavaVendor.OpenJdk, cancellation.Token); }
             catch (OracleDownloadUnavailableException ex)
             {
-                var fallback = ModMain.MyMsgBox(ex.Message, "Oracle 下载", "改用 OpenJDK", "打开 Oracle 官网", "取消");
-                if (fallback == 2) { ModBase.OpenWebsite(JavaDownloadService.OraclePage); Status.Text = "已打开 Oracle 官网，可登录下载，或重新选择 OpenJDK。"; return; }
-                if (fallback != 1) { Status.Text = "下载已取消。"; return; }
+                var fallback = ModMain.MyMsgBox(ex.Message, Lang.Text("Download.Jdk.Oracle"), Lang.Text("Download.Jdk.Fallback"), Lang.Text("Download.Jdk.Website"), Lang.Text("Common.Action.Cancel"));
+                if (fallback == 2) { ModBase.OpenWebsite(JavaDownloadService.OraclePage); Status.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Download.Jdk.Opened"); return; }
+                if (fallback != 1) { Status.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Download.Jdk.Cancelled"); return; }
                 package = await JavaDownloadService.ResolveAsync(version, JavaVendor.OpenJdk, cancellation.Token);
             }
             await JavaDownloadService.InstallAsync(package, destination, new Progress<string>(message => Status.Text = message), cancellation.Token);
@@ -79,15 +81,15 @@ public partial class PageDownloadJava
                 await Task.Run(() =>
                 {
                     if (ModJava.Javas.AddOrGet(Path.Combine(destination, "bin", "java.exe")) is null)
-                        throw new InvalidOperationException("未能识别新安装的 Java。");
+                        throw new InvalidOperationException(Lang.Text("Download.Jdk.Undetected"));
                     ModJava.Javas.SaveConfig();
                 });
-                Status.Text = $"Java {version} 已安装并添加到 Java 管理：{destination}";
+                Status.Text = Lang.Text("Download.Jdk.Installed", version, destination);
             }
-            catch (Exception ex) { Status.Text = $"Java 已安装到 {destination}，自动识别未完成，请在 Java 设置中手动添加。{ex.Message}"; }
+            catch (Exception ex) { Status.Text = Lang.Text("Download.Jdk.Manual", destination, ex.Message); }
         }
-        catch (OperationCanceledException) { Status.Text = "下载已取消或超时，可以重新选择版本安装。"; }
-        catch (Exception ex) { Status.Text = "安装失败：" + ex.Message; ModBase.Log(ex, "Java 下载失败"); }
+        catch (OperationCanceledException) { Status.Text = Lang.Text("Download.Jdk.Timeout"); }
+        catch (Exception ex) { Status.Text = Lang.Text("Download.Jdk.Failed") + ex.Message; ModBase.Log(ex, "Java 下载失败"); }
         finally { operation = null; RefreshButton.IsEnabled = true; Versions.IsEnabled = true; CancelButton.Visibility = Visibility.Collapsed; }
     }
 }

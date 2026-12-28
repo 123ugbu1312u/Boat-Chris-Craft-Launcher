@@ -512,7 +512,7 @@ export const MiniWindow: React.FC = () => {
       const dataUrl = cv.toDataURL('image/png');
       const bytes = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
       const path = await invoke<string | null>('select_save_location', {
-        defaultName: tl(`BCCL虚拟局域网联机-邀请-${lobby.name}.png`, `BCCL虚拟局域网联机-Invite-${lobby.name}.png`),
+        defaultName: tl("BCCL虚拟局域网联机-邀请-{0}.png", "BCCL虚拟局域网联机-Invite-{0}.png", lobby.name),
       });
       if (!path) return;
       await invoke('save_file', { path, data: Array.from(bytes) });
@@ -1235,7 +1235,7 @@ export const MiniWindow: React.FC = () => {
       // 关闭加载提示
       setIsRejoining(false);
 
-      message.error(tl(`重新加入大厅失败: ${error}`, `Failed to rejoin the lobby: ${error}`));
+      message.error(tl("重新加入大厅失败: {0}", "Failed to rejoin the lobby: {0}", error));
 
       // 如果失败，返回主界面
       const { setAppState, clearLobby } = useAppStore.getState();
@@ -1399,7 +1399,7 @@ export const MiniWindow: React.FC = () => {
         lobby.useDomain && lobby.virtualDomain
           ? tl('虚拟域名', 'Virtual domain')
           : tl('虚拟IP', 'Virtual IP');
-      message.success(tl(`${label}已复制`, `${label} copied`));
+      message.success(tl("{0}已复制", "{0} copied", label));
       console.log(`已复制${label}:`, textToCopy);
     } catch (error) {
       console.error('复制失败:', error);
@@ -1414,7 +1414,7 @@ export const MiniWindow: React.FC = () => {
     try {
       const lobbyInfo = await formatLobbyInviteText(
         lobbyInvite,
-        getLanguage() === 'en' ? 'en' : 'zh'
+        !getLanguage().startsWith('zh') ? 'en' : 'zh'
       );
 
       await writeText(lobbyInfo);
@@ -1831,7 +1831,7 @@ export const MiniWindow: React.FC = () => {
                     {maxPlayers && maxPlayers > 0 ? `/${maxPlayers}` : ''})
                   </>
                 ) : (
-                  BCCL_EMBEDDED ? BCCL_MULTIPLAYER_TITLE : 'BCCL虚拟局域网联机'
+                  BCCL_EMBEDDED ? tl(BCCL_MULTIPLAYER_TITLE, 'BCCL Virtual LAN') : 'BCCL虚拟局域网联机'
                 )}
               </h3>
               <div className="mini-window-controls">
@@ -1861,7 +1861,7 @@ export const MiniWindow: React.FC = () => {
                       <motion.button
                         className="mini-control-btn new-message-btn"
                         onClick={handleNewMessageClick}
-                        title={tl(`${unreadCount} 条新消息`, `${unreadCount} new message(s)`)}
+                        title={tl("{0} 条新消息", "{0} new message(s)", unreadCount)}
                         whileHover={{ scale: 1.1 }}
                         whileTap={{ scale: 0.95 }}
                         initial={{ scale: 0 }}
@@ -2144,10 +2144,7 @@ export const MiniWindow: React.FC = () => {
                               whileTap={{ scale: 0.98 }}
                             >
                               {lobby?.useDomain && lobby?.virtualDomain
-                                ? tl(
-                                    `域名: ${lobby.virtualDomain}`,
-                                    `Domain: ${lobby.virtualDomain}`
-                                  )
+                                ? tl("域名: {0}", "Domain: {0}", lobby.virtualDomain)
                                 : `IP: ${lobby?.virtualIp || '10.126.126.1'}`}
                             </motion.button>
                           </div>
@@ -2236,14 +2233,8 @@ export const MiniWindow: React.FC = () => {
                                         setFavPlayers(recentService.getFavoritePlayers());
                                         message.success(
                                           fav
-                                            ? tl(
-                                                `已收藏队友 ${player.name}`,
-                                                `Favorited teammate ${player.name}`
-                                              )
-                                            : tl(
-                                                `已取消收藏 ${player.name}`,
-                                                `Unfavorited ${player.name}`
-                                              )
+                                            ? tl("已收藏队友 {0}", "Favorited teammate {0}", player.name)
+                                            : tl("已取消收藏 {0}", "Unfavorited {0}", player.name)
                                         );
                                       }}
                                       style={{
@@ -2274,7 +2265,7 @@ export const MiniWindow: React.FC = () => {
                                             player.useDomain && player.virtualDomain
                                               ? tl('虚拟域名', 'Virtual domain')
                                               : tl('虚拟IP', 'Virtual IP');
-                                          message.success(tl(`${label}已复制`, `${label} copied`));
+                                          message.success(tl("{0}已复制", "{0} copied", label));
                                         } catch (error) {
                                           console.error('复制失败:', error);
                                           message.error(
@@ -2291,10 +2282,7 @@ export const MiniWindow: React.FC = () => {
                                       whileTap={{ scale: 0.98 }}
                                     >
                                       {player.useDomain && player.virtualDomain
-                                        ? tl(
-                                            `域名: ${player.virtualDomain}`,
-                                            `Domain: ${player.virtualDomain}`
-                                          )
+                                        ? tl("域名: {0}", "Domain: {0}", player.virtualDomain)
                                         : `IP: ${player.virtualIp || lobby?.virtualIp || '10.126.126.1'}`}
                                     </motion.button>
                                     {(() => {
@@ -2338,10 +2326,7 @@ export const MiniWindow: React.FC = () => {
                                         const lossColor = '#ff4d4f';
                                         return (
                                           <span
-                                            title={tl(
-                                              `丢包率 ${q.lossRate}%`,
-                                              `Packet loss ${q.lossRate}%`
-                                            )}
+                                            title={tl("丢包率 {0}%", "Packet loss {0}%", q.lossRate)}
                                             style={{
                                               display: 'inline-flex',
                                               alignItems: 'center',
@@ -2383,7 +2368,7 @@ export const MiniWindow: React.FC = () => {
                                                   '虚拟IP上的聊天端口探测失败，不代表该成员已离开大厅',
                                                   'The chat-port probe over the virtual IP failed; this does not mean the member left the lobby'
                                                 )
-                                              : tl(`延迟 ${lat}ms`, `Latency ${lat}ms`)
+                                              : tl("延迟 {0}ms", "Latency {0}ms", lat)
                                           }
                                           style={{
                                             display: 'inline-flex',
@@ -2424,10 +2409,7 @@ export const MiniWindow: React.FC = () => {
                                         )
                                       }
                                       className="player-volume-slider"
-                                      title={tl(
-                                        `音量: ${Math.round(playerVolume * 100)}%`,
-                                        `Volume: ${Math.round(playerVolume * 100)}%`
-                                      )}
+                                      title={tl("音量: {0}%", "Volume: {0}%", Math.round(playerVolume * 100))}
                                       disabled={isPlayerMuted}
                                     />
                                     <span className="player-volume-value">
@@ -2443,10 +2425,7 @@ export const MiniWindow: React.FC = () => {
                                     onClick={() => {
                                       modal.confirm({
                                         title: tl('转让房主', 'Transfer Host'),
-                                        content: tl(
-                                          `确定把房主转让给 ${player.name} 吗？`,
-                                          `Transfer host privileges to ${player.name}?`
-                                        ),
+                                        content: tl("确定把房主转让给 {0} 吗？", "Transfer host privileges to {0}?", player.name),
                                         okText: tl('转让', 'Transfer'),
                                         cancelText: tl('取消', 'Cancel'),
                                         centered: true,
@@ -2468,10 +2447,7 @@ export const MiniWindow: React.FC = () => {
                                     onClick={() => {
                                       modal.confirm({
                                         title: tl('踢出玩家', 'Kick Player'),
-                                        content: tl(
-                                          `确定把 ${player.name} 移出大厅吗？`,
-                                          `Remove ${player.name} from the lobby?`
-                                        ),
+                                        content: tl("确定把 {0} 移出大厅吗？", "Remove {0} from the lobby?", player.name),
                                         okText: tl('踢出', 'Kick'),
                                         okButtonProps: { danger: true },
                                         cancelText: tl('取消', 'Cancel'),

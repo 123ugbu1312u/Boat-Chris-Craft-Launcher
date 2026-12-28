@@ -263,10 +263,7 @@ export function QuarkSupport() {
                   />
                   <span>
                     {remaining > 0
-                      ? tl(
-                          `请用夸克扫码 · ${remaining}s 后自动更新`,
-                          `Scan with Quark · refreshes in ${remaining}s`
-                        )
+                      ? tl("请用夸克扫码 · {0}s 后自动更新", "Scan with Quark · refreshes in {0}s", remaining)
                       : tl('二维码已过期，正在尝试更新', 'QR expired. Refreshing…')}
                   </span>
                 </div>

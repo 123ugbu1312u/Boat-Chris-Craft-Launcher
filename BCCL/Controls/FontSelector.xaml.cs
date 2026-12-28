@@ -127,7 +127,11 @@ public partial class FontSelector
             return;
         }
 
-        GetDefaultFont()?.Font = LocalizationFontService.BuildLaunchFontFamily();
+        if (GetDefaultFont() is { } item)
+        {
+            item.Name = Lang.Text("Common.Option.Default");
+            item.Font = LocalizationFontService.BuildLaunchFontFamily();
+        }
     }
 
     private void LoadFonts()
@@ -207,7 +211,7 @@ public partial class FontSelector
         public string Name
         {
             get;
-            init => SetField(ref field, value);
+            set => SetField(ref field, value);
         } = string.Empty;
 
         public FontFamily Font

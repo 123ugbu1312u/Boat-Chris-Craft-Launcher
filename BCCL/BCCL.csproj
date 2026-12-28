@@ -80,7 +80,7 @@
         <DefineConstants>BETA</DefineConstants>
     </PropertyGroup>
     <Target Name="BuildMissingServerLauncher" BeforeTargets="PrepareForBuild"
-            Condition="'$(MSBuildProjectName)' == 'BCCL' and !Exists('../../Temp/mslx-release/MSLX-Daemon.exe')">
+            Condition="'$(MSBuildProjectName)' == 'BCCL' and !Exists('../../Temp/mslx-release/MSLX-Daemon.zip')">
         <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)/../scripts/Packaging/Build-MSLX.ps1&quot;" />
     </Target>
     <Target Name="ValidateMicrosoftOAuthPublishConfiguration" BeforeTargets="PrepareForPublish"
@@ -145,17 +145,14 @@
         <Resource Include="Images\**" />
         <Resource Include="Resources\**" />
         <EmbeddedResource Include="metadata.json" />
-        <Content Include="../../Temp/mslx-release/MSLX-Daemon.exe" TargetPath="MSLX-Daemon.exe"
+        <Content Include="../../Temp/mslx-release/MSLX-Daemon.zip" TargetPath="MSLX-Daemon.zip"
                  CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
         <Content Include="../ThirdParty/MSLX/LICENSE.txt" TargetPath="MSLX-LICENSE.txt"
                  CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-        <!-- Give the already compressed payload its own entry so the bundler can compress BCCL.dll separately. -->
-        <Content Include="$(MCTierBundleArchive)" Condition="'$(MCTierBundleArchive)' != ''"
-                 TargetPath="BCCL.Multiplayer.Original.bundle.zip" CopyToOutputDirectory="PreserveNewest"
-                 CopyToPublishDirectory="PreserveNewest" />
         <EmbeddedResource Include="$(MCTierBundleManifest)" LogicalName="BCCL.Multiplayer.Original.bundle.json" Condition="'$(MCTierBundleManifest)' != ''" />
     </ItemGroup>
     <ItemGroup>
+        <EmbeddedResource Include="Modules/Multiplayer/Original/multiplayer.json" LogicalName="BCCL.Multiplayer.Original.bundle.json" Condition="'$(MCTierBundleManifest)' == ''" />
         <Content Include="LICENCE" />
     </ItemGroup>
     <!-- Framework-dependent apphosts cannot inflate .NET bundle entries. Only the

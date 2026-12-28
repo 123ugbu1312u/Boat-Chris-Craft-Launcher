@@ -13,6 +13,7 @@ public partial class PageSetupLauncherLanguage
     public PageSetupLauncherLanguage()
     {
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
         Loaded += PageSetupLauncherLanguage_Loaded;
     }
 
@@ -30,6 +31,8 @@ public partial class PageSetupLauncherLanguage
         Reload();
         ModAnimation.AniControlEnabled -= 1;
     }
+
+    private static void RefreshLanguage(PageSetupLauncherLanguage page) => page.Reload();
 
     public void Reload()
     {
@@ -137,7 +140,6 @@ public partial class PageSetupLauncherLanguage
 
         Config.Preference.Localization.Language = value;
         HintService.Hint(Lang.Text("Setup.Language.Changed"), HintType.Success, false);
-        Reload();
     }
 
     private void ComboUiFormatCulture_SelectionChanged(object sender, SelectionChangedEventArgs e)

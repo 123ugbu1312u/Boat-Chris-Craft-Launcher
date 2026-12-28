@@ -157,36 +157,20 @@ pub async fn send_heartbeat(
 pub async fn force_stop_easytier(state: State<'_, AppState>) -> Result<(), String> {
     log::info!("🔧 收到强制停止EasyTier进程命令");
 
+    let _transition = super::session::LOBBY_TRANSITION.lock().await;
+    clear_lobby_network(&state).await
+}
+
+async fn clear_lobby_network(state: &AppState) -> Result<(), String> {
     let core = state.core.lock().await;
     let network_service = core.get_network_service();
     let lobby_manager = core.get_lobby_manager();
-    let network_svc = network_service.lock().await;
+    drop(core);
 
-    // 调用NetworkService的stop_easytier方法
-    // 该方法已经包含了完整的清理逻辑：
-    // 1. 优雅关闭进程（SIGTERM）
-    // 2. 强制终止（taskkill /F）
-    // 3. 清理虚拟网卡
-    // 4. 刷新DNS缓存
-    match network_svc.stop_easytier().await {
-        Ok(_) => {
-            drop(network_svc);
-            // A force-stop can be invoked after a cancelled/failed lobby
-            // attempt.  EasyTier cleanup alone is insufficient: stale
-            // LobbyManager state makes the next create/join fail with
-            // AlreadyInLobby immediately.
-            lobby_manager.lock().await.force_clear_state();
-            log::info!("✅ EasyTier进程及残留大厅状态已强制清理完成");
-            Ok(())
-        }
-        Err(e) => {
-            log::warn!("⚠️ 强制停止EasyTier进程时出现警告: {}", e);
-            // 即使出现错误，也返回成功，因为可能只是没有进程在运行
-            drop(network_svc);
-            lobby_manager.lock().await.force_clear_state();
-            Ok(())
-        }
-    }
+    let result = network_service.lock().await.stop_easytier().await;
+    lobby_manager.lock().await.force_clear_state();
+    state.core.lock().await.set_state(CoreAppState::Idle).await;
+    result.map_err(|error| error.to_string())
 }
 
 /// 【#4】取消创建/加入大厅过程中的连接（强制手动停止）
@@ -197,7 +181,7 @@ pub async fn force_stop_easytier(state: State<'_, AppState>) -> Result<(), Strin
 /// start_easytier 的进程监控任务会把 is_running 置为 false，等待循环随即
 /// 返回错误，create_lobby/join_lobby 得以结束并释放锁。
 #[tauri::command]
-pub async fn cancel_lobby_connecting() -> Result<(), String> {
+pub async fn cancel_lobby_connecting(state: State<'_, AppState>) -> Result<(), String> {
     log::info!("🛑 收到取消连接命令，直接终止 easytier-core 进程以解除阻塞");
 
     #[cfg(target_os = "windows")]
@@ -221,7 +205,12 @@ pub async fn cancel_lobby_connecting() -> Result<(), String> {
             .await;
     }
 
-    log::info!("✅ 已发送终止信号给 easytier-core 进程");
+    let _transition = super::session::LOBBY_TRANSITION.lock().await;
+    // A partially joined room may already own chat, file and signaling services.
+    // A connection aborted earlier has no lobby to leave, but still needs Idle.
+    if super::session::leave_lobby(state.clone()).await.is_err() {
+        clear_lobby_network(&state).await?;
+    }
     Ok(())
 }
 

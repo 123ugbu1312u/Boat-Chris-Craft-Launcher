@@ -343,7 +343,7 @@
     <sys:String x:Key="Download.Comp.Category.PerformanceHigh">High</sys:String>
     <sys:String x:Key="Download.Comp.Category.PerformanceLow">Low</sys:String>
     <sys:String x:Key="Download.Comp.Category.PerformanceMedium">Medium</sys:String>
-    <sys:String x:Key="Download.Comp.Category.PerformancePotato">Potato</sys:String>
+    <sys:String x:Key="Download.Comp.Category.PerformancePotato">Very low</sys:String>
     <sys:String x:Key="Download.Comp.Category.PipesLogistics">Energy, Fluid, and Item Transport</sys:String>
     <sys:String x:Key="Download.Comp.Category.Realistic">Realistic</sys:String>
     <sys:String x:Key="Download.Comp.Category.Redstone">Redstone</sys:String>
@@ -949,14 +949,14 @@
     <!-- Instance.Overall.Info -->
 
     <sys:String x:Key="Instance.Overall.Info.Installed">Installed</sys:String>
-    <sys:String x:Key="Instance.Overall.Info.LaunchCount.Count">Launched {0} times</sys:String>
+    <sys:String x:Key="Instance.Overall.Info.LaunchCount.Count">Launches: {0}</sys:String>
     <sys:String x:Key="Instance.Overall.Info.LaunchCount.Never">Never launched</sys:String>
-    <sys:String x:Key="Instance.Overall.Info.LaunchCount.Title">Times launched</sys:String>
+    <sys:String x:Key="Instance.Overall.Info.LaunchCount.Title">Launch count</sys:String>
     <sys:String x:Key="Instance.Overall.Info.LoadInstanceInfoTask">Loading instance info</sys:String>
     <sys:String x:Key="Instance.Overall.Info.LoadModpackInfoTask">Loading modpack info</sys:String>
     <sys:String x:Key="Instance.Overall.Info.Loading">Loading information...</sys:String>
     <sys:String x:Key="Instance.Overall.Info.ModpackVersion">Modpack version</sys:String>
-    <sys:String x:Key="Instance.Overall.Info.Title">Properties</sys:String>
+    <sys:String x:Key="Instance.Overall.Info.Title">Instance details</sys:String>
 
     <!-- Instance.Overall.Manage -->
 
@@ -1023,7 +1023,7 @@
     <sys:String x:Key="Instance.Resource.Mod.Disabled.Message">You need to install a mod loader such as Forge, Fabric, etc. to use mods. Please go to the download page to install one.&#xA;If you have already installed a mod loader, you may have selected the wrong instance. Please switch to the correct instance.</sys:String>
     <sys:String x:Key="Instance.Resource.Mod.Disabled.SelectInstance">Select an instance</sys:String>
     <sys:String x:Key="Instance.Resource.Mod.Disabled.Title">This instance cannot install mods</sys:String>
-    <sys:String x:Key="Instance.Resource.Mod.JarInJar.Entry">Mod Relations</sys:String>
+    <sys:String x:Key="Instance.Resource.Mod.JarInJar.Entry">Mod dependencies</sys:String>
     <sys:String x:Key="Instance.Resource.Mod.JarInJar.Entry.ToolTip">View mod dependencies, missing prerequisites and bundled (Jar-in-Jar) structure</sys:String>
     <sys:String x:Key="Instance.Resource.Mod.JarInJar.Message">An overview of dependencies and bundled structure between mods. Disabling or deleting a mod will warn about affected dependencies.</sys:String>
     <sys:String x:Key="Instance.Resource.Mod.JarInJar.ParsePending.Title">Mods still loading</sys:String>
@@ -1061,7 +1061,7 @@
     <sys:String x:Key="Instance.Resource.Schematic.DownloadMod">Download Litematica</sys:String>
     <sys:String x:Key="Instance.Resource.Schematic.Unavailable.Message">You may need to install the Litematica mod first. If you have already installed one, please launch the game once.&#xA;Alternatively, you may have selected the wrong instance. Please use the instance selection button to switch instances.</sys:String>
     <sys:String x:Key="Instance.Resource.Schematic.Unavailable.Title">Schematics unavailable for this instance</sys:String>
-    <sys:String x:Key="Instance.Resource.Search.Hint">Search resources: name / description / tags</sys:String>
+    <sys:String x:Key="Instance.Resource.Search.Hint">Search by name, description or tag</sys:String>
     <sys:String x:Key="Instance.Resource.SelectAll">Select all</sys:String>
     <sys:String x:Key="Instance.Resource.SelectedCount">{0} file(s) selected</sys:String>
     <sys:String x:Key="Instance.Resource.ShareSelected">Share</sys:String>
@@ -1214,15 +1214,15 @@
     <sys:String x:Key="Instance.Saves.LoadListFailed">Failed to load save list</sys:String>
     <sys:String x:Key="Instance.Saves.OpenFileLocation">Open file location</sys:String>
     <sys:String x:Key="Instance.Saves.OpenFolder">Open saves folder</sys:String>
-    <sys:String x:Key="Instance.Saves.PasteFile">Paste clipboard file</sys:String>
+    <sys:String x:Key="Instance.Saves.PasteFile">Paste file</sys:String>
     <sys:String x:Key="Instance.Saves.PasteFolderFailed">Failed to paste save folder</sys:String>
     <sys:String x:Key="Instance.Saves.PastedCount">Pasted {0} folder(s)</sys:String>
     <sys:String x:Key="Instance.Saves.QuickActions">Quick actions</sys:String>
     <sys:String x:Key="Instance.Saves.QuickPlay">Quick launch</sys:String>
     <sys:String x:Key="Instance.Saves.RefreshUiFailed">Failed to refresh save UI</sys:String>
-    <sys:String x:Key="Instance.Saves.SaveListTitle">Save list ({0})</sys:String>
+    <sys:String x:Key="Instance.Saves.SaveListTitle">Worlds ({0})</sys:String>
     <sys:String x:Key="Instance.Saves.SearchError">Error occurred during search</sys:String>
-    <sys:String x:Key="Instance.Saves.SearchHint">Search save name</sys:String>
+    <sys:String x:Key="Instance.Saves.SearchHint">Search worlds</sys:String>
     <sys:String x:Key="Instance.Saves.SearchResultTitle">Search results ({0})</sys:String>
     <sys:String x:Key="Instance.Saves.SortBy">Sort by: {0}</sys:String>
     <sys:String x:Key="Instance.Saves.SortCreateTime">Creation time</sys:String>
@@ -1364,7 +1364,7 @@
     <!-- Instance.Setup -->
 
     <sys:String x:Key="Instance.Setup.Error.OperationFailed">An instance settings operation failed. See the details below.</sys:String>
-    <sys:String x:Key="Instance.Setup.FollowGlobal">Follow global settings</sys:String>
+    <sys:String x:Key="Instance.Setup.FollowGlobal">Use global settings</sys:String>
     <sys:String x:Key="Instance.Setup.Hint">These settings only apply to this game instance and do not affect other instances.</sys:String>
     <sys:String x:Key="Instance.Setup.Initialize.Success">Instance settings initialized!</sys:String>
     <sys:String x:Key="Instance.Setup.Memory.Used">Memory used</sys:String>
@@ -1602,8 +1602,8 @@
     <sys:String x:Key="Launch.Home.Instance.InstallingCannotSetup">The current instance is being installed and cannot be configured!</sys:String>
     <sys:String x:Key="Launch.Home.Instance.Loading">Loading, please wait</sys:String>
     <sys:String x:Key="Launch.Home.Instance.NotFound">No instance available</sys:String>
-    <sys:String x:Key="Launch.Home.InstanceSettings">Properties</sys:String>
-    <sys:String x:Key="Launch.Home.SelectInstance">Selection</sys:String>
+    <sys:String x:Key="Launch.Home.InstanceSettings">Settings</sys:String>
+    <sys:String x:Key="Launch.Home.SelectInstance">Instances</sys:String>
     <sys:String x:Key="Launch.Home.VersionList.Loading">Getting version list...</sys:String>
 
     <!-- Launch.Homepage -->
@@ -1873,13 +1873,13 @@
     <sys:String x:Key="News.Error">Unable to load news. Check your connection and refresh.</sys:String>
     <sys:String x:Key="News.Stale">Refresh failed. Showing previously loaded news.</sys:String>
     <sys:String x:Key="Main.Title.GameLog">Launch log</sys:String>
-    <sys:String x:Key="Main.Title.InstanceSelect">Selection</sys:String>
+    <sys:String x:Key="Main.Title.InstanceSelect">Select instance</sys:String>
     <sys:String x:Key="Main.Title.InstanceSetup">Properties - {0}</sys:String>
     <sys:String x:Key="Main.Title.ResourceDownload">Resource download - {0}</sys:String>
     <sys:String x:Key="Main.Title.SaveManagement">Save management - {0}</sys:String>
     <sys:String x:Key="Main.Title.TaskManager">Task manager</sys:String>
     <sys:String x:Key="Main.UpdateLog.Empty">Welcome!</sys:String>
-    <sys:String x:Key="Main.UpdateLog.FullChangelog">Full changelog</sys:String>
+    <sys:String x:Key="Main.UpdateLog.FullChangelog">View full changelog</sys:String>
     <sys:String x:Key="Main.UpdateLog.Title">BCCL has been updated to {0} {1}</sys:String>
     <sys:String x:Key="Main.HomepageReset.Title">Homepage preset setting has been reset</sys:String>
     <sys:String x:Key="Main.HomepageReset.Content">The homepage preset setting has been reset due to the launcher update.&#xA;Please go to Settings - Personalization and select the preset again.</sys:String>
@@ -2413,11 +2413,11 @@
     <sys:String x:Key="Select.Instance.Loading">Getting instance list...</sys:String>
     <sys:String x:Key="Select.Instance.OpenFolder">Folder</sys:String>
     <sys:String x:Key="Select.Instance.Search.EmptyInput">Please enter search content.</sys:String>
-    <sys:String x:Key="Select.Instance.Search.Hint">Search game instances</sys:String>
+    <sys:String x:Key="Select.Instance.Search.Hint">Search instances</sys:String>
     <sys:String x:Key="Select.Instance.Search.NoHiddenResult">No hidden instances matching "{0}" were found.</sys:String>
     <sys:String x:Key="Select.Instance.Search.NoResult">No instances matching "{0}" were found.</sys:String>
     <sys:String x:Key="Select.Instance.Search.ToolTip">Enter instance name or [game version] [mod loader] to search.</sys:String>
-    <sys:String x:Key="Select.Instance.Settings">Properties</sys:String>
+    <sys:String x:Key="Select.Instance.Settings">Instance settings</sys:String>
 
     <!-- Select.Instance.Card -->
 
@@ -2552,8 +2552,8 @@
     <sys:String x:Key="Setup.GameManage.Error.InitFailed">Failed to initialize game management settings</sys:String>
     <sys:String x:Key="Setup.GameManage.Initialized">Game management settings have been initialized!</sys:String>
     <sys:String x:Key="Setup.GameManage.Source.File">File download source</sys:String>
-    <sys:String x:Key="Setup.GameManage.Source.PreferOfficialThenMirror">Prefer official sources, fallback to mirrors when slow</sys:String>
-    <sys:String x:Key="Setup.GameManage.Source.Title">Game resources</sys:String>
+    <sys:String x:Key="Setup.GameManage.Source.PreferOfficialThenMirror">Prefer the official source and switch to a mirror if it’s slow</sys:String>
+    <sys:String x:Key="Setup.GameManage.Source.Title">Resource downloads</sys:String>
     <sys:String x:Key="Setup.GameManage.Source.UseMirror">Prefer mirror sources</sys:String>
     <sys:String x:Key="Setup.GameManage.Source.UseOfficial">Prefer official sources</sys:String>
     <sys:String x:Key="Setup.GameManage.Source.Version">Version list source</sys:String>
@@ -2608,7 +2608,7 @@
     <sys:String x:Key="Setup.GameManage.Download.SpeedLimit">Speed limit</sys:String>
     <sys:String x:Key="Setup.GameManage.Download.SpeedLimit.ToolTip">Set a download speed cap to prevent other programs that depend on the internet from freezing during downloads.</sys:String>
     <sys:String x:Key="Setup.GameManage.Download.TargetFolder">Target folder</sys:String>
-    <sys:String x:Key="Setup.GameManage.Download.TargetFolder.Hint">Go to Launch → Selection → Folder list to change the download target folder.&#xA;Right-click a folder or game instance to open the corresponding folder.</sys:String>
+    <sys:String x:Key="Setup.GameManage.Download.TargetFolder.Hint">Change the destination under Workspace → Instances → Folders. Right-click a folder or instance to open its location.</sys:String>
     <sys:String x:Key="Setup.GameManage.Download.Threads">Max concurrent connections</sys:String>
     <sys:String x:Key="Setup.GameManage.Download.Threads.TooManyWarning.Confirm">I see</sys:String>
     <sys:String x:Key="Setup.GameManage.Download.Threads.TooManyWarning.Message">A high connection limit can lead to severe lag or even stricter throttling strategies from the server.&#xA;64 connections are usually sufficient. Do not set it higher unless you know what you are doing!</sys:String>
@@ -2630,8 +2630,8 @@
     <sys:String x:Key="Setup.Java.AddFailed">Failed to add Java to the list.</sys:String>
     <sys:String x:Key="Setup.Java.Added">Java added!</sys:String>
     <sys:String x:Key="Setup.Java.AlreadyExists">This Java already exists, so it does not need to be added again...</sys:String>
-    <sys:String x:Key="Setup.Java.AutoSelect.Info">Java auto mode: automatically selects the appropriate Java based on game requirements.</sys:String>
-    <sys:String x:Key="Setup.Java.AutoSelect.Title">Auto select</sys:String>
+    <sys:String x:Key="Setup.Java.AutoSelect.Info">Automatically choose a compatible Java version for the game.</sys:String>
+    <sys:String x:Key="Setup.Java.AutoSelect.Title">Choose automatically</sys:String>
     <sys:String x:Key="Setup.Java.DeselectBeforeDisable">Please deselect this Java as default before disabling it.</sys:String>
     <sys:String x:Key="Setup.Java.Detail.ToolTip">Details</sys:String>
     <sys:String x:Key="Setup.Java.Disable">Disable this Java</sys:String>
@@ -2782,7 +2782,7 @@
     <sys:String x:Key="Setup.Launch.Options.Visibility.CloseImmediately.Warning.Title">Reminder</sys:String>
     <sys:String x:Key="Setup.Launch.Options.Visibility.HideAndCloseOnExit">Hide after game starts, close automatically after game exits</sys:String>
     <sys:String x:Key="Setup.Launch.Options.Visibility.HideAndReopenOnExit">Hide after game starts, reopen after game exits</sys:String>
-    <sys:String x:Key="Setup.Launch.Options.Visibility.KeepUnchanged">Keep unchanged after game starts</sys:String>
+    <sys:String x:Key="Setup.Launch.Options.Visibility.KeepUnchanged">Leave unchanged</sys:String>
     <sys:String x:Key="Setup.Launch.Options.Visibility.Label">Launcher visibility</sys:String>
     <sys:String x:Key="Setup.Launch.Options.Visibility.Minimize">Minimize after game starts</sys:String>
 
@@ -2806,7 +2806,7 @@
     <sys:String x:Key="Setup.Left.Item.Java">Java</sys:String>
     <sys:String x:Key="Setup.Left.Item.Launch">Launch</sys:String>
     <sys:String x:Key="Setup.Left.Item.Log">Logs</sys:String>
-    <sys:String x:Key="Setup.Left.Item.Misc">Miscellaneous</sys:String>
+    <sys:String x:Key="Setup.Left.Item.Misc">Other settings</sys:String>
     <sys:String x:Key="Setup.Left.Item.Ui">Personalization</sys:String>
     <sys:String x:Key="Setup.Left.Item.Update">Updates</sys:String>
 
@@ -3113,7 +3113,7 @@
     <sys:String x:Key="Setup.Update.Changelog.Placeholder">BCCL 2.14.0 brings a refreshing new design, several Pigeon smart features, and a delightful cross-instance workflow to boost your productivity.</sys:String>
     <sys:String x:Key="Setup.Update.Changelog.Title">About this update</sys:String>
     <sys:String x:Key="Setup.Update.Changelog.Unavailable">No changelog available...</sys:String>
-    <sys:String x:Key="Setup.Update.Changelog.View">Full changelog</sys:String>
+    <sys:String x:Key="Setup.Update.Changelog.View">View changelog</sys:String>
     <sys:String x:Key="Setup.Update.CheckAgain">Check again</sys:String>
     <sys:String x:Key="Setup.Update.CheckFailed">Failed to check for updates</sys:String>
     <sys:String x:Key="Setup.Update.Checking">Checking for updates...</sys:String>
@@ -3122,7 +3122,7 @@
     <sys:String x:Key="Setup.Update.DotNetMissing.Title">Launcher update - missing runtime</sys:String>
     <sys:String x:Key="Setup.Update.Error.NetworkFailed">Unable to retrieve latest version information. Please check your network connection.</sys:String>
     <sys:String x:Key="Setup.Update.Install">Download and install</sys:String>
-    <sys:String x:Key="Setup.Update.Latest">Already up to date</sys:String>
+    <sys:String x:Key="Setup.Update.Latest">You’re up to date.</sys:String>
     <sys:String x:Key="Setup.Update.MirrorChyanCdk.Get">Get CDK</sys:String>
     <sys:String x:Key="Setup.Update.MirrorChyanCdk.Label">MirrorChyan CDK</sys:String>
     <sys:String x:Key="Setup.Update.MirrorChyanCdk.ToolTip">MirrorChyan (mirrorchyan.com) is a paid third-party application distribution platform that provides high-speed download sources in China.&#xA;This is an optional service. Leaving the CDK blank does not affect normal use or updates.&#xA;If you have a MirrorChyan CDK, you can provide it to BCCL, and the launcher will prioritize its high-speed download source for software updates. This can also help reduce pressure on the community update server...</sys:String>
@@ -3375,7 +3375,7 @@
     <sys:String x:Key="Tools.Test.Error.OperationFailed">A test utility operation failed. See the details below.</sys:String>
     <sys:String x:Key="Tools.Test.LaunchCount.Message">BCCL has launched games for you {0} times.</sys:String>
     <sys:String x:Key="Tools.Test.LaunchCount.Title">View launch count</sys:String>
-    <sys:String x:Key="Tools.Test.ServerQuery.Title">Check server</sys:String>
+    <sys:String x:Key="Tools.Test.ServerQuery.Title">Server status</sys:String>
     <sys:String x:Key="Tools.Test.Title">Utilities</sys:String>
 
     <!-- Tools.Test.Achievement -->
@@ -3414,7 +3414,7 @@
     <sys:String x:Key="Tools.Test.Clean.ConfirmMessage">About to clean game logs, error reports, caches, and other files.&#xA;These folders should not contain important files, but are you sure you want to continue?&#xA;&#xA;BCCL will restart automatically after cleanup.</sys:String>
     <sys:String x:Key="Tools.Test.Clean.ConfirmTitle">Confirm cleanup</sys:String>
     <sys:String x:Key="Tools.Test.Clean.NoFiles">No files to clean!</sys:String>
-    <sys:String x:Key="Tools.Test.Clean.Title">Clean game junk</sys:String>
+    <sys:String x:Key="Tools.Test.Clean.Title">Clean up game files</sys:String>
     <sys:String x:Key="Tools.Test.Clean.ToolTip">Clean BCCL cache, Minecraft logs, crash reports, and other junk files</sys:String>
     <sys:String x:Key="Tools.Test.Clean.WaitForDownload">Please wait for all downloads to complete before cleaning...</sys:String>
 
@@ -3447,7 +3447,7 @@
     <sys:String x:Key="Tools.Test.Luck.Rating60">Not bad, not bad</sys:String>
     <sys:String x:Key="Tools.Test.Luck.Rating90">Overwhelmingly positive!</sys:String>
     <sys:String x:Key="Tools.Test.Luck.Rating95">So close to 100...</sys:String>
-    <sys:String x:Key="Tools.Test.Luck.Title">Today's luck</sys:String>
+    <sys:String x:Key="Tools.Test.Luck.Title">Today’s luck</sys:String>
 
     <!-- Tools.Test.Shortcut -->
 
@@ -3468,7 +3468,7 @@
     <sys:String x:Key="Tools.Test.Skin.PlayerName">Player name</sys:String>
     <sys:String x:Key="Tools.Test.Skin.Save">Save skin</sys:String>
     <sys:String x:Key="Tools.Test.Skin.Saved">Player {0}'s skin saved!</sys:String>
-    <sys:String x:Key="Tools.Test.Skin.Title">Download a player's official skin</sys:String>
+    <sys:String x:Key="Tools.Test.Skin.Title">Download a player’s skin</sys:String>
     <sys:String x:Key="Tools.Test.Skin.TooFrequent">Skin fetch has been rate-limited. Please try again in 5 minutes!</sys:String>
 
     <!-- Update -->
@@ -3677,6 +3677,8 @@
     <sys:String x:Key="Tools.Capture.SaveAs">Save as</sys:String>
     <sys:String x:Key="Tools.Capture.ShareQQ">Share via QQ</sys:String>
     <sys:String x:Key="Tools.Capture.ShareWeChat">Share via WeChat</sys:String>
+    <sys:String x:Key="Tools.Test.Sponsor">Sponsor</sys:String>
+    <sys:String x:Key="Tools.Test.Alipay">Alipay</sys:String>
     <sys:String x:Key="Tools.Capture.WeChat">WeChat</sys:String>
     <sys:String x:Key="Tools.Capture.SavedCopy">Saved a copy as {0}.</sys:String>
     <sys:String x:Key="Tools.Capture.Copied">File copied. Paste it in {0}.</sys:String>
@@ -3695,8 +3697,15 @@
     <sys:String x:Key="Setup.Ui.Glass.Load.GpuUnavailable">unavailable, effects reduced</sys:String>
     <sys:String x:Key="Setup.Ui.Glass.Load.Sampling">Measuring CPU and GPU load…</sys:String>
     <sys:String x:Key="Setup.Ui.Glass.Load.Failed">Load data unavailable, effects reduced</sys:String>
+    <sys:String x:Key="Multiplayer.Init">Set up multiplayer</sys:String>
+    <sys:String x:Key="Multiplayer.ConfirmInit">Multiplayer needs an additional component. Download it now?</sys:String>
+    <sys:String x:Key="Multiplayer.Downloading">Downloading multiplayer component… {0}%</sys:String>
+    <sys:String x:Key="Multiplayer.OfflineHint">Retry to download, or drag the multiplayer .gz file from the official website into the launcher.</sys:String>
+    <sys:String x:Key="Multiplayer.DownloadFailed">Download failed. Try again or drag the .gz file from the official website into the launcher.</sys:String>
+    <sys:String x:Key="Multiplayer.Installed">Multiplayer is ready.</sys:String>
+    <sys:String x:Key="Multiplayer.InvalidPackage">Could not install multiplayer. Check that the file is complete and matches this launcher version.</sys:String>
     <sys:String x:Key="Main.Multiplayer.Preparing">Preparing multiplayer…</sys:String>
-    <sys:String x:Key="Main.Multiplayer.Detached">BCCL Virtual LAN is open in a separate window.</sys:String>
+    <sys:String x:Key="Main.Multiplayer.Detached">Multiplayer is open in a separate window.</sys:String>
     <sys:String x:Key="Main.Multiplayer.ShowWindow">Show multiplayer window</sys:String>
     <sys:String x:Key="Main.Multiplayer.Window.Minimize">Minimize</sys:String>
     <sys:String x:Key="Main.Multiplayer.Window.Maximize">Maximize</sys:String>
@@ -3709,4 +3718,162 @@
     <sys:String x:Key="Tools.Capture.Hotkey.Invalid">Use a Ctrl or Alt combination, or press F1–F11 or F13–F24 on its own.</sys:String>
     <sys:String x:Key="Tools.Capture.Hotkey.Conflict">This shortcut is in use or reserved by Windows. Choose another one.</sys:String>
     <sys:String x:Key="Tools.Capture.Hotkey.Unavailable">{0} (unavailable)</sys:String>
+
+    <sys:String x:Key="Multiplayer.WindowTitle">BCCL Virtual LAN</sys:String>
+    <sys:String x:Key="Download.Groups.Automatic">Automatic install</sys:String>
+    <sys:String x:Key="Download.Groups.Community">Community resources</sys:String>
+    <sys:String x:Key="Download.Groups.Java">Java downloads</sys:String>
+    <sys:String x:Key="Download.Groups.Jdk">Java Development Kit</sys:String>
+    <sys:String x:Key="Download.Groups.Manual">Manual install</sys:String>
+    <sys:String x:Key="Multiplayer.Intro">Play together in the same world</sys:String>
+    <sys:String x:Key="Multiplayer.IntroHint">Create a room or enter a friend’s room name to join.</sys:String>
+    <sys:String x:Key="Multiplayer.Offline">Not connected</sys:String>
+    <sys:String x:Key="Multiplayer.CopyInvitation">Copy invitation</sys:String>
+    <sys:String x:Key="Multiplayer.Leave">Leave lobby</sys:String>
+    <sys:String x:Key="Multiplayer.Cancel">Cancel connection</sys:String>
+    <sys:String x:Key="Multiplayer.Details">Connection details</sys:String>
+    <sys:String x:Key="Multiplayer.Mode">How would you like to play?</sys:String>
+    <sys:String x:Key="Multiplayer.Create">Create lobby</sys:String>
+    <sys:String x:Key="Multiplayer.HostHint">Host a game and invite friends</sys:String>
+    <sys:String x:Key="Multiplayer.Join">Join lobby</sys:String>
+    <sys:String x:Key="Multiplayer.JoinHint">Enter a room name or use an invitation</sys:String>
+    <sys:String x:Key="Multiplayer.Back">Back</sys:String>
+    <sys:String x:Key="Multiplayer.Room">Room name</sys:String>
+    <sys:String x:Key="Multiplayer.NameHint">Leave blank to generate a name</sys:String>
+    <sys:String x:Key="Multiplayer.CheckName">Availability is checked automatically.</sys:String>
+    <sys:String x:Key="Multiplayer.Password">Room password (optional)</sys:String>
+    <sys:String x:Key="Multiplayer.PasswordHint">Leave blank to let anyone with the room name join.</sys:String>
+    <sys:String x:Key="Multiplayer.Port">Minecraft game port</sys:String>
+    <sys:String x:Key="Multiplayer.PortHint">Enter the port shown in the game</sys:String>
+    <sys:String x:Key="Multiplayer.PortHelp">Open your world to LAN in Minecraft, then enter the displayed port here.</sys:String>
+    <sys:String x:Key="Multiplayer.Invite">Join via invitation link (optional)</sys:String>
+    <sys:String x:Key="Multiplayer.InviteHint">Invitation link or full invitation text</sys:String>
+    <sys:String x:Key="Multiplayer.InviteHelp">Click Join lobby to read the name and password from the invitation.</sys:String>
+    <sys:String x:Key="Multiplayer.ShareHelp">Copy the invitation and share it with friends. No separate account is required.</sys:String>
+    <sys:String x:Key="Multiplayer.Settings">Connection settings (defaults recommended)</sys:String>
+    <sys:String x:Key="Multiplayer.Nickname">Nickname</sys:String>
+    <sys:String x:Key="Multiplayer.Connection">Connection mode</sys:String>
+    <sys:String x:Key="Multiplayer.Recommended">Minecraft (recommended, no administrator rights needed to join)</sys:String>
+    <sys:String x:Key="Multiplayer.Virtual">Full virtual LAN (requires system permission)</sys:String>
+    <sys:String x:Key="Multiplayer.Node">Server node</sys:String>
+    <sys:String x:Key="Multiplayer.NodeHelp">Use the same node as your friends. Invitations can fill this in automatically.</sys:String>
+    <sys:String x:Key="Multiplayer.LocalPort">Local game port</sys:String>
+    <sys:String x:Key="Multiplayer.LocalHelp">Only change this when hosting a game. Hosting requires administrator rights. Joining requires them only in full virtual LAN mode.</sys:String>
+    <sys:String x:Key="Multiplayer.Protect">Check and protect room names (recommended)</sys:String>
+    <sys:String x:Key="Multiplayer.ProtectHelp">Checks for duplicate names among rooms online on this service. Turn this off for older BCCL versions or direct networks to skip the check.</sys:String>
+    <sys:String x:Key="Multiplayer.Connect">Connect to a friend’s game</sys:String>
+    <sys:String x:Key="Multiplayer.Waiting">Waiting for friends…</sys:String>
+    <sys:String x:Key="Multiplayer.SelectHost">1. Select the host</sys:String>
+    <sys:String x:Key="Multiplayer.EnterPort">2. Enter the game port provided by the host</sys:String>
+    <sys:String x:Key="Multiplayer.ManualAddress">Enter the host address manually</sys:String>
+    <sys:String x:Key="Multiplayer.AddressHint">Host virtual IPv4 address</sys:String>
+    <sys:String x:Key="Multiplayer.Play">Connect</sys:String>
+    <sys:String x:Key="Multiplayer.CopyAddress">Copy game address</sys:String>
+    <sys:String x:Key="Multiplayer.DirectConnect">3. In Minecraft, open Multiplayer → Direct Connection and enter the generated address.</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Title">More features</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Hint">Chat, share files, make voice calls or share your screen in the lobby.</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Join">Create or join a lobby first.</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Required">These features require BCCL Beta 0.1.0 or later in the same lobby. Files are only downloaded when you accept them.</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Status">Microphone off · Screen sharing off · No remote access granted</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Stop">Stop voice, screen sharing and remote control</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Start">Select a feature to get started.</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Permission">Allowing this gives the other person control of your primary display. Press Ctrl+Alt+F12 or click Stop to revoke access immediately. Access expires after 15 minutes.</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Allow">Allow this session</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Deny">Deny</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Chat"> Chat </sys:String>
+    <sys:String x:Key="Multiplayer.Extras.History">Messages are kept only for this launcher session.&#10;</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Input">Type a message and press Enter to send</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Send">Send</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Files"> File sharing </sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Share">Share files with friends in the lobby</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.ShareHelp">Select files for friends to receive here. Leaving the lobby stops sharing. Downloads are verified and existing files are preserved.</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Select">Select files to share</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.StopSharing">Stop sharing all files</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Empty">No files shared yet.</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Received">Files shared by friends</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Receive">Receive selected files</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Cancel">Cancel all downloads</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Folder">Open downloads folder</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Voice"> Voice chat </sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Talk">Chat while playing</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Audio">Start listening, then enable your microphone as needed. The default Windows audio devices are used. Headphones are recommended.</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Listen">Start listening</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Mic">Enable microphone</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.AudioHint">Switching pages turns off the microphone and listening.</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Remote"> Screen and remote control </sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Screen">Screen sharing</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.ScreenHelp">Share the primary display with all connected BCCL members in the lobby. The target is 60 FPS. Performance depends on your device and network. Switching pages stops sharing and control.</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.StartScreen">Share my screen</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Revoke">Revoke all control permissions</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Watch">View a friend’s screen</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.WatchHelp">Select a member and wait for them to share their screen.</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.Request">Request remote control</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.StopControl">Stop remote control</sys:String>
+    <sys:String x:Key="Multiplayer.Extras.ControlHelp">Once permission is granted, click the screen to use your mouse and keyboard. Windows permission prompts cannot be controlled remotely.</sys:String>
+    <sys:String x:Key="Multiplayer.Left.Lobby">Lobby</sys:String>
+    <sys:String x:Key="Multiplayer.Left.Play">Play with friends</sys:String>
+    <sys:String x:Key="Multiplayer.Left.Extras">More features</sys:String>
+    <sys:String x:Key="Multiplayer.Left.Features">Chat, files, voice and screen</sys:String>
+    <sys:String x:Key="Multiplayer.Left.Steps">Three steps to play together</sys:String>
+    <sys:String x:Key="Multiplayer.Left.Guide">Create or join a lobby&#10;Invite friends and wait for them&#10;Connect and play</sys:String>
+    <sys:String x:Key="Multiplayer.Left.Hint">Switching pages keeps you connected. Closing the launcher disconnects you.</sys:String>
+    <sys:String x:Key="Setup.Proxy.Example">e.g. http://127.0.0.1:1080/</sys:String>
+    <sys:String x:Key="Setup.Update.SourceTitle">Update source</sys:String>
+    <sys:String x:Key="Setup.Update.GitCode">GitCode</sys:String>
+    <sys:String x:Key="Setup.Update.GitHub">GitHub</sys:String>
+    <sys:String x:Key="Setup.Update.Official">BCCL website</sys:String>
+    <sys:String x:Key="Setup.Update.ChannelTitle">Update channel</sys:String>
+    <sys:String x:Key="Setup.Update.ReleaseChannel">Stable releases</sys:String>
+    <sys:String x:Key="Setup.Update.BetaChannel">Beta releases</sys:String>
+    <sys:String x:Key="Setup.Update.Device">Device information</sys:String>
+    <sys:String x:Key="Setup.Update.OS">Operating system</sys:String>
+    <sys:String x:Key="Setup.Update.Disk">Storage</sys:String>
+    <sys:String x:Key="Setup.Update.Detect">Scan again</sys:String>
+    <sys:String x:Key="Setup.Update.Estimate">Estimated for vanilla Minecraft Java Edition at a render distance of 16 chunks without shaders. Actual frame rates vary by scene.</sys:String>
+    <sys:String x:Key="Tools.Server.Launcher">Server launcher</sys:String>
+    <sys:String x:Key="Tools.Server.Detached">The server launcher is open in a separate window</sys:String>
+    <sys:String x:Key="Tools.Server.Show">Show server window</sys:String>
+    <sys:String x:Key="Tools.Server.Opening">Opening server launcher…</sys:String>
+    <sys:String x:Key="Tools.Server.Reconnect">Reconnect</sys:String>
+    <sys:String x:Key="Download.Jdk.Title">Java downloads</sys:String>
+    <sys:String x:Key="Download.Jdk.Full">Download the full JDK (Windows x64)</sys:String>
+    <sys:String x:Key="Download.Jdk.Refresh">Refresh versions</sys:String>
+    <sys:String x:Key="Download.Jdk.Loading">Loading versions…</sys:String>
+    <sys:String x:Key="Download.Jdk.Cancel">Cancel download</sys:String>
+    <sys:String x:Key="Download.Jdk.Select">Select Java version</sys:String>
+    <sys:String x:Key="Download.Jdk.Refreshing">Refreshing the official version list…</sys:String>
+    <sys:String x:Key="Download.Jdk.Location">Choose a folder for Java {0}. A Java{0} subfolder will be created.</sys:String>
+    <sys:String x:Key="Download.Jdk.Exists">{0}&#10;&#10;This folder already exists. Choose another folder.</sys:String>
+    <sys:String x:Key="Download.Jdk.Unable">Cannot install Java</sys:String>
+    <sys:String x:Key="Download.Jdk.Provider">Full JDK for Java {0}&#10;Install to: {1}&#10;&#10;Choose a distribution. Oracle is the default. OpenJDK uses Eclipse Temurin. The chosen provider’s terms apply to downloads and use.</sys:String>
+    <sys:String x:Key="Download.Jdk.Confirm">Confirm Java download</sys:String>
+    <sys:String x:Key="Download.Jdk.Default">Oracle (default)</sys:String>
+    <sys:String x:Key="Download.Jdk.Fetching">Getting package information…</sys:String>
+    <sys:String x:Key="Download.Jdk.Oracle">Oracle download</sys:String>
+    <sys:String x:Key="Download.Jdk.Fallback">Use OpenJDK</sys:String>
+    <sys:String x:Key="Download.Jdk.Website">Open Oracle website</sys:String>
+    <sys:String x:Key="Download.Jdk.Opened">Sign in on the Oracle website to download Java or select OpenJDK instead.</sys:String>
+    <sys:String x:Key="Download.Jdk.Cancelled">Download canceled.</sys:String>
+    <sys:String x:Key="Download.Jdk.Undetected">Could not detect the new Java installation.</sys:String>
+    <sys:String x:Key="Download.Jdk.Installed">Java {0} was installed at {1} and added to the Java manager.</sys:String>
+    <sys:String x:Key="Download.Jdk.Manual">Java was installed at {0}. Automatic detection failed. Add it manually in Java settings. {1}</sys:String>
+    <sys:String x:Key="Download.Jdk.Timeout">The download was canceled or timed out. Select a version to try again.</sys:String>
+    <sys:String x:Key="Download.Jdk.Failed">Installation failed: </sys:String>
+    <sys:String x:Key="Setup.Update.CheckingHardware">Estimating Minecraft performance…</sys:String>
+    <sys:String x:Key="Setup.Update.Performance">Estimated Minecraft performance  ·  {0}</sys:String>
+    <sys:String x:Key="Setup.Update.HardwareError">Device scan failed. Try again.</sys:String>
+    <sys:String x:Key="Tools.Server.Window">BCCL Server</sys:String>
+    <sys:String x:Key="Tools.Server.Error">Cannot connect to the server launcher. Check the local service and WebView2 runtime.</sys:String>
+    <sys:String x:Key="Multiplayer.Reopen">Reopen multiplayer</sys:String>
+    <sys:String x:Key="Multiplayer.PrepareError">Could not prepare multiplayer: </sys:String>
+    <sys:String x:Key="Setup.Device.NoData">Not enough information. Scan again.</sys:String>
+    <sys:String x:Key="Setup.Device.Slow">Low performance</sys:String>
+    <sys:String x:Key="Setup.Device.Good">Smooth</sys:String>
+    <sys:String x:Key="Setup.Device.Fair">Limited performance</sys:String>
+    <sys:String x:Key="Setup.Device.Unknown">Unknown</sys:String>
+    <sys:String x:Key="Setup.Device.Unreadable">{0}  Unreadable</sys:String>
+    <sys:String x:Key="Setup.Device.Disk">{0}  {1} GB total  ·  {2} GB free</sys:String>
+    <sys:String x:Key="Setup.Device.Memory">{0} GB  ·  {1} GB available at scan time</sys:String>
+    <sys:String x:Key="Setup.Device.Threads">{0}  ·  {1} logical processors</sys:String>
+    <sys:String x:Key="Workbench.Brand">BCCL  /  WORKSPACE</sys:String>
 </ResourceDictionary>

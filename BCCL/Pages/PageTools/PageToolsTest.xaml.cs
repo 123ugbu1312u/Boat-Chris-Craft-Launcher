@@ -471,6 +471,14 @@ public partial class PageToolsTest
         return Lang.Text(key);
     }
 
+    private void BtnSponsor_Click(object sender, MouseButtonEventArgs e)
+    {
+        var content = (FrameworkElement)((DataTemplate)Resources["SponsorCodes"]).LoadContent();
+        var dialog = CapturePicker.CreateDialog(Window.GetWindow(this), content, Lang.Text("Tools.Test.Sponsor"));
+        dialog.Width = Math.Min(600, SystemParameters.WorkArea.Width);
+        dialog.ShowDialog();
+    }
+
     // 启动计数显示
     private void BtnLaunchCount_Click(object sender, MouseButtonEventArgs e)
     {

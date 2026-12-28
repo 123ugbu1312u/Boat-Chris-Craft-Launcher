@@ -14,7 +14,10 @@ async function fixture(embedded, stored, systemLanguage) {
   } });
   try {
     const result = await build({
-      entryPoints: [fileURLToPath(new URL('../src/i18n/index.ts', import.meta.url))],
+      stdin: {
+        contents: "export * from './index'; export { default } from './index'; export * from './lobby';",
+        resolveDir: fileURLToPath(new URL('../src/i18n/', import.meta.url)), loader: 'ts',
+      },
       bundle: true, format: 'esm', write: false,
       define: { 'import.meta.env.VITE_BCCL_EMBEDDED': JSON.stringify(embedded ? '1' : '0') },
       plugins: [{ name: 'headless-language', setup(builder) {
@@ -56,9 +59,25 @@ test('embedded Chinese launcher overrides both stored English and English WebVie
 test('embedded language follows live launcher changes and falls back to Chinese for untranslated cultures', async () => {
   const { api, close } = await fixture(true, 'zh', 'zh-CN');
   try {
-    for (const [culture, expected] of [['en-US', 'en'], ['zh-TW', 'zh'], ['en-GB', 'en'], ['ja-JP', 'zh'], ['fr-FR', 'zh']]) {
+    for (const [culture, expected] of [['en-US', 'en'], ['zh-TW', 'zh-TW'], ['en-GB', 'en'], ['ja-JP', 'ja'], ['fr-FR', 'fr'], ['es-ES', 'es'], ['zh-CN', 'zh'], ['xx', 'zh']]) {
       api.synchronizeHostLanguage(culture);
       assert.equal(api.getLanguage(), expected);
+    }
+  } finally { close(); }
+});
+
+test('translated lobby labels and dynamic messages follow the host without a reload', async () => {
+  const { api, close } = await fixture(true, 'en', 'zh-CN');
+  try {
+    for (const [culture, create] of [
+      ['ja-JP', 'ロビーを作成'], ['fr-FR', 'Créer un salon'],
+      ['es-ES', 'Crear sala'], ['zh-TW', '建立大廳'],
+    ]) {
+      api.synchronizeHostLanguage(culture);
+      assert.equal(api.default.t('lobby.create'), create);
+      assert.equal(api.tl('创建大厅', 'Create Lobby'), create);
+      assert.match(api.tl('查看 {0}', 'View {0}', 'Map.zip'), /Map\.zip/);
+      assert.match(api.default.t('roomTools.remaining', { count: 15 }), /15/);
     }
   } finally { close(); }
 });
@@ -84,5 +103,26 @@ test('standalone language preferences remain independent of the launcher', async
     api.setLanguagePreference('zh');
     assert.equal(api.getLanguage(), 'zh');
     assert.equal(api.getLanguagePreference(), 'zh');
+  } finally { close(); }
+});
+
+test('lobby messages and known node labels follow the launcher without renaming custom nodes', async () => {
+  const { api, close } = await fixture(true, 'zh', 'zh-CN');
+  try {
+    const busy = '大厅正在连接或已连接，请先退出当前大厅';
+    for (const code of ['en-US', 'en-GB', 'es-ES', 'fr-FR', 'ja-JP', 'zh-TW']) {
+      api.synchronizeHostLanguage(code);
+      assert.notEqual(api.lobbyErrorText('Error: ' + busy), 'Error: ' + busy);
+      assert.equal(api.lobbyErrorText('timeout'), 'timeout');
+      assert.equal(api.displayNodeName('阿里云-上海', 'tcp://custom'), '阿里云-上海');
+      for (const [name, address] of [
+        ['阿里云-上海', 'tcp://8.133.218.210:25565'],
+        ['青云香港节点', 'wss://mctiers.pmhs.top:443'],
+        ['上海火山云', 'tcp://et1.fuis.top:11010'],
+      ]) {
+        if (!code.startsWith('zh')) assert.notEqual(api.displayNodeName(name, address), name);
+      }
+      assert.ok(!api.tl('系统默认下载目录（BCCL虚拟局域网联机）', 'System default download folder (BCCL Virtual LAN)').includes('虚拟局域网联机'));
+    }
   } finally { close(); }
 });

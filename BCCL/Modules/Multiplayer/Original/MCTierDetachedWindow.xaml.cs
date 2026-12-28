@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Interop;
 using System.Windows.Threading;
-using BCCL.Core.App.Localization;
 using static BCCL.Multiplayer.Original.MCTierEmbeddedSession;
 
 namespace BCCL.Multiplayer.Original;
@@ -18,8 +17,8 @@ internal partial class MCTierDetachedWindow : Window
     internal MCTierDetachedWindow()
     {
         InitializeComponent();
-        SetLabel(MinimizeButton, Lang.Text("Main.Multiplayer.Window.Minimize"));
-        SetLabel(CloseButton, Lang.Text("Common.Action.Close"));
+        SetLabel(MinimizeButton, "Main.Multiplayer.Window.Minimize");
+        SetLabel(CloseButton, "Common.Action.Close");
         StateChanged += (_, _) => RefreshMaximizeButton();
         RefreshMaximizeButton();
     }
@@ -27,9 +26,21 @@ internal partial class MCTierDetachedWindow : Window
     internal MCTierDetachedWindow(MCTierWindowHost owner) : this()
     {
         Workspace.Child = new MCTierWindowHost(owner);
+        Activated += ModMain.frmMain.WindowStateChanged;
+        Deactivated += ModMain.frmMain.WindowStateChanged;
+        StateChanged += ModMain.frmMain.WindowStateChanged;
+        Closed += ModMain.frmMain.WindowStateChanged;
+        bool foreground = false;
         var shareTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(160), DispatcherPriority.Background,
             (_, _) =>
             {
+                // WebView2 can take foreground focus without a WPF activation event.
+                var active = HasWallpaperFocus;
+                if (foreground != active)
+                {
+                    foreground = active;
+                    ModMain.frmMain.WindowStateChanged(this, EventArgs.Empty);
+                }
                 var isSharing = owner.IsSharing;
                 if (sharing == isSharing) return;
                 sharing = isSharing;
@@ -40,6 +51,17 @@ internal partial class MCTierDetachedWindow : Window
     }
 
     internal MCTierWindowHost Surface => (MCTierWindowHost)Workspace.Child;
+
+    internal bool HasWallpaperFocus
+    {
+        get
+        {
+            if (!IsVisible || WindowState == WindowState.Minimized) return false;
+            if (IsActive) return true;
+            var foreground = Native.GetForegroundWindow();
+            return foreground != 0 && Native.GetAncestor(foreground, 2) == new WindowInteropHelper(this).Handle;
+        }
+    }
 
     internal void BringToFront(Action restoreFocus)
     {
@@ -58,17 +80,17 @@ internal partial class MCTierDetachedWindow : Window
         }, DispatcherPriority.Input);
     }
 
-    private static void SetLabel(FrameworkElement button, string label)
+    private static void SetLabel(FrameworkElement button, string key)
     {
-        button.ToolTip = label;
-        AutomationProperties.SetName(button, label);
+        button.SetResourceReference(FrameworkElement.ToolTipProperty, key);
+        button.SetResourceReference(AutomationProperties.NameProperty, key);
     }
 
     private void RefreshMaximizeButton()
     {
         var restore = fullscreen || WindowState == WindowState.Maximized;
         MaximizeButton.Content = FindResource(restore ? "RestoreGlyph" : "MaximizeGlyph");
-        SetLabel(MaximizeButton, Lang.Text(restore ? "Main.Multiplayer.Window.Restore" : "Main.Multiplayer.Window.Maximize"));
+        SetLabel(MaximizeButton, restore ? "Main.Multiplayer.Window.Restore" : "Main.Multiplayer.Window.Maximize");
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e)

@@ -6,6 +6,38 @@ public static class ModVideoBack
     public static bool inBackground = false; // 窗口是否在其他窗口后面
     internal static bool IsPlaying => !isMinimized && !inBackground && (!IsGaming || ForcePlay);
 
+    // Only the detached WebView needs to decode while the launcher is minimized.
+    private static readonly System.Diagnostics.Stopwatch detachedClock = new();
+    private static TimeSpan detachedStart, loopLength;
+    internal static TimeSpan Position => detachedClock.IsRunning
+        ? TimeSpan.FromTicks((detachedStart + detachedClock.Elapsed).Ticks % loopLength.Ticks)
+        : ModMain.frmMain?.VideoBack.Position ?? TimeSpan.Zero;
+
+    internal static void SyncPlayback()
+    {
+        if (ModMain.frmMain is not { } form) return;
+        var video = form.VideoBack;
+        if (video.Source is null) return;
+        if (IsPlaying && form.WindowState == System.Windows.WindowState.Minimized &&
+            video.NaturalDuration.HasTimeSpan && video.NaturalDuration.TimeSpan > TimeSpan.Zero)
+        {
+            if (detachedClock.IsRunning) return;
+            video.Pause();
+            detachedStart = video.Position;
+            loopLength = video.NaturalDuration.TimeSpan;
+            detachedClock.Restart();
+            return;
+        }
+        if (detachedClock.IsRunning)
+        {
+            var position = Position;
+            detachedClock.Reset();
+            video.Position = position;
+        }
+        if (IsPlaying) video.Play();
+        else video.Pause();
+    }
+
     public static bool IsGaming // 判断用户是否在游戏中
     {
         get => field;
@@ -90,7 +122,7 @@ public static class ModVideoBack
                 if (!IsGaming || ForcePlay)
                     try
                     {
-                        ModMain.frmMain.VideoBack.Play();
+                        SyncPlayback();
                         GlassBackdrop.Invalidate();
                         ModBase.Log("[UI] 已开始视频背景播放");
                     }
@@ -110,6 +142,8 @@ public static class ModVideoBack
         {
             try
             {
+                VideoWallpaper.ClearRequest();
+                detachedClock.Reset();
                 ModMain.frmMain.VideoBack.Source = null;
                 ModMain.frmMain.VideoBack.Stop();
                 ModMain.frmMain.VideoBack.Position = TimeSpan.Zero;
@@ -136,7 +170,7 @@ public static class ModVideoBack
                 if (ModMain.frmMain.VideoBack.Source is not null)
                     try
                     {
-                        ModMain.frmMain.VideoBack.Pause();
+                        SyncPlayback();
                         GlassBackdrop.Invalidate();
                         ModBase.Log("[UI] 已暂停视频背景播放");
                     }
@@ -153,7 +187,7 @@ public static class ModVideoBack
                 try
                 {
                     if (ModMain.frmSetupUI is not null) ModMain.frmSetupUI.BtnBackgroundRefresh.IsEnabled = false;
-                    ModMain.frmMain.VideoBack.Pause();
+                    SyncPlayback();
                     GlassBackdrop.Invalidate();
                     ModBase.Log("[UI] 已暂停视频背景播放");
                 }

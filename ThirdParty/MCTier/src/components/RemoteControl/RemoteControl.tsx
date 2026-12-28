@@ -111,10 +111,7 @@ export const RemoteControl: React.FC = () => {
         title: tl('远程控制请求', 'Remote Control Request'),
         content: (
           <div style={{ whiteSpace: 'pre-line', lineHeight: 1.6 }}>
-            {tl(
-              `${fromName} 请求远程控制你的设备。\n\n· 用途：接受后对方可实时看到你的屏幕并操作你的设备，你可随时点「停止被控」结束。\n· 风险提示：请仅在信任的人之间使用，避免屏幕上出现银行、验证码、隐私等敏感信息。\n· 禁止用途：严禁用于偷窥、窃取信息、非法控制等行为，违者自负法律责任。`,
-              `${fromName} requests to remotely control your device.\n\n- Purpose: they will see your screen in real time and operate your device; you can click "Stop" anytime.\n- Risk: use only with people you trust; avoid showing bank info, verification codes or private data on screen.\n- Prohibited: spying, stealing information or unauthorized control are strictly forbidden; violators bear legal liability.`
-            )}
+            {tl("{0} 请求远程控制你的设备。\n\n· 用途：接受后对方可实时看到你的屏幕并操作你的设备，你可随时点「停止被控」结束。\n· 风险提示：请仅在信任的人之间使用，避免屏幕上出现银行、验证码、隐私等敏感信息。\n· 禁止用途：严禁用于偷窥、窃取信息、非法控制等行为，违者自负法律责任。", "{0} requests to remotely control your device.\n\n- Purpose: they will see your screen in real time and operate your device; you can click \"Stop\" anytime.\n- Risk: use only with people you trust; avoid showing bank info, verification codes or private data on screen.\n- Prohibited: spying, stealing information or unauthorized control are strictly forbidden; violators bear legal liability.", fromName)}
           </div>
         ),
         okText: tl('接受', 'Accept'),
@@ -291,7 +288,7 @@ export const RemoteControl: React.FC = () => {
       {controlledBy && (
         <div className="rc-banner rc-controlled">
           <span className="rc-dot" />
-          {tl(`${controlledBy} 正在远程控制你的设备`, `${controlledBy} is controlling your device`)}
+          {tl("{0} 正在远程控制你的设备", "{0} is controlling your device", controlledBy)}
           <button className="rc-banner-btn danger" onClick={stop}>{tl('停止被控', 'Stop')}</button>
         </div>
       )}
@@ -301,7 +298,7 @@ export const RemoteControl: React.FC = () => {
         <div className="rc-viewer">
           <div className="rc-viewer-bar">
             <span className="rc-viewer-title">
-              {tl(`正在控制 ${controllerPeer} 的设备`, `Controlling ${controllerPeer}'s device`)}
+              {tl("正在控制 {0} 的设备", "Controlling {0}'s device", controllerPeer)}
             </span>
             <span className="rc-viewer-hint">
               {gameMouse ? (pointerLocked ? tl('游戏鼠标已锁定 · Esc 释放鼠标', 'Game mouse locked · Esc to release') : tl('点击画面锁定鼠标 · 适用于 Minecraft 等 3D 游戏（双方需 3.8.0）', 'Click video to lock · For 3D games (both peers need 3.8.0)')) : tl('鼠标键盘将直接操作对方设备', 'Your mouse & keyboard control the remote device')}

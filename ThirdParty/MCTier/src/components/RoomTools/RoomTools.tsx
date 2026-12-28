@@ -64,7 +64,7 @@ export const RoomTools: React.FC<RoomToolsProps> = ({ visible, onClose, onOpenWo
     const sum = rolls.reduce((a, b) => a + b, 0);
     const localText = count > 1
       ? `${count}d${sides}: ${rolls.join(' + ')} = ${sum}`
-      : tl(`d${sides}：${rolls[0]} 点`, `d${sides}: ${rolls[0]} points`);
+      : tl("d{0}：{1} 点", "d{0}: {1} points", sides, rolls[0]);
     setLastRoll(localText);
 
     if (broadcast) {
@@ -72,14 +72,8 @@ export const RoomTools: React.FC<RoomToolsProps> = ({ visible, onClose, onOpenWo
       try {
         const playerName = myName;
         const content = count > 1
-          ? tl(
-              `🎲 ${playerName} 掷出 ${count}d${sides}：${rolls.join(' + ')} = ${sum}`,
-              `🎲 ${playerName} rolled ${count}d${sides}: ${rolls.join(' + ')} = ${sum}`,
-            )
-          : tl(
-              `🎲 ${playerName} 掷出了 ${rolls[0]} 点（d${sides}）`,
-              `🎲 ${playerName} rolled ${rolls[0]} points (d${sides})`,
-            );
+          ? tl("🎲 {0} 掷出 {1}d{2}：{3} = {4}", "🎲 {0} rolled {1}d{2}: {3} = {4}", playerName, count, sides, rolls.join(' + '), sum)
+          : tl("🎲 {0} 掷出了 {1} 点（d{2}）", "🎲 {0} rolled {1} points (d{2})", playerName, rolls[0], sides);
         if (currentPlayerId) {
           const optimistic: ChatMessage = {
             id: `msg-${currentPlayerId}-${Date.now()}`,

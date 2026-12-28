@@ -780,7 +780,7 @@ export const FileShareManagerNew: React.FC = () => {
         const tempZipPath = await invoke<string>('get_file_share_download_path', { fileName: zipFileName });
         const newTask: DownloadTask = {
           id: taskId,
-          fileName: tl(`批量下载 (${selectedFileList.length} 个文件)`, `Batch download (${selectedFileList.length} files)`),
+          fileName: tl("批量下载 ({0} 个文件)", "Batch download ({0} files)", selectedFileList.length),
           fileSize: 0, // 未知大小
           downloaded: 0,
           status: 'downloading',
@@ -841,7 +841,7 @@ export const FileShareManagerNew: React.FC = () => {
                 ...task, 
                 status: 'completed' as const, 
                 speed: 0,
-                fileName: tl(`${selectedFileList.length} 个文件`, `${selectedFileList.length} files`), // 更新显示名称
+                fileName: tl("{0} 个文件", "{0} files", selectedFileList.length), // 更新显示名称
                 savePath: saveDir // 【修复】更新为实际的解压目录，而不是临时ZIP路径
               } : task
             ));
@@ -1154,7 +1154,7 @@ export const FileShareManagerNew: React.FC = () => {
                               <div className="status-icon compress-icon" title={tl('先压后发', 'Compress before send')}>📦</div>
                             )}
                             {remoteShare.share.expire_time && (
-                              <div className="status-icon expiry-icon" title={tl(`有效期至 ${new Date(remoteShare.share.expire_time * 1000).toLocaleString()}`, `Expires at ${new Date(remoteShare.share.expire_time * 1000).toLocaleString()}`)}>⏰</div>
+                              <div className="status-icon expiry-icon" title={tl("有效期至 {0}", "Expires at {0}", new Date(remoteShare.share.expire_time * 1000).toLocaleString())}>⏰</div>
                             )}
                           </div>
                         </motion.div>
@@ -1252,7 +1252,7 @@ export const FileShareManagerNew: React.FC = () => {
                           size="large"
                           icon={<DownloadIcon size={18} />}
                           onClick={handleBatchDownload}
-                          title={tl(`下载选中 (${selectedFiles.size})`, `Download selected (${selectedFiles.size})`)}
+                          title={tl("下载选中 ({0})", "Download selected ({0})", selectedFiles.size)}
                           style={{
                             width: 48,
                             height: 48,

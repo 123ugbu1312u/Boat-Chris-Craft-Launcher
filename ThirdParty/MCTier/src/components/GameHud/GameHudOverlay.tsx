@@ -110,7 +110,7 @@ export const GameHudOverlay: React.FC = () => {
     });
     let unLang: (() => void) | undefined;
     listen<string>('mctier-lang-changed', (e) => {
-      const lang = e.payload === 'en' ? 'en' : 'zh';
+      const lang = e.payload;
       void import('../../i18n').then(({ applyLanguageLocal }) => {
         applyLanguageLocal(lang);
       });

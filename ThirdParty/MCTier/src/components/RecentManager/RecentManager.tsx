@@ -91,7 +91,7 @@ export const RecentManager: React.FC<RecentManagerProps> = ({ visible, onClose, 
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 600 }}>{l.name}</div>
                 <div className="recent-item-meta" style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>
-                  {l.playerName ? tl(`玩家：${l.playerName} · `, `Player: ${l.playerName} · `) : ''}{formatTime(l.lastJoined)}
+                  {l.playerName ? tl("玩家：{0} · ", "Player: {0} · ", l.playerName) : ''}{formatTime(l.lastJoined)}
                 </div>
               </div>
               <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -115,7 +115,7 @@ export const RecentManager: React.FC<RecentManagerProps> = ({ visible, onClose, 
             <div
               key={p.name}
               className="recent-player-item"
-              title={`${formatTime(p.lastSeen)} · ${tl(`共 ${p.count} 次`, `${p.count} sessions`)}`}
+              title={`${formatTime(p.lastSeen)} · ${tl("共 {0} 次", "{0} sessions", p.count)}`}
               style={{
                 border: '1px solid rgba(255,255,255,0.12)',
                 borderRadius: 16,

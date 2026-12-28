@@ -109,14 +109,11 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
       setActiveCategory(category);
       const skipped = selected.length - imported;
       if (imported === selected.length) {
-        showFeedback('success', tl(`已导入 ${imported} 个表情`, `Imported ${imported} emoji`));
+        showFeedback('success', tl("已导入 {0} 个表情", "Imported {0} emoji", imported));
       } else if (imported > 0) {
         showFeedback(
           'warning',
-          tl(
-            `已导入 ${imported} 个，${skipped} 个因格式、大小或容量限制被跳过`,
-            `Imported ${imported}; ${skipped} skipped due to format, size, or capacity limits`
-          )
+          tl("已导入 {0} 个，{1} 个因格式、大小或容量限制被跳过", "Imported {0}; {1} skipped due to format, size, or capacity limits", imported, skipped)
         );
       } else {
         showFeedback(
@@ -388,7 +385,7 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
               <button
                 className="emoji-manage-button"
                 type="button"
-                aria-label={tl(`管理 ${emoji.name}`, `Manage ${emoji.name}`)}
+                aria-label={tl("管理 {0}", "Manage {0}", emoji.name)}
                 onClick={(event) => {
                   event.stopPropagation();
                   beginEmojiManagement(emoji);
@@ -419,10 +416,7 @@ export const EmojiPicker: React.FC<EmojiPickerProps> = ({ onSelect }) => {
                   />
                 </div>
                 <span>
-                  {tl(
-                    `已准备 ${builtinProgress.downloaded} / ${builtinProgress.total}`,
-                    `${builtinProgress.downloaded} / ${builtinProgress.total} extracted`
-                  )}
+                  {tl("已准备 {0} / {1}", "{0} / {1} extracted", builtinProgress.downloaded, builtinProgress.total)}
                 </span>
               </>
             )}

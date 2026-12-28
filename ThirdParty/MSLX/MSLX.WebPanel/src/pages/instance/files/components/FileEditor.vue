@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { ref, watch, computed, onMounted, onUnmounted } from 'vue';
 import { Codemirror } from 'vue-codemirror';
 import { oneDark } from '@codemirror/theme-one-dark';
@@ -67,7 +68,7 @@ const handleFormat = async () => {
       plugins = [parserHtml];
       break;
     default:
-      MessagePlugin.warning('该文件类型暂不支持自动格式化');
+      MessagePlugin.warning(panelText('该文件类型暂不支持自动格式化'));
       return;
   }
 
@@ -83,11 +84,11 @@ const handleFormat = async () => {
     });
 
     code.value = formatted;
-    MessagePlugin.success('格式化成功');
+    MessagePlugin.success(panelText('格式化成功'));
   } catch (error: any) {
     console.error(error);
     // 语法错误
-    MessagePlugin.error(`格式化失败: 请检查语法错误\n${error.message.split('\n')[0]}`);
+    MessagePlugin.error(panelText('格式化失败: 请检查语法错误\n{0}', error.message.split('\n')[0]));
   }
 };
 
@@ -288,8 +289,8 @@ watch(
   >
     <template #header>
       <div class="flex items-center gap-2">
-        <span>正在编辑: {{ fileName }}</span>
-        <span v-if="dirty" class="w-2 h-2 rounded-full bg-[var(--td-warning-color)]" title="未保存修改"></span>
+        <span>{{ panelText('正在编辑:') }} {{ fileName }}</span>
+        <span v-if="dirty" class="w-2 h-2 rounded-full bg-[var(--td-warning-color)]" :title="panelText('未保存修改')"></span>
       </div>
     </template>
 
@@ -299,7 +300,7 @@ watch(
       >
         <codemirror
           v-model="code"
-          placeholder="文件内容为空..."
+          :placeholder="panelText('文件内容为空...')"
           :style="{ height: '60vh', fontSize: '14px' }"
           :autofocus="true"
           :indent-with-tab="true"
@@ -311,8 +312,8 @@ watch(
       <div
         class="flex justify-end items-center gap-4 px-1 text-[11.5px] font-mono text-[var(--td-text-color-secondary)] tracking-wider"
       >
-        <span>行数: {{ code.split('\n').length }}</span>
-        <span>长度: {{ code.length }}</span>
+        <span>{{ panelText('行数:') }} {{ code.split('\n').length }}</span>
+        <span>{{ panelText('长度:') }} {{ code.length }}</span>
         <span class="text-[var(--color-primary)] font-medium bg-[var(--color-primary)]/10 px-1.5 py-0.5 rounded">
           {{ isDarkMode ? 'Dark Mode' : 'Light Mode' }}
         </span>
@@ -328,7 +329,7 @@ watch(
             class="!rounded-lg hover:!bg-zinc-100 dark:hover:!bg-zinc-800"
             @click="handleFormat"
           >
-            自动格式化
+            {{ panelText('自动格式化') }}
           </t-button>
         </div>
 
@@ -339,7 +340,7 @@ watch(
             class="!rounded-lg hover:!bg-zinc-100 dark:hover:!bg-zinc-800"
             @click="handleClose"
           >
-            取消
+            {{ panelText('取消') }}
           </t-button>
           <t-button
             theme="default"
@@ -347,10 +348,10 @@ watch(
             :loading="props.loading"
             @click="handleConfirm(false)"
           >
-            保存
+            {{ panelText('保存') }}
           </t-button>
           <t-button theme="primary" class="!rounded-lg shadow-sm" :loading="props.loading" @click="handleConfirm(true)">
-            保存并关闭
+            {{ panelText('保存并关闭') }}
           </t-button>
         </div>
       </div>
@@ -359,18 +360,18 @@ watch(
 
   <t-dialog
     v-model:visible="showCloseConfirm"
-    header="存在未保存的修改"
+    :header="panelText('存在未保存的修改')"
     width="420px"
     attach="body"
     :close-on-overlay-click="false"
     :close-on-esc-keydown="false"
   >
-    <div class="text-[var(--td-text-color-secondary)] py-2">关闭编辑器前，请选择如何处理未保存的修改。</div>
+    <div class="text-[var(--td-text-color-secondary)] py-2">{{ panelText('关闭编辑器前，请选择如何处理未保存的修改。') }}</div>
     <template #footer>
       <div class="flex justify-end gap-2">
-        <t-button variant="outline" theme="default" class="!rounded-lg" @click="showCloseConfirm = false">取消</t-button>
-        <t-button variant="outline" theme="default" class="!rounded-lg" @click="handleDiscard">放弃修改</t-button>
-        <t-button theme="primary" class="!rounded-lg shadow-sm" :loading="props.loading" @click="handleSaveAndClose">保存并关闭</t-button>
+        <t-button variant="outline" theme="default" class="!rounded-lg" @click="showCloseConfirm = false">{{ panelText('取消') }}</t-button>
+        <t-button variant="outline" theme="default" class="!rounded-lg" @click="handleDiscard">{{ panelText('放弃修改') }}</t-button>
+        <t-button theme="primary" class="!rounded-lg shadow-sm" :loading="props.loading" @click="handleSaveAndClose">{{ panelText('保存并关闭') }}</t-button>
       </div>
     </template>
   </t-dialog>

@@ -13,6 +13,7 @@ public partial class PageDownloadOptiFine
         Initialized += (_, _) => LoaderInit();
         Loaded += (_, _) => Init();
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
         BtnWeb.Click += BtnWeb_Click;
     }
 
@@ -24,6 +25,11 @@ public partial class PageDownloadOptiFine
     private void Init()
     {
         PanBack.ScrollToHome();
+    }
+
+    private static void RefreshLanguage(PageDownloadOptiFine page)
+    {
+        if (page.PanMain.Children.Count > 0) page.Load_OnFinish();
     }
 
     private void Load_OnFinish()

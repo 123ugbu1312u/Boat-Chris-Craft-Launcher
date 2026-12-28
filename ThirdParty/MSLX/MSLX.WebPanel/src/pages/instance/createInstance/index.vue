@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { onMounted, ref, watch } from 'vue';
 import QuickMode from './components/QuickMode.vue';
 import CustomMode from './components/CustomMode.vue';
@@ -133,23 +134,23 @@ const handleNodeChange = () => {};
       <div class="flex items-center gap-3">
         <div class="flex flex-col">
           <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none tracking-tight">
-            创建服务端实例
+            {{ panelText('创建服务端实例') }}
           </h2>
           <span class="text-xs text-[var(--td-text-color-secondary)] mt-1.5 font-medium"
-            >选择适合您的部署模式，快速建立或深度定制您的 Minecraft 服务器</span
+            >{{ panelText('选择适合您的部署模式，快速建立或深度定制您的 Minecraft 服务器') }}</span
           >
         </div>
       </div>
 
       <div class="flex items-center shrink-0 gap-3">
         <node-switcher @change="handleNodeChange" />
-        <t-button theme="danger" variant="outline" size="small" @click="restartCreation">重新创建</t-button>
+        <t-button theme="danger" variant="outline" size="small" @click="restartCreation">{{ panelText('重新创建') }}</t-button>
         <t-radio-group v-model="value" variant="default-filled">
-          <t-radio-button :value="1">快速模式</t-radio-button>
-          <t-radio-button :value="2">上传整合包</t-radio-button>
-          <t-radio-button :value="3">基岩版</t-radio-button>
+          <t-radio-button :value="1">{{ panelText('快速模式') }}</t-radio-button>
+          <t-radio-button :value="2">{{ panelText('上传整合包') }}</t-radio-button>
+          <t-radio-button :value="3">{{ panelText('基岩版') }}</t-radio-button>
           <t-radio-button :value="4">MCDR</t-radio-button>
-          <t-radio-button :value="10">自定义模式</t-radio-button>
+          <t-radio-button :value="10">{{ panelText('自定义模式') }}</t-radio-button>
         </t-radio-group>
       </div>
     </div>

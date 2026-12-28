@@ -32,7 +32,7 @@ export const PublicPlaza: React.FC<PublicPlazaProps> = ({ visible, onClose, onJo
       const list = await fetchPublicLobbies(signalingServer);
       setLobbies(list);
     } catch (e) {
-      message.error(tl(`获取公开大厅失败：${e}`, `Failed to fetch public lobbies: ${e}`));
+      message.error(tl("获取公开大厅失败：{0}", "Failed to fetch public lobbies: {0}", e));
       setLobbies([]);
     } finally {
       setLoading(false);

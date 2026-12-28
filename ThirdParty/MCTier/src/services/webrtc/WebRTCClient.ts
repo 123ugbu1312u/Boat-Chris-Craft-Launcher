@@ -413,7 +413,7 @@ export class WebRTCClient {
         this.audioDiagnostic('ice-discovery-error', '', String(error));
         // The backend already waits for Windows to install the virtual address.
         // Continuing without this route silently strands every native-mic call.
-        throw new Error(tl(`实时语音网络初始化失败：${String(error)}，请重新加入大厅`, `Voice network initialization failed: ${String(error)}. Please rejoin the lobby.`));
+        throw new Error(tl("实时语音网络初始化失败：{0}，请重新加入大厅", "Voice network initialization failed: {0}. Please rejoin the lobby.", String(error)));
       }
       lobbySessionCoordinator.assertCurrent(activeTicket);
       // 预取版本号：注册消息在 onopen 同步回调中发送，无法 await（见 src/services/version/appVersion.ts）
@@ -472,7 +472,7 @@ export class WebRTCClient {
       // 清理已创建的资源
       if (lobbySessionCoordinator.isCurrent(activeTicket)) await this.cleanup();
       const detail = error instanceof Error ? error.message : String(error);
-      throw new Error(tl(`无法连接大厅: ${detail}`, `Failed to connect to the lobby: ${detail}`));
+      throw new Error(tl("无法连接大厅: {0}", "Failed to connect to the lobby: {0}", detail));
     }
   }
 

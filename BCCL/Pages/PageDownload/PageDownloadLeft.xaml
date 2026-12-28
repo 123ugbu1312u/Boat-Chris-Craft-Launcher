@@ -52,7 +52,7 @@
                           Margin="0,12,6,12">
         <!-- Keep a gutter for the overlay scrollbar even when there is nothing to scroll. -->
         <local:MyRevealStackPanel x:Name="PanItem" UseLayoutRounding="True" Margin="0,0,11,0">
-            <Expander x:Name="GroupAutomatic" Header="自动安装" IsExpanded="True" Style="{StaticResource DownloadSectionStyle}" />
+            <Expander x:Name="GroupAutomatic" Header="{DynamicResource Download.Groups.Automatic}" IsExpanded="True" Style="{StaticResource DownloadSectionStyle}" />
 
             <local:MyListItem x:Name="ItemInstall" Checked="True" IsScaleAnimationEnabled="False" Type="RadioBox"
                               Check="PageCheck"
@@ -70,7 +70,7 @@
                 </local:MyListItem.Buttons>
             </local:MyListItem>
 
-            <Expander x:Name="GroupCommunity" Header="社区资源" IsExpanded="True" Style="{StaticResource DownloadSectionStyle}" />
+            <Expander x:Name="GroupCommunity" Header="{DynamicResource Download.Groups.Community}" IsExpanded="True" Style="{StaticResource DownloadSectionStyle}" />
             <local:MyListItem x:Name="ItemMod" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="2"
                               Check="PageCheck"
                               MinPaddingRight="35" Height="36" VerticalAlignment="Top"
@@ -169,9 +169,9 @@
                 </local:MyListItem.Buttons>
             </local:MyListItem>
 
-            <Expander x:Name="GroupJava" Header="Java 下载器" IsExpanded="True" Style="{StaticResource DownloadSectionStyle}" />
-            <local:MyListItem x:Name="ItemJava" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="19" Check="PageCheck" Height="40" Title="Java 完整开发工具包" SvgIcon="lucide/coffee" />
-            <Expander x:Name="GroupManual" Header="手动安装" IsExpanded="False" Style="{StaticResource DownloadSectionStyle}" />
+            <Expander x:Name="GroupJava" Header="{DynamicResource Download.Groups.Java}" IsExpanded="True" Style="{StaticResource DownloadSectionStyle}" />
+            <local:MyListItem x:Name="ItemJava" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="19" Check="PageCheck" Height="40" Title="{DynamicResource Download.Groups.Jdk}" SvgIcon="lucide/coffee" />
+            <Expander x:Name="GroupManual" Header="{DynamicResource Download.Groups.Manual}" IsExpanded="False" Style="{StaticResource DownloadSectionStyle}" />
             <local:MyListItem x:Name="ItemClient" IsScaleAnimationEnabled="False" Type="RadioBox" Tag="9"
                               Check="PageCheck"
                               MinPaddingRight="35" Height="36" VerticalAlignment="Top"

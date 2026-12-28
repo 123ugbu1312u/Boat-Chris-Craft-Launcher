@@ -22,15 +22,18 @@ public class ExportOption : DependencyObject
         nameof(Description), typeof(string), typeof(ExportOption)
     );
 
+    public string TitleKey { get; set; }
+    public string DescriptionKey { get; set; }
+
     public string Title
     {
-        get => (string)GetValue(TitleProperty);
+        get => TitleKey is null ? (string)GetValue(TitleProperty) : Lang.Text(TitleKey);
         set => SetValue(TitleProperty, value);
     }
 
     public string Description
     {
-        get => (string)GetValue(DescriptionProperty);
+        get => DescriptionKey is null ? (string)GetValue(DescriptionProperty) : Lang.Text(DescriptionKey);
         set => SetValue(DescriptionProperty, value);
     }
 
@@ -55,6 +58,7 @@ public partial class PageInstanceExport : IRefreshable
     public PageInstanceExport()
     {
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
         Loaded += (_, _) => PageInstanceExport_Loaded();
         CardOptions.MouseLeftButtonDown += CardOptions_MouseLeftButtonDown;
         BtnAdvancedExport.Click += ExportConfig;
@@ -76,6 +80,14 @@ public partial class PageInstanceExport : IRefreshable
         if ((currentVersion ?? "") != (PageInstanceLeft.McInstance.PathInstance ?? ""))
             RefreshAll(); // 切换到了另一个实例，重置页面
         ModAnimation.AniControlEnabled -= 1;
+    }
+
+    private Run? gameDescription;
+
+    private static void RefreshLanguage(PageInstanceExport page)
+    {
+        if (page.IsLoaded && page.gameDescription is not null)
+            page.gameDescription.Text = PageInstanceLeft.McInstance.GetDefaultDescription();
     }
 
     public void RefreshAll()
@@ -395,9 +407,17 @@ public partial class PageInstanceExport : IRefreshable
             var targetOption = GetExportOption(CheckBox);
             // 名称与简介
             CheckBox.Inlines.Clear();
-            CheckBox.Inlines.Add(new Run(targetOption.Title));
+            var title = new Run(targetOption.Title);
+            if (targetOption.TitleKey is not null) title.SetResourceReference(Run.TextProperty, targetOption.TitleKey);
+            CheckBox.Inlines.Add(title);
             if (!string.IsNullOrEmpty(targetOption.Description))
-                CheckBox.Inlines.Add(new Run("   " + targetOption.Description) { Foreground = ThemeManager.colorGray5 });
+            {
+                CheckBox.Inlines.Add(new Run("   "));
+                var description = new Run(targetOption.Description) { Foreground = ThemeManager.colorGray5 };
+                if (targetOption.DescriptionKey is not null) description.SetResourceReference(Run.TextProperty, targetOption.DescriptionKey);
+                if (CheckBox == CheckOptionsBasic) gameDescription = description;
+                CheckBox.Inlines.Add(description);
+            }
             // 可见性、默认勾选
             if (string.IsNullOrEmpty(targetOption.Rules) && string.IsNullOrEmpty(targetOption.ShowRules))
             {

@@ -1,5 +1,9 @@
 use super::shared::*;
 
+// Cancellation interrupts the process first, then waits for the command that
+// owns the connection to finish publishing its state before clearing it.
+pub(super) static LOBBY_TRANSITION: Mutex<()> = Mutex::const_new(());
+
 /// Open a user-supplied web URL with the operating system's default browser.
 /// Chat links are deliberately handled here instead of through the shell
 /// plugin's fixed-domain allowlist: the URL is parsed and constrained to HTTP(S)
@@ -76,6 +80,8 @@ pub async fn create_lobby(
 ) -> Result<Lobby, String> {
     let password = crate::modules::secret_store::resolve(&password)?;
     require_secure_signaling(&signaling_server)?;
+    let _transition = LOBBY_TRANSITION.try_lock()
+        .map_err(|_| "大厅正在连接或已连接，请先退出当前大厅".to_string())?;
     log::info!(
         "收到创建大厅命令: name={}, player={}, player_id={}, signaling_server={}, use_domain={:?}",
         name,
@@ -265,6 +271,8 @@ pub async fn join_lobby(
 ) -> Result<Lobby, String> {
     let password = crate::modules::secret_store::resolve(&password)?;
     require_secure_signaling(&signaling_server)?;
+    let _transition = LOBBY_TRANSITION.try_lock()
+        .map_err(|_| "大厅正在连接或已连接，请先退出当前大厅".to_string())?;
     log::info!(
         "收到加入大厅命令: name={}, player={}, player_id={}, signaling_server={}, use_domain={:?}",
         name,

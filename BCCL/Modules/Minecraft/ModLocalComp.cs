@@ -15,7 +15,7 @@ namespace BCCL;
 
 public static class ModLocalComp
 {
-    private const int localModCacheVersion = 7;
+    private const int localModCacheVersion = 8; // Store resource keys instead of localized category names.
 
     private static readonly Lazy<HashCache> _hashCache = new(() =>
         new HashCache(ModBase.pathTemp + @"Cache\HashCache.db"));
@@ -502,39 +502,14 @@ public static class ModLocalComp
         {
             get
             {
-                if (field is null)
+                if (IsFolder) return [Lang.Text("Instance.Resource.Item.FolderTag")];
+                return System.IO.Path.GetExtension(RawPath).ToLowerInvariant() switch
                 {
-                    field = new List<string>();
-                    if (IsFolder)
-                    {
-                        field.Add("文件夹");
-                    }
-                    else
-                    {
-                        var extension = System.IO.Path.GetExtension(RawPath).ToLower();
-                        switch (extension ?? "")
-                        {
-                            case ".litematic":
-                            {
-                                field.Add("原理图");
-                                break;
-                            }
-                            case ".schem":
-                            case ".schematic":
-                            {
-                                field.Add("Schematic结构");
-                                break;
-                            }
-                            case ".nbt":
-                            {
-                                field.Add("原版结构");
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                return field;
+                    ".litematic" => [Lang.Text("Download.Comp.Type.Schematic")],
+                    ".schem" or ".schematic" => [Lang.Text("Instance.Resource.Item.Schematic.FileType.Mcedit")],
+                    ".nbt" => [Lang.Text("Instance.Resource.Item.Schematic.FileType.Nbt")],
+                    _ => []
+                };
             }
         }
 

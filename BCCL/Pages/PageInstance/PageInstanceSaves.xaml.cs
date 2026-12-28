@@ -26,6 +26,7 @@ public partial class PageInstanceSaves : IRefreshable
     public PageInstanceSaves()
     {
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
         fileSystemRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100d) };
         searchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100d) };
         Loaded += PageSetupLaunch_Loaded;
@@ -142,6 +143,13 @@ public partial class PageInstanceSaves : IRefreshable
         PanBack.ScrollToHome();
         LoadFileList();
         ModAnimation.AniControlEnabled -= 1;
+    }
+
+    private static void RefreshLanguage(PageInstanceSaves page)
+    {
+        if (!page.IsLoaded) return;
+        page.BtnSort.Text = Lang.Text("Instance.Saves.SortBy", page.GetSortName(page._currentSortMethod));
+        page.RefreshUI();
     }
 
     private void RefreshUI()

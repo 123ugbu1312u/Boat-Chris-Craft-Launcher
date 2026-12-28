@@ -178,9 +178,7 @@ public partial class PageComp
             field = value;
             BtnSearchInstallModPack.Visibility =
                 value == ModComp.CompType.ModPack ? Visibility.Visible : Visibility.Collapsed;
-            loader.name = Lang.Text("Download.Comp.List.Source.ResourceFetch", TypeName);
-            PanSearchBox.HintText = ModComp.GetCompSearchName(value);
-            Load.Text = ModComp.GetCompLoadingName(value);
+            RefreshLabels();
         }
     } = (ModComp.CompType)(-1);
 
@@ -198,12 +196,27 @@ public partial class PageComp
 
     private bool isLoaderInited;
 
+    private void RefreshLabels()
+    {
+        loader.name = Lang.Text("Download.Comp.List.Source.ResourceFetch", TypeName);
+        PanSearchBox.HintText = ModComp.GetCompSearchName(PageType);
+        Load.Text = ModComp.GetCompLoadingName(PageType);
+    }
+
+    private static void RefreshLanguage(PageComp page)
+    {
+        page.RefreshLabels();
+        if (page.loader.input != null && page.storage.results.Count > 0 && page.PanProjects.Children.Count > 0)
+            page.Load_OnFinish();
+    }
+
     public PageComp()
     {
         loader = new ModLoader.LoaderTask<ModComp.CompProjectRequest, int>(Lang.Text("Download.Comp.List.Source.ResourceFetch", "XXX"), ModComp.CompProjectsGet,
             LoaderInput) { reloadTimeout = 60 * 1000 };
         Loaded += PageCompControls_Inited;
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
         Load.StateChanged += Load_State;
         BtnPageFirst.Click += BtnPageFirst_Click;
         BtnPageLeft.Click += BtnPageLeft_Click;

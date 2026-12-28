@@ -15,7 +15,7 @@ public sealed class PageMultiplayerOriginal : MyPageRight
     private readonly Grid placeholder = new();
     private readonly StackPanel status = new() { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, MaxWidth = 560, Margin = new Thickness(28) };
     private readonly TextBlock message = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) };
-    private readonly Button retry = new() { Content = "重新打开联机", Visibility = Visibility.Collapsed, Padding = new Thickness(18, 7, 18, 7), HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly Button retry = new() { Visibility = Visibility.Collapsed, Padding = new Thickness(18, 7, 18, 7), HorizontalAlignment = HorizontalAlignment.Center };
     private MCTierWindowHost? host;
     private MCTierDetachedWindow? detachedWindow;
     private Task? preparation;
@@ -32,6 +32,7 @@ public sealed class PageMultiplayerOriginal : MyPageRight
         Child = placeholder;
         placeholder.Children.Add(status);
         status.Children.Add(message);
+        retry.SetResourceReference(ContentControl.ContentProperty, "Multiplayer.Reopen");
         status.Children.Add(retry);
         disabledPageAnimControls.Add(message);
         retry.Click += async (_, _) => await PrepareAsync(force: true);
@@ -107,15 +108,15 @@ public sealed class PageMultiplayerOriginal : MyPageRight
         }
         detachedWindow = window;
         surface.IsHitTestVisible = false;
-        message.Text = Lang.Text("Main.Multiplayer.Detached");
+        message.SetResourceReference(TextBlock.TextProperty, "Main.Multiplayer.Detached");
         var showWindow = new Button
         {
-            Content = Lang.Text("Main.Multiplayer.ShowWindow"),
             Style = (Style)FindResource("LauncherActionButton"),
             HorizontalAlignment = HorizontalAlignment.Center,
             Padding = new Thickness(22, 10, 22, 10),
             MinHeight = 40
         };
+        showWindow.SetResourceReference(ContentControl.ContentProperty, "Main.Multiplayer.ShowWindow");
         showWindow.Click += (_, _) => window.BringToFront(window.Surface.RestoreInputFocus);
         status.Children.Add(showWindow);
         status.Visibility = Visibility.Visible;
@@ -143,7 +144,7 @@ public sealed class PageMultiplayerOriginal : MyPageRight
 
     private async Task OpenAsync()
     {
-        message.Text = Lang.Text("Main.Multiplayer.Preparing");
+        message.SetResourceReference(TextBlock.TextProperty, "Main.Multiplayer.Preparing");
         if (releasing is { IsCompleted: false }) await releasing;
         if (host != null) { surface.Child = null; host.Dispose(); }
         lastHostError = null;
@@ -181,12 +182,19 @@ public sealed class PageMultiplayerOriginal : MyPageRight
             ModBase.Log("[Multiplayer] 联机界面首帧已绘制", ModBase.LogLevel.Debug);
             RestoreDetachedWhenReady();
         }
+        catch (OperationCanceledException)
+        {
+            nextHost.StopPreparing();
+            lastHostError = Lang.Text("Multiplayer.OfflineHint");
+            message.SetResourceReference(TextBlock.TextProperty, "Multiplayer.OfflineHint");
+            retry.Visibility = Visibility.Visible;
+        }
         catch (Exception error)
         {
             nextHost.StopPreparing();
             ModBase.Log(error, "[Multiplayer] 联机组件准备失败", ModBase.LogLevel.Debug);
             lastHostError = error.Message;
-            message.Text = "联机组件准备失败：" + error.Message;
+            message.Text = Lang.Text("Multiplayer.PrepareError") + error.Message;
             retry.Visibility = Visibility.Visible;
             status.Visibility = Visibility.Visible;
         }

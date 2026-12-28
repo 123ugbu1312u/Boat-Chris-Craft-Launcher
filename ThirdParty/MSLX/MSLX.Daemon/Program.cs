@@ -195,7 +195,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
         options.ForwardedForHeaderName = cdnProxyIpHeader;
         // Restore the public origin before WebAuthn validation, under the existing proxy opt-in/secret checks.
         options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
-        options.KnownIPNetworks.Clear(); 
+        options.KnownNetworks.Clear(); 
         options.KnownProxies.Clear();
     }
 });

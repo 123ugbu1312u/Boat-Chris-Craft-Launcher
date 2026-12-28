@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { onUnmounted, ref, onMounted, computed, nextTick, watch } from 'vue';
 import { type FormRules, MessagePlugin } from 'tdesign-vue-next';
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
@@ -150,7 +151,7 @@ const fetchVersions = async () => {
       selectedVersion.value = '';
     }
   } catch (e: any) {
-    MessagePlugin.warning('获取基岩版版本列表失败: ' + e.message);
+    MessagePlugin.warning(panelText('获取基岩版版本列表失败: ') + e.message);
   } finally {
     isFetchingVersions.value = false;
   }
@@ -197,11 +198,11 @@ onMounted(() => {
 // 表单校验规则
 const FORM_RULES = computed<FormRules>(() => {
   const rules: FormRules = {
-    name: [{ required: true, message: '实例名称不能为空', trigger: 'blur' }],
-    args: [{ required: true, message: '请输入启动指令', trigger: 'blur' }],
+    name: [{ required: true, message: panelText('实例名称不能为空'), trigger: 'blur' }],
+    args: [{ required: true, message: panelText('请输入启动指令'), trigger: 'blur' }],
   };
   if (formData.value.deployMode === 'docker') {
-    rules.dockerImage = [{ required: true, message: '镜像地址不能为空', trigger: 'blur' }];
+    rules.dockerImage = [{ required: true, message: panelText('镜像地址不能为空'), trigger: 'blur' }];
   }
   return rules;
 });
@@ -219,7 +220,7 @@ const nextStep = async () => {
   // 第二步：选择版本与部署模式
   if (currentStep.value === 1) {
     if (!selectedVersion.value) {
-      MessagePlugin.warning('请选择一个基岩版服务端版本');
+      MessagePlugin.warning(panelText('请选择一个基岩版服务端版本'));
       return;
     }
 
@@ -232,7 +233,7 @@ const nextStep = async () => {
       isSubmitting.value = false;
     } catch (e: any) {
       isSubmitting.value = false;
-      MessagePlugin.error('获取版本下载信息失败: ' + e.message);
+      MessagePlugin.error(panelText('获取版本下载信息失败: ') + e.message);
       return;
     }
   }
@@ -249,7 +250,7 @@ const nextStep = async () => {
   const hasErrorInCurrentStep = Object.keys(validateResult).some((field) => fieldsToValidate.has(field));
 
   if (hasErrorInCurrentStep) {
-    MessagePlugin.warning('请检查当前步骤的输入');
+    MessagePlugin.warning(panelText('请检查当前步骤的输入'));
   } else {
     if (currentStep.value < 3) {
       currentStep.value += 1;
@@ -267,14 +268,14 @@ const handleCancelCreation = async () => {
       isCanceling.value = true;
     }
   } catch (error: any) {
-    MessagePlugin.error('取消失败: ' + error.message);
+    MessagePlugin.error(panelText('取消失败: ') + error.message);
   }
 };
 
 const onSubmit = async () => {
   const validateResult = await formRef.value.validate();
   if (validateResult !== true) {
-    MessagePlugin.warning('请检查表单所有内容');
+    MessagePlugin.warning(panelText('请检查表单所有内容'));
     return;
   }
 
@@ -306,7 +307,7 @@ const onSubmit = async () => {
     const response = await postCreateInstanceQuickMode(apiData);
     const serverId = response.serverId;
     if (!serverId) {
-      throw new Error('服务器未返回 ServerId');
+      throw new Error(panelText('服务器未返回 ServerId'));
     }
 
     createdServerId.value = serverId.toString();
@@ -357,7 +358,7 @@ const startSignalRConnection = async (serverId: string) => {
 
     if (prog === 100) {
       isSuccessHandled = true;
-      MessagePlugin.success('服务器创建成功！');
+      MessagePlugin.success(panelText('服务器创建成功！'));
       hubConnection.value?.stop();
       isCreating.value = false;
       isSuccess.value = true;
@@ -382,7 +383,7 @@ const startSignalRConnection = async (serverId: string) => {
   } catch (err: any) {
     if (!isSuccessHandled) {
       addLog(`SignalR 连接失败: ${err.message}`, -1);
-      MessagePlugin.error('无法连接到实时进度服务');
+      MessagePlugin.error(panelText('无法连接到实时进度服务'));
       isCreating.value = false;
       isFailed.value = true;
       isSubmitting.value = false;
@@ -439,39 +440,39 @@ const goToHome = () => {
             @submit="onSubmit"
           >
             <div class="mb-5 pb-4 border-b border-zinc-200 dark:border-zinc-700 flex items-center justify-between">
-              <t-button v-if="currentStep > 0 && currentStep < 4" theme="default" @click="prevStep">上一步</t-button>
+              <t-button v-if="currentStep > 0 && currentStep < 4" theme="default" @click="prevStep">{{ panelText('上一步') }}</t-button>
               <div v-else></div>
               <t-button v-if="currentStep < 3" theme="primary" type="button" :loading="isSubmitting" @click="nextStep"
-                >下一步</t-button
+                >{{ panelText('下一步') }}</t-button
               >
               <t-button v-if="currentStep === 3" theme="primary" type="submit" :loading="isSubmitting"
-                >提交创建</t-button
+                >{{ panelText('提交创建') }}</t-button
               >
             </div>
 
             <div v-show="currentStep === 0" class="list-item-anim flex-1 pt-1">
-              <t-form-item label="实例名称" name="name">
-                <t-input v-model="formData.name" placeholder="为你的服务器起个名字" class="!w-full sm:!w-[28rem]" />
+              <t-form-item :label="panelText('实例名称')" name="name">
+                <t-input v-model="formData.name" :placeholder="panelText('为你的服务器起个名字')" class="!w-full sm:!w-[28rem]" />
               </t-form-item>
 
               <t-form-item
-                label="实例路径 (可选)"
+                :label="panelText('实例路径 (可选)')"
                 name="path"
                 :help="
                   userStore.userInfo.systemInfo.docker
-                    ? '您的MSLX正在运行于Docker环境内，为保数据安全，仅支持使用默认数据路径'
-                    : '选填，留空将使用默认路径'
+                    ? panelText('您的MSLX正在运行于Docker环境内，为保数据安全，仅支持使用默认数据路径')
+                    : panelText('选填，留空将使用默认路径')
                 "
               >
                 <t-input
                   v-model="formData.path"
                   :disabled="userStore.userInfo.systemInfo.docker"
-                  placeholder="例如: D:\BedrockServer"
+                  :placeholder="panelText('例如: D:\\BedrockServer')"
                   class="!w-full sm:!w-[28rem] !font-mono"
                 />
               </t-form-item>
 
-              <t-form-item label="忽略 EULA 提示 (基岩版请保持本功能开启)" name="ignoreEula">
+              <t-form-item :label="panelText('忽略 EULA 提示 (基岩版请保持本功能开启)')" name="ignoreEula">
                 <div class="flex items-center gap-3">
                   <t-switch v-model="formData.ignoreEula" size="large" />
                   <span
@@ -480,57 +481,57 @@ const goToHome = () => {
                       formData.ignoreEula ? 'text-[var(--color-primary)]' : 'text-[var(--td-text-color-secondary)]'
                     "
                   >
-                    {{ formData.ignoreEula ? '已开启' : '已关闭' }}
+                    {{ formData.ignoreEula ? panelText('已开启') : panelText('已关闭') }}
                   </span>
                 </div>
               </t-form-item>
             </div>
 
             <div v-show="currentStep === 1" class="list-item-anim flex-1 pt-1">
-              <t-alert theme="info" title="基岩版服务端说明" class="!mb-6 !rounded-xl">
+              <t-alert theme="info" :title="panelText('基岩版服务端说明')" class="!mb-6 !rounded-xl">
                 <template #message>
                   <div class="text-[12px] mt-1 text-zinc-600 dark:text-zinc-400">
-                    MSLX 将为您自动拉取官方 Bedrock Server，并根据您的系统架构提供对应的可用版本（当前系统:
+                    {{ panelText('MSLX 将为您自动拉取官方 Bedrock Server，并根据您的系统架构提供对应的可用版本（当前系统:') }}
                     {{ osType }}）。
                   </div>
                 </template>
               </t-alert>
 
-              <t-form-item label="部署模式" name="deployMode">
+              <t-form-item :label="panelText('部署模式')" name="deployMode">
                 <t-radio-group v-model="formData.deployMode" variant="default-filled">
-                  <t-radio-button value="native" :disabled="isMac">本机原生部署</t-radio-button>
-                  <t-radio-button value="docker">Docker 容器部署</t-radio-button>
+                  <t-radio-button value="native" :disabled="isMac">{{ panelText('本机原生部署') }}</t-radio-button>
+                  <t-radio-button value="docker">{{ panelText('Docker 容器部署') }}</t-radio-button>
                 </t-radio-group>
                 <div v-if="isMac" class="text-xs text-[var(--color-warning)] mt-1">
-                  提示：当前为 macOS 环境，由于基岩版本身不提供 Mac 核心，系统已自动为您锁定为 Docker 虚拟化部署模式。
+                  {{ panelText('提示：当前为 macOS 环境，由于基岩版本身不提供 Mac 核心，系统已自动为您锁定为 Docker 虚拟化部署模式。') }}
                 </div>
               </t-form-item>
 
               <template v-if="formData.deployMode === 'docker'">
-                <t-form-item label="Docker 镜像选项" name="imageType">
+                <t-form-item :label="panelText('Docker 镜像选项')" name="imageType">
                   <t-radio-group v-model="formData.imageType" variant="default-filled">
-                    <t-radio-button value="builtIn">内置推荐镜像</t-radio-button>
-                    <t-radio-button value="custom">自定义外部镜像</t-radio-button>
+                    <t-radio-button value="builtIn">{{ panelText('内置推荐镜像') }}</t-radio-button>
+                    <t-radio-button value="custom">{{ panelText('自定义外部镜像') }}</t-radio-button>
                   </t-radio-group>
                 </t-form-item>
 
-                <t-form-item label="Docker 镜像地址" name="dockerImage">
+                <t-form-item :label="panelText('Docker 镜像地址')" name="dockerImage">
                   <docker-image-selector
                     v-model="formData.dockerImage"
                     :disabled="formData.imageType === 'builtIn'"
-                    placeholder="输入或选择本地镜像，如 ubuntu:latest"
+                    :placeholder="panelText('输入或选择本地镜像，如 ubuntu:latest')"
                     class="!w-full sm:!w-[28rem]"
                   />
                 </t-form-item>
               </template>
 
-              <t-form-item label="选择服务端版本" name="selectedVersion">
+              <t-form-item :label="panelText('选择服务端版本')" name="selectedVersion">
                 <div class="w-full sm:w-[28rem]">
                   <t-select
                     v-model="selectedVersion"
                     :options="availableVersions"
                     :loading="isFetchingVersions"
-                    placeholder="请选择基岩版版本"
+                    :placeholder="panelText('请选择基岩版版本')"
                     class="!w-full"
                     filterable
                   />
@@ -539,27 +540,27 @@ const goToHome = () => {
             </div>
 
             <div v-show="currentStep === 2" class="list-item-anim flex-1 pt-1">
-              <t-form-item label="启动指令" name="args" class="w-full sm:!w-[40rem]">
+              <t-form-item :label="panelText('启动指令')" name="args" class="w-full sm:!w-[40rem]">
                 <template #help>
                   <span class="text-[11px] text-zinc-500 mt-1 inline-block">
-                    已为您自动匹配启动指令，非必要请勿修改哦～
+                    {{ panelText('已为您自动匹配启动指令，非必要请勿修改哦～') }}
                   </span>
                 </template>
                 <t-textarea
                   v-model="formData.args"
-                  placeholder="例如: bedrock_server.exe 或 ./bedrock_server"
+                  :placeholder="panelText('例如: bedrock_server.exe 或 ./bedrock_server')"
                   :autosize="{ minRows: 3, maxRows: 6 }"
                   class="code-font-textarea !bg-zinc-50/50 dark:!bg-zinc-900/30 !rounded-xl !font-mono"
                 />
               </t-form-item>
 
               <template v-if="formData.deployMode === 'docker'">
-                <t-form-item label="Docker 端口映射配置">
+                <t-form-item :label="panelText('Docker 端口映射配置')">
                   <div
                     class="w-full sm:w-[40rem] bg-zinc-50/50 dark:bg-zinc-900/20 p-4 rounded-2xl border border-zinc-200/60 dark:border-zinc-800"
                   >
                     <div class="text-xs text-zinc-400 mb-3">
-                      为容器内的服务端映射宿主机访问端口。基岩版默认端口通常为 19132
+                      {{ panelText('为容器内的服务端映射宿主机访问端口。基岩版默认端口通常为 19132') }}
                     </div>
 
                     <div
@@ -567,9 +568,9 @@ const goToHome = () => {
                       :key="index"
                       class="flex items-center gap-3 mb-3 list-item-anim"
                     >
-                      <t-input v-model="item.hostPort" placeholder="宿主机端口" class="flex-1" />
+                      <t-input v-model="item.hostPort" :placeholder="panelText('宿主机端口')" class="flex-1" />
                       <span class="text-zinc-400 font-bold">:</span>
-                      <t-input v-model="item.containerPort" placeholder="容器端口" class="flex-1" />
+                      <t-input v-model="item.containerPort" :placeholder="panelText('容器端口')" class="flex-1" />
 
                       <t-select v-model="item.protocol" style="width: 90px">
                         <t-option label="UDP" value="udp" />
@@ -585,7 +586,7 @@ const goToHome = () => {
                       <template #icon>
                         <t-icon name="add" />
                       </template>
-                      添加端口映射规则
+                      {{ panelText('添加端口映射规则') }}
                     </t-button>
                   </div>
                 </t-form-item>
@@ -599,7 +600,7 @@ const goToHome = () => {
                 </div>
                 <div class="text-sm text-[var(--td-text-color-secondary)] mt-2 flex items-center gap-1.5 truncate">
                   <t-icon name="folder-open" class="opacity-70" />
-                  {{ formData.path || '默认数据路径 (/DaemonData/Servers)' }}
+                  {{ formData.path || panelText('默认数据路径 (/DaemonData/Servers)') }}
                 </div>
               </div>
 
@@ -608,15 +609,15 @@ const goToHome = () => {
                   class="flex flex-col sm:flex-row sm:items-center justify-between py-4 border-b border-dashed border-zinc-200 dark:border-zinc-800/80"
                 >
                   <span class="text-sm text-[var(--td-text-color-secondary)] font-bold mb-1.5 sm:mb-0 shrink-0"
-                    >服务端核心</span
+                    >{{ panelText('服务端核心') }}</span
                   >
                   <div class="flex flex-col sm:items-end text-left sm:text-right">
                     <div class="flex items-center gap-2">
                       <span
                         class="text-sm font-bold text-[var(--td-text-color-primary)] truncate max-w-[200px] sm:max-w-[300px]"
-                        >基岩版 {{ selectedVersion }}</span
+                        >{{ panelText('基岩版') }} {{ selectedVersion }}</span
                       >
-                      <t-tag theme="primary" variant="light" size="small" class="!rounded">在线下载</t-tag>
+                      <t-tag theme="primary" variant="light" size="small" class="!rounded">{{ panelText('在线下载') }}</t-tag>
                     </div>
                   </div>
                 </div>
@@ -625,7 +626,7 @@ const goToHome = () => {
                   v-if="formData.deployMode === 'docker'"
                   class="flex flex-col sm:flex-row sm:items-center justify-between py-4 border-b border-dashed border-zinc-200 dark:border-zinc-800/80"
                 >
-                  <span class="text-sm text-[var(--td-text-color-secondary)] font-bold shrink-0">Docker 镜像</span>
+                  <span class="text-sm text-[var(--td-text-color-secondary)] font-bold shrink-0">{{ panelText('Docker 镜像') }}</span>
                   <span class="text-sm font-mono text-[var(--td-text-color-primary)] truncate max-w-[300px]">{{
                     formData.dockerImage
                   }}</span>
@@ -636,7 +637,7 @@ const goToHome = () => {
                   class="flex flex-col sm:flex-row sm:items-start justify-between py-4 border-b border-dashed border-zinc-200 dark:border-zinc-800/80"
                 >
                   <span class="text-sm text-[var(--td-text-color-secondary)] font-bold shrink-0 mt-0.5"
-                    >运行端口映射</span
+                    >{{ panelText('运行端口映射') }}</span
                   >
                   <div class="flex flex-wrap gap-1.5 justify-end max-w-md">
                     <t-tag
@@ -655,7 +656,7 @@ const goToHome = () => {
                   class="flex flex-col sm:flex-row sm:items-start justify-between py-4 border-b border-dashed border-zinc-200 dark:border-zinc-800/80"
                 >
                   <span class="text-sm text-[var(--td-text-color-secondary)] font-bold mb-2 sm:mb-0 shrink-0 mt-1"
-                    >启动指令</span
+                    >{{ panelText('启动指令') }}</span
                   >
                   <div
                     class="text-xs font-mono text-[var(--td-text-color-secondary)] break-all leading-relaxed bg-zinc-50/50 dark:bg-zinc-800/30 p-2.5 rounded-lg border border-zinc-100 dark:border-zinc-800 text-left sm:text-right max-w-full sm:max-w-md"
@@ -670,9 +671,9 @@ const goToHome = () => {
                 class="!mt-8 !rounded-xl !bg-[var(--color-primary)]/5 !border-[var(--color-primary)]/20"
               >
                 <template #message
-                  >确认无误后点击上方
-                  <strong class="text-[var(--color-primary)] mx-1">提交创建</strong
-                  >，系统将自动开始下载资源并部署基岩版实例。</template
+                  >{{ panelText('确认无误后点击上方') }}
+                  <strong class="text-[var(--color-primary)] mx-1">{{ panelText('提交创建') }}</strong
+                  >{{ panelText('，系统将自动开始下载资源并部署基岩版实例。') }}</template
                 >
               </t-alert>
             </div>
@@ -681,10 +682,10 @@ const goToHome = () => {
 
         <div v-if="isCreating || isFailed" class="h-full flex flex-col items-center justify-center py-8 list-item-anim">
           <div class="text-lg font-bold text-[var(--td-text-color-primary)] mb-2 tracking-tight">
-            {{ isFailed ? `基岩版实例部署已中止 / 失败 (${createdServerId})` : `正在创建实例 (${createdServerId})` }}
+            {{ isFailed ? panelText('基岩版实例部署已中止 / 失败 ({0})', createdServerId) : panelText('正在创建实例 ({0})', createdServerId) }}
           </div>
           <p class="text-sm text-[var(--td-text-color-secondary)] mb-6">
-            {{ isFailed ? '任务已结束，您可以查看下方日志详情或点击按钮重新配置' : '请勿关闭此页面，下载与创建过程可能需要几分钟...' }}
+            {{ isFailed ? panelText('任务已结束，您可以查看下方日志详情或点击按钮重新配置') : panelText('请勿关闭此页面，下载与创建过程可能需要几分钟...') }}
           </p>
 
           <div class="w-full max-w-lg !my-6">
@@ -707,10 +708,10 @@ const goToHome = () => {
             </div>
           </div>
           <div class="mt-6 flex justify-center w-full gap-3">
-            <t-button v-if="isCreating" theme="danger" variant="outline" @click="handleCancelCreation" :loading="isCanceling">取消部署</t-button>
+            <t-button v-if="isCreating" theme="danger" variant="outline" @click="handleCancelCreation" :loading="isCanceling">{{ panelText('取消部署') }}</t-button>
             <template v-if="isFailed">
-              <t-button theme="primary" @click="goToHome">重试 / 重新配置</t-button>
-              <t-button theme="default" @click="changeUrl('/instance/list')">返回服务端列表</t-button>
+              <t-button theme="primary" @click="goToHome">{{ panelText('重试 / 重新配置') }}</t-button>
+              <t-button theme="default" @click="changeUrl('/instance/list')">{{ panelText('返回服务端列表') }}</t-button>
             </template>
           </div>
         </div>
@@ -722,11 +723,11 @@ const goToHome = () => {
           <t-icon name="check-circle" size="64px" class="text-[var(--color-success)]" />
 
           <div class="text-xl text-[var(--td-text-color-primary)] text-center font-medium leading-[22px] !mt-4">
-            基岩版服务器 ({{ createdServerId }}) 已创建成功
+            {{ panelText('基岩版服务器 (') }}{{ createdServerId }}{{ panelText(') 已创建成功') }}
           </div>
 
           <div class="text-sm text-[var(--td-text-color-secondary)] leading-[22px] !my-2 !mb-8">
-            你现在可以去服务器列表启动它了
+            {{ panelText('你现在可以去服务器列表启动它了') }}
           </div>
 
           <div class="flex gap-4">
@@ -737,7 +738,7 @@ const goToHome = () => {
                   changeUrl('/instance/list');
                 }
               "
-              >返回服务端列表</t-button
+              >{{ panelText('返回服务端列表') }}</t-button
             >
             <t-button
               theme="default"
@@ -747,7 +748,7 @@ const goToHome = () => {
                   changeUrl(`/instance/console/${createdServerId}`);
                 }
               "
-              >前往控制台</t-button
+              >{{ panelText('前往控制台') }}</t-button
             >
           </div>
         </div>
@@ -761,12 +762,12 @@ const goToHome = () => {
           readonly
           class="creation-steps !bg-transparent"
         >
-          <t-step-item title="基本信息" content="填写实例名称和路径" />
-          <t-step-item title="服务端版本" content="选择官方基岩版核心" />
-          <t-step-item title="启动配置" content="设置启动指令与参数" />
-          <t-step-item title="确认信息" content="核对并提交" />
-          <t-step-item title="部署实例" content="提交并等待创建" />
-          <t-step-item title="完成" content="查看创建结果" />
+          <t-step-item :title="panelText('基本信息')" :content="panelText('填写实例名称和路径')" />
+          <t-step-item :title="panelText('服务端版本')" :content="panelText('选择官方基岩版核心')" />
+          <t-step-item :title="panelText('启动配置')" :content="panelText('设置启动指令与参数')" />
+          <t-step-item :title="panelText('确认信息')" :content="panelText('核对并提交')" />
+          <t-step-item :title="panelText('部署实例')" :content="panelText('提交并等待创建')" />
+          <t-step-item :title="panelText('完成')" :content="panelText('查看创建结果')" />
         </t-steps>
       </div>
     </div>

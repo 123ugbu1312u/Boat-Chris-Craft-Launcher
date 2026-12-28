@@ -17,7 +17,13 @@ public partial class PageLoginProfile
     public PageLoginProfile()
     {
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
         Loaded += (_, _) => Reload();
+    }
+
+    private static void RefreshLanguage(PageLoginProfile page)
+    {
+        if (page.IsLoaded) page.RefreshProfileList();
     }
 
     public ObservableCollection<ProfileItem> ProfileCollection { get; set; } = new();

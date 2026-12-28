@@ -167,7 +167,7 @@ export const MinecraftWorldsModal: React.FC<MinecraftWorldsModalProps> = ({ visi
         </Button>
       </div>
       <div style={{ marginBottom: 12, fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>
-        {tl(`自动扫描大厅成员是否在端口 ${port} 上开启了 Minecraft 世界（需对方开启「对局域网开放」或自建服务器）。`, `Automatically scans whether lobby members have a Minecraft world open on port ${port} (they must use "Open to LAN" or run a server).`)}
+        {tl("自动扫描大厅成员是否在端口 {0} 上开启了 Minecraft 世界（需对方开启「对局域网开放」或自建服务器）。", "Automatically scans whether lobby members have a Minecraft world open on port {0} (they must use \"Open to LAN\" or run a server).", port)}
       </div>
 
       <div style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 8, background: 'rgba(124,207,0,0.10)', border: '1px solid rgba(124,207,0,0.25)' }}>

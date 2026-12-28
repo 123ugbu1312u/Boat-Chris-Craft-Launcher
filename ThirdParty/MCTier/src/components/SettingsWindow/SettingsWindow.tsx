@@ -1,3 +1,4 @@
+import { displayNodeName } from '../../i18n/lobby';
 import { BCCL_EMBEDDED } from '../../bcclEmbedding';
 import { DownloadFolderSetting } from '../FileShareManager/DownloadFolderSetting';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -1065,15 +1066,6 @@ const DEFAULT_BUILTIN_NODES: EasyTierNode[] = [
 // 内置节点地址集合（用于过滤和删除保护判断）
 const BUILTIN_NODE_ADDRESSES = DEFAULT_BUILTIN_NODES.map(node => node.address);
 
-// 内置节点名称的英文显示映射（数据层保持中文作为稳定标识，仅渲染时翻译）
-const BUILTIN_NODE_NAME_EN: Record<string, string> = {
-  '海波美国节点': 'Haibo US Node',
-  '海波中国大陆节点': 'Haibo Mainland China Node',
-  '唯爱厦门节点': 'Weiai Xiamen Node',
-};
-const displayNodeName = (name: string) =>
-  BUILTIN_NODE_NAME_EN[name] ? tl(name, BUILTIN_NODE_NAME_EN[name]) : name;
-
 // ==================== 提示音设置 ====================
 const minutesToHHMM = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
@@ -1114,7 +1106,7 @@ const SoundThemeManager: React.FC = () => {
       const dataUrl = reader.result as string;
       audioService.setCustomSound(target, dataUrl);
       setCustom({ ...audioService.getSettings().custom });
-      antdMessage.success(tl(`已设置「${labels[target]}」自定义提示音`, `Custom sound set for "${labels[target]}"`));
+      antdMessage.success(tl("已设置「{0}」自定义提示音", "Custom sound set for \"{0}\"", labels[target]));
     };
     reader.readAsDataURL(file);
   };
@@ -1344,7 +1336,7 @@ const CustomNodeManager: React.FC = () => {
     const target = nodes[index];
     modal.confirm({
       title: tl('删除自定义节点', 'Delete custom node'),
-      content: tl(`确定要删除节点「${target?.name ?? ''}」吗？此操作不可恢复。`, `Delete node "${target?.name ?? ''}"? This cannot be undone.`),
+      content: tl("确定要删除节点「{0}」吗？此操作不可恢复。", "Delete node \"{0}\"? This cannot be undone.", target?.name ?? ''),
       okText: tl('删除', 'Delete'),
       okType: 'danger',
       cancelText: tl('取消', 'Cancel'),
@@ -1413,7 +1405,7 @@ const CustomNodeManager: React.FC = () => {
               <>
                 <div className="node-info">
                   <div className="node-name">
-                    {displayNodeName(node.name)}
+                    {displayNodeName(node.name, node.address)}
                     {index < DEFAULT_BUILTIN_NODES.length && (
                       <span className="node-builtin-badge">{tl('内置', 'Built-in')}</span>
                     )}
@@ -1567,7 +1559,7 @@ const CommunityNodeManager: React.FC = () => {
       const list = await fetchCommunityNodes(signaling);
       setNodes(list);
     } catch (error) {
-      message.error(tl(`获取共享节点失败：${error}`, `Failed to fetch shared nodes: ${error}`));
+      message.error(tl("获取共享节点失败：{0}", "Failed to fetch shared nodes: {0}", error));
       setNodes([]);
     } finally {
       setLoading(false);
@@ -1620,9 +1612,9 @@ const CommunityNodeManager: React.FC = () => {
       setSavedAddresses((prev) => new Set([...prev, node.address]));
       // 让「自定义 EasyTier 节点」列表与创建大厅的下拉同步刷新
       window.dispatchEvent(new Event('configImported'));
-      message.success(tl(`已添加到我的节点：${node.name}`, `Added to your nodes: ${node.name}`));
+      message.success(tl("已添加到我的节点：{0}", "Added to your nodes: {0}", displayNodeName(node.name, node.address)));
     } catch (error) {
-      message.error(tl(`添加失败：${error}`, `Failed to add: ${error}`));
+      message.error(tl("添加失败：{0}", "Failed to add: {0}", error));
     }
   };
 
@@ -1665,7 +1657,7 @@ const CommunityNodeManager: React.FC = () => {
             message.error(result.message || tl('投稿失败', 'Submission failed'));
           }
         } catch (error) {
-          message.error(tl(`投稿失败：${error}`, `Submission failed: ${error}`));
+          message.error(tl("投稿失败：{0}", "Submission failed: {0}", error));
         } finally {
           setSubmitting(false);
         }
@@ -1684,7 +1676,7 @@ const CommunityNodeManager: React.FC = () => {
     return (
       <span className="community-node-status is-offline">
         {hours > 0
-          ? tl(`离线（${hours}小时后移除）`, `offline (removed in ${hours}h)`)
+          ? tl("离线（{0}小时后移除）", "offline (removed in {0}h)", hours)
           : tl('离线（即将移除）', 'offline (removing)')}
       </span>
     );
@@ -1774,13 +1766,13 @@ const CommunityNodeManager: React.FC = () => {
             <div className="community-node-item" key={node.address}>
               <div className="community-node-info">
                 <div className="community-node-name">
-                  <span className="community-node-name-text">{node.name}</span>
+                  <span className="community-node-name-text">{displayNodeName(node.name, node.address)}</span>
                   {renderStatus(node)}
                 </div>
                 <div className="community-node-address">{node.address}</div>
                 {node.submitter && (
                   <div className="community-node-submitter">
-                    {tl(`由 ${node.submitter} 分享`, `Shared by ${node.submitter}`)}
+                    {tl("由 {0} 分享", "Shared by {0}", node.submitter)}
                   </div>
                 )}
               </div>

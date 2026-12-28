@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { ref, computed, onMounted } from 'vue';
 import { useInstanceSettingsTarget } from '../instanceSettingsTarget';
 import { MessagePlugin } from 'tdesign-vue-next';
@@ -104,11 +105,11 @@ const handleSave = async () => {
   try {
     const content = stringifyProperties(propertiesMap.value);
     await saveFileContent(instanceId, serverPropertiesPath.value, content);
-    MessagePlugin.success('配置文件已保存');
+    MessagePlugin.success(panelText('配置文件已保存'));
     // 重新加载
     loadData();
   } catch (e: any) {
-    MessagePlugin.error(`保存失败: ${e.message}`);
+    MessagePlugin.error(panelText('保存失败: {0}', e.message));
   } finally {
     saving.value = false;
   }
@@ -190,7 +191,7 @@ onMounted(loadData);
       <div>
         <div class="flex items-center gap-2">
           <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-          <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">Server.properties 配置编辑器</h2>
+          <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ panelText('Server.properties 配置编辑器') }}</h2>
         </div>
         <div class="text-xs text-[var(--td-text-color-secondary)] font-mono mt-1 pl-3">
           {{ serverPropertiesPath }}
@@ -204,15 +205,15 @@ onMounted(loadData);
           :loading="loading"
           @click="loadData"
         >
-          <template #icon><refresh-icon /></template> 刷新
+          <template #icon><refresh-icon /></template> {{ panelText('刷新') }}
         </t-button>
         <t-button theme="primary" class="!rounded-lg shadow-sm" :loading="saving" @click="handleSave">
-          <template #icon><save-icon /></template> 保存配置
+          <template #icon><save-icon /></template> {{ panelText('保存配置') }}
         </t-button>
       </t-space>
     </div>
 
-    <t-loading :loading="loading" text="正在读取配置文件...">
+    <t-loading :loading="loading" :text="panelText('正在读取配置文件...')">
       <t-alert
         v-if="fileMissing"
         theme="warning"
@@ -226,7 +227,7 @@ onMounted(loadData);
           v-if="!loading && renderList.length === 0"
           class="py-16 flex items-center justify-center text-sm font-medium text-[var(--td-text-color-secondary)]"
         >
-          无法找到配置项或文件为空
+          {{ panelText('无法找到配置项或文件为空') }}
         </div>
 
         <div class="flex flex-col divide-y divide-dashed divide-zinc-200/60 dark:divide-zinc-700/60">
@@ -251,7 +252,7 @@ onMounted(loadData);
               </div>
 
               <div v-if="!item.isUnknown" class="text-xs text-[var(--td-text-color-secondary)] leading-relaxed">
-                {{ item.desc || '暂无描述' }}
+                {{ item.desc || panelText('暂无描述') }}
               </div>
             </div>
 
@@ -267,7 +268,7 @@ onMounted(loadData);
                 <t-select
                   :model-value="getBindValue(item.key, 'string')"
                   :options="item.options"
-                  placeholder="请选择"
+                  :placeholder="panelText('请选择')"
                   class="w-full md:max-w-[400px]"
                   @update:model-value="(v) => setBindValue(item.key, v, 'string')"
                 />
@@ -285,7 +286,7 @@ onMounted(loadData);
               <template v-else>
                 <t-input
                   :model-value="getBindValue(item.key, 'string') as string"
-                  placeholder="未设置"
+                  :placeholder="panelText('未设置')"
                   class="w-full md:max-w-[400px]"
                   @update:model-value="(v) => setBindValue(item.key, v, 'string')"
                 />
@@ -306,7 +307,7 @@ onMounted(loadData);
         @click="loadData"
         :disabled="loading"
       >
-        重置更改
+        {{ panelText('重置更改') }}
       </t-button>
 
       <t-button
@@ -315,7 +316,7 @@ onMounted(loadData);
         :loading="saving"
         @click="handleSave"
       >
-        <template #icon><save-icon /></template> 保存配置
+        <template #icon><save-icon /></template> {{ panelText('保存配置') }}
       </t-button>
     </div>
   </div>

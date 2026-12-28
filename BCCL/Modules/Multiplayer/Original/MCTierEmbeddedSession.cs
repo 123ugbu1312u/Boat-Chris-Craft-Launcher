@@ -3,6 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using BCCL.Core.App.IoC;
 using BCCL.Core.App;
+using BCCL.Core.App.Localization;
 
 namespace BCCL.Multiplayer.Original;
 
@@ -25,7 +26,7 @@ internal sealed class MCTierEmbeddedSession
         : null;
     private static string? RestrictedProfile => RestrictedRoot is { } root ? Path.Combine(root, "Profile") : null;
     internal static string ProfilePath => RestrictedProfile ?? Paths.GetSpecialPath(Environment.SpecialFolder.LocalApplicationData, "com.bccl.mctier.embedded");
-    private static string CachePath => Path.Combine(RestrictedRoot ?? Path.Combine(Paths.SharedLocalData, "Multiplayer"), "Runtime");
+    internal static string CachePath => Path.Combine(RestrictedRoot ?? Path.Combine(Paths.SharedLocalData, "Multiplayer"), "Runtime");
     public string ExecutablePath => executablePath ?? throw new InvalidOperationException("联机组件尚未准备完成。");
     public bool Ready => FindWindow() is var window && window != 0 && Native.GetProp(window, "BCCL_WORKSPACE_READY") == 1;
 
@@ -109,8 +110,18 @@ internal sealed class MCTierEmbeddedSession
             cacheCheck = null;
             var checkedPath = pendingCheck is not null &&
                 (!pendingCheck.IsCompleted || Stopwatch.GetElapsedTime(cacheCheckStarted) < TimeSpan.FromSeconds(1))
-                ? await pendingCheck : null;
-            executablePath = checkedPath ?? await Task.Run(() => MCTierPayload.EnsureAvailable(CachePath, progress));
+                ? await pendingCheck : await Task.Run(() => MCTierPayload.CheckInstalledCache(CachePath));
+            if (checkedPath is not null)
+            {
+                executablePath = checkedPath;
+                return;
+            }
+            shutdown.Token.ThrowIfCancellationRequested();
+            if (ModMain.MyMsgBox(Lang.Text("Multiplayer.ConfirmInit"), Lang.Text("Multiplayer.Init"),
+                    Lang.Text("Common.Action.Download"), Lang.Text("Common.Action.Cancel")) != 1)
+                throw new OperationCanceledException();
+            progress?.Report(Lang.Text("Multiplayer.Downloading", 0));
+            executablePath = await Task.Run(() => MCTierPayload.DownloadAsync(CachePath, progress, shutdown.Token));
         }
         finally { preparationGate.Release(); }
     }

@@ -1,30 +1,29 @@
 using System.IO;
 using System.IO.Compression;
-using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace BCCL.Multiplayer.Original;
 
-/// <summary>Installs the verified, executable-embedded runtime without adjacent distribution files.</summary>
-internal static class MCTierPayload
+/// <summary>Verifies the installed runtime against the manifest pinned in the launcher.</summary>
+internal static partial class MCTierPayload
 {
     internal const string ArchiveResource = "BCCL.Multiplayer.Original.bundle.zip";
     internal const string ManifestResource = "BCCL.Multiplayer.Original.bundle.json";
 
-    internal static string EnsureAvailable(string cacheRoot, IProgress<string>? progress = null) =>
-        EnsureAvailable(cacheRoot, OpenBundledResource, progress);
+    private static Stream? OpenBundledResource(string name) =>
+        typeof(MCTierPayload).Assembly.GetManifestResourceStream(name);
 
-    private static Stream? OpenBundledResource(string name)
+    private static Manifest ReadManifest(Func<string, Stream?> openResource)
     {
-        var assembly = typeof(MCTierPayload).Assembly;
-        var embedded = assembly.GetManifestResourceStream(name);
-        if (embedded is not null || name != ArchiveResource || string.IsNullOrEmpty(assembly.Location))
-            return embedded;
-
-        // IncludeAllContentForSelfExtract places this entry beside the extracted managed assembly.
-        var path = Path.Combine(Path.GetDirectoryName(assembly.Location)!, ArchiveResource);
-        return File.Exists(path) ? File.OpenRead(path) : null;
+        using var manifestStream = openResource(ManifestResource)
+            ?? throw new InvalidDataException("此启动器未包含完整联机组件，请重新下载完整版本。");
+        if (manifestStream.Length > 1024 * 1024) throw new InvalidDataException("联机组件清单过大。");
+        var manifest = JsonSerializer.Deserialize<Manifest>(manifestStream,
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+            ?? throw new InvalidDataException("联机组件清单无效。");
+        ValidateManifest(manifest);
+        return manifest;
     }
 
     // Resource streams are injectable so verification exercises the same extraction and recovery code.
@@ -38,13 +37,7 @@ internal static class MCTierPayload
     private static string? GetAvailable(string cacheRoot, Func<string, Stream?> openResource,
         IProgress<string>? progress, bool repair)
     {
-        using var manifestStream = openResource(ManifestResource)
-            ?? throw new InvalidDataException("此启动器未包含完整联机组件，请重新下载完整版本。");
-        if (manifestStream.Length > 1024 * 1024) throw new InvalidDataException("联机组件清单过大。");
-        var manifest = JsonSerializer.Deserialize<Manifest>(manifestStream,
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
-            ?? throw new InvalidDataException("联机组件清单无效。");
-        ValidateManifest(manifest);
+        var manifest = ReadManifest(openResource);
         cacheRoot = Path.GetFullPath(cacheRoot);
         var destination = Path.Combine(cacheRoot,
             (manifest.CompatiblePackageSha256 ?? manifest.PackageSha256).ToLowerInvariant());
@@ -239,6 +232,9 @@ internal static class MCTierPayload
 
     private sealed class Manifest
     {
+        public string DownloadSha256 { get; set; } = "";
+        public long DownloadBytes { get; set; }
+        public long ArchiveBytes { get; set; }
         public int SchemaVersion { get; set; }
         public string PackageSha256 { get; set; } = "";
         public string? CompatiblePackageSha256 { get; set; }

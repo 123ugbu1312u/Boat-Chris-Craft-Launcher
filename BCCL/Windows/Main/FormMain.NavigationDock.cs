@@ -108,7 +108,11 @@ public partial class FormMain
         UpdateRailButtonScale();
     }
 
-    private void NavigationLanguageChanged() => Dispatcher.BeginInvoke(new Action(UpdateNavigationDockSize));
+    private void NavigationLanguageChanged() => Dispatcher.BeginInvoke(new Action(() =>
+    {
+        UpdateNavigationDockSize();
+        if (LabTitleInner.IsVisible) LabTitleInner.Text = PageNameGet(pageCurrent);
+    }));
 
     private double GetNavigationExpandedWidth()
     {

@@ -9,6 +9,7 @@ public partial class PageDownloadLegacyFabric
         Initialized += (_, _) => LoaderInit();
         Loaded += (_, _) => Init();
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
         BtnWeb.Click += BtnWeb_Click;
     }
 
@@ -21,6 +22,11 @@ public partial class PageDownloadLegacyFabric
     private void Init()
     {
         PanBack.ScrollToHome();
+    }
+
+    private static void RefreshLanguage(PageDownloadLegacyFabric page)
+    {
+        if (page.PanVersions.Children.Count > 0) page.Load_OnFinish();
     }
 
     private void Load_OnFinish()

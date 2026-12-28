@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 defineProps<{
   visible: boolean;
   fileName: string;
@@ -28,7 +29,7 @@ const handleClose = () => {
         :alt="fileName"
         class="block max-w-full max-h-[70vh] object-contain"
       />
-      <div v-else class="p-10 text-[var(--td-text-color-secondary)]">加载中...</div>
+      <div v-else class="p-10 text-[var(--td-text-color-secondary)]">{{ panelText('加载中...') }}</div>
     </div>
   </t-dialog>
 </template>

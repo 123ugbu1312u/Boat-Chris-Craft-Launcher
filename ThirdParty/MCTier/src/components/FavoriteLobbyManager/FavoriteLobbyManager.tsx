@@ -218,11 +218,11 @@ export const FavoriteLobbyManager: React.FC<FavoriteLobbyManagerProps> = ({
     const diff = Date.now() - ts;
     const min = Math.floor(diff / 60000);
     if (min < 1) return tl('刚刚使用', 'Just now');
-    if (min < 60) return tl(`${min} 分钟前`, `${min}m ago`);
+    if (min < 60) return tl("{0} 分钟前", "{0}m ago", min);
     const h = Math.floor(min / 60);
-    if (h < 24) return tl(`${h} 小时前`, `${h}h ago`);
+    if (h < 24) return tl("{0} 小时前", "{0}h ago", h);
     const d = Math.floor(h / 24);
-    return tl(`${d} 天前`, `${d}d ago`);
+    return tl("{0} 天前", "{0}d ago", d);
   };
 
   // 开始编辑

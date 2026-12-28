@@ -257,7 +257,7 @@ export const MainWindow: React.FC<{ startupReady?: boolean }> = ({ startupReady 
           transition={{ delay: 0.2, duration: 0.5, ease: [0.34, 1.56, 0.64, 1] }}
         >
           <Title level={1} className="main-window-title">
-            {BCCL_EMBEDDED ? BCCL_MULTIPLAYER_TITLE : 'BCCL虚拟局域网联机'}
+            {BCCL_EMBEDDED ? tl(BCCL_MULTIPLAYER_TITLE, 'BCCL Virtual LAN') : 'BCCL虚拟局域网联机'}
           </Title>
         </motion.div>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, watch } from 'vue';
 import { useSettingStore, useUpdateStore, useNodeStore, useWebpanelStore } from '@/store';
+import { panelLocale } from '@/locales/server';
 import UpdateModal from '@/components/UpdateModal.vue';
 
 const store = useSettingStore();
@@ -39,7 +40,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <router-view :class="[mode]" />
+  <t-config-provider :global-config="panelLocale">
+    <router-view :class="[mode]" />
+  </t-config-provider>
   <update-modal
     :visible="updateStore.showUpdateModal"
     :target-node-id="updateStore.targetNodeId"

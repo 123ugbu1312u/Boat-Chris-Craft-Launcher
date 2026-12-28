@@ -189,7 +189,7 @@ export default function PdfPreview({ url }: { url: string }) {
         )}
         <canvas
           ref={canvas}
-          aria-label={tl(`PDF 第 ${page} 页`, `PDF page ${page}`)}
+          aria-label={tl("PDF 第 {0} 页", "PDF page {0}", page)}
           style={{ display: document ? 'block' : 'none' }}
         />
       </div>

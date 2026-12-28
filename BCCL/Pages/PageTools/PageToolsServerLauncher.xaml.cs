@@ -7,6 +7,8 @@ using BCCL.Multiplayer.Original;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
+using BCCL.Core.App.Localization;
+
 namespace BCCL;
 
 public partial class PageToolsServerLauncher
@@ -26,6 +28,7 @@ public partial class PageToolsServerLauncher
     {
         InitializeComponent();
         disabledPageAnimControls.Add(Status);
+        WeakLanguageChanged.Add(this, RefreshLanguage);
         Loaded += OnLoaded;
         Unloaded += (_, _) =>
         {
@@ -92,7 +95,8 @@ public partial class PageToolsServerLauncher
             return;
         }
         if (detached != null) return;
-        var window = new MCTierDetachedWindow { Title = "BCCL 服务器", MinWidth = 620 };
+        var window = new MCTierDetachedWindow { MinWidth = 620 };
+        window.SetResourceReference(Window.TitleProperty, "Tools.Server.Window");
         window.Workspace.Padding = new Thickness(16, 14, 8, 10);
         window.Show();
         detached = window;
@@ -131,7 +135,7 @@ public partial class PageToolsServerLauncher
         connecting = true;
         Overlay.Visibility = Visibility.Visible;
         Retry.Visibility = Visibility.Collapsed;
-        Status.Text = "正在打开开服器…";
+        Status.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Tools.Server.Opening");
         try
         {
             PanelHost.Children.Clear();
@@ -198,6 +202,8 @@ public partial class PageToolsServerLauncher
                 if (args.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited
                     or CoreWebView2ProcessFailedKind.RenderProcessExited) ShowError();
             };
+            var language = JsonSerializer.Serialize(LocalizationService.CurrentLanguage.Code);
+            await core.AddScriptToExecuteOnDocumentCreatedAsync($"window.bcclLanguage = {language};");
             core.Navigate(uri.AbsoluteUri);
             await ready.Task.WaitAsync(TimeSpan.FromSeconds(30));
             browser.Visibility = Visibility.Visible;
@@ -214,13 +220,16 @@ public partial class PageToolsServerLauncher
 
     private bool IsPanel(string url) => origin != null && url.StartsWith(origin + "/", StringComparison.Ordinal);
 
+    private static void RefreshLanguage(PageToolsServerLauncher page) => page.SyncTheme();
+
     private void SyncTheme()
     {
         if (browser?.CoreWebView2 is not { } core || !IsPanel(core.Source)) return;
         var color = ((SolidColorBrush)ThemeManager.AppResources["ColorBrush3"]).Color;
         core.PostWebMessageAsJson(JsonSerializer.Serialize(new
         {
-            type = "appearance", mode = ThemeManager.IsDarkMode ? "dark" : "light",
+            type = "appearance", language = LocalizationService.CurrentLanguage.Code,
+            mode = ThemeManager.IsDarkMode ? "dark" : "light",
             accent = $"#{color.R:X2}{color.G:X2}{color.B:X2}",
             glass = LiquidGlassTheme.WebAppearance()
         }));
@@ -230,7 +239,7 @@ public partial class PageToolsServerLauncher
     {
         if (browser != null) browser.Visibility = Visibility.Hidden;
         Overlay.Visibility = Visibility.Visible;
-        Status.Text = "开服器未能连接，请检查本地服务和 WebView2 运行环境。";
+        Status.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Tools.Server.Error");
         Retry.Visibility = Visibility.Visible;
     }
 }

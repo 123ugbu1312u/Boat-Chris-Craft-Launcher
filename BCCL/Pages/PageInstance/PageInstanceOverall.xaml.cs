@@ -29,6 +29,7 @@ public partial class PageInstanceOverall
     public PageInstanceOverall()
     {
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
         Loaded += PageSetupLaunch_Loaded;
         LabInfoLoading.Text = Lang.Text("Instance.Overall.Info.Loading");
         // Handles
@@ -97,6 +98,11 @@ public partial class PageInstanceOverall
                 }
 
         ModAnimation.AniControlEnabled -= 1;
+    }
+
+    private static void RefreshLanguage(PageInstanceOverall page)
+    {
+        if (page.IsLoaded) page.GetInstanceInfo();
     }
 
     private void GetInstanceInfo()

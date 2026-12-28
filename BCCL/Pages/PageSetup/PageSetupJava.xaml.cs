@@ -47,10 +47,10 @@ public partial class PageSetupJava
         PanContent.Children.Clear();
         var itemAuto = new MyListItem
         {
-            Type = MyListItem.CheckType.RadioBox,
-            Title = Lang.Text("Setup.Java.AutoSelect.Title"),
-            Info = Lang.Text("Setup.Java.AutoSelect.Info")
+            Type = MyListItem.CheckType.RadioBox
         };
+        itemAuto.SetResourceReference(MyListItem.TitleProperty, "Setup.Java.AutoSelect.Title");
+        itemAuto.SetResourceReference(MyListItem.InfoProperty, "Setup.Java.AutoSelect.Info");
         itemAuto.Check += (sender, e) => Config.Launch.SelectedJava = "";
         PanContent.Children.Add(itemAuto);
         var currentSetJava = Config.Launch.SelectedJava;

@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
+using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Security.Principal;
 using BCCL.Core.App;
 
@@ -72,7 +74,7 @@ internal static class MslxLauncher
         }
     }
 
-    private static void PruneStaleRuntimeCache(string runtimeRoot)
+    private static void PruneStaleRuntimeCache(string runtimeRoot, string current)
     {
         var appDir = Path.Combine(runtimeRoot, "MSLX-Daemon");
         if (!Directory.Exists(appDir)) return;
@@ -80,6 +82,7 @@ internal static class MslxLauncher
         {
             foreach (var dir in Directory.GetDirectories(appDir))
             {
+                if (dir.Equals(current, StringComparison.OrdinalIgnoreCase)) continue;
                 try { Directory.Delete(dir, true); }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
@@ -104,23 +107,21 @@ internal static class MslxLauncher
             MigrateLegacyDataIfNeeded();
             Directory.CreateDirectory(DataDirectory);
             var runtimeRoot = Path.Combine(LocalRoot, "Runtime");
-            PruneStaleRuntimeCache(runtimeRoot);
-
-            // Run directly from the embedded bundle extraction directory without copying into BCCL\.
             var bundle = Path.GetDirectoryName(typeof(MslxLauncher).Assembly.Location)!;
-            var exe = Path.Combine(bundle, "MSLX-Daemon.exe");
+            using var archive = File.OpenRead(Path.Combine(bundle, "MSLX-Daemon.zip"));
+            var version = Convert.ToHexString(SHA256.HashData(archive));
+            var directory = Path.Combine(runtimeRoot, "MSLX-Daemon", version);
+            var exe = Path.Combine(directory, "MSLX-Daemon.exe");
             if (!File.Exists(exe))
             {
-                var legacyBin = Path.Combine(bundle, "MSLX-Daemon.bin");
-                exe = Path.Combine(LocalRoot, "MSLX-Daemon.exe");
-                var source = new FileInfo(legacyBin);
-                var target = new FileInfo(exe);
-                if (!target.Exists || target.Length != source.Length || target.LastWriteTimeUtc != source.LastWriteTimeUtc)
-                {
-                    source.CopyTo(exe + ".tmp", true);
-                    File.Move(exe + ".tmp", exe, true);
-                }
+                var staging = directory + ".partial";
+                if (Directory.Exists(staging)) Directory.Delete(staging, true);
+                archive.Position = 0;
+                ZipFile.ExtractToDirectory(archive, staging);
+                if (Directory.Exists(directory)) Directory.Delete(directory, true);
+                Directory.Move(staging, directory);
             }
+            PruneStaleRuntimeCache(runtimeRoot, directory);
 
             var info = new ProcessStartInfo(exe)
             {

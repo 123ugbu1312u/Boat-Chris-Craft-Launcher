@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { confirmNodeAction } from '@/utils/nodeDialog';
 import { ref, onMounted, watch, nextTick, onUnmounted, computed } from 'vue';
 import { useInstanceSettingsTarget } from '../instanceSettingsTarget';
@@ -80,7 +81,7 @@ const isSafeRelativeInstancePath = (value: string | undefined, defaultPath: stri
 const serverPropertiesPathRules: FormRules[string] = [
   {
     validator: (val: string) => isSafeRelativeInstancePath(val, 'server.properties'),
-    message: 'server.properties 路径必须是实例目录内的相对路径',
+    message: panelText('server.properties 路径必须是实例目录内的相对路径'),
     trigger: 'blur',
   },
 ];
@@ -88,7 +89,7 @@ const serverPropertiesPathRules: FormRules[string] = [
 const pluginsPathRules: FormRules[string] = [
   {
     validator: (val: string) => isSafeRelativeInstancePath(val, 'plugins'),
-    message: '插件目录路径必须是实例目录内的相对路径',
+    message: panelText('插件目录路径必须是实例目录内的相对路径'),
     trigger: 'blur',
   },
 ];
@@ -96,7 +97,7 @@ const pluginsPathRules: FormRules[string] = [
 const modsPathRules: FormRules[string] = [
   {
     validator: (val: string) => isSafeRelativeInstancePath(val, 'mods'),
-    message: '模组目录路径必须是实例目录内的相对路径',
+    message: panelText('模组目录路径必须是实例目录内的相对路径'),
     trigger: 'blur',
   },
 ];
@@ -104,7 +105,7 @@ const modsPathRules: FormRules[string] = [
 const worldPathRules: FormRules[string] = [
   {
     validator: (val: string) => isSafeRelativeInstancePath(val, 'world'),
-    message: '地图目录路径必须是实例目录内的相对路径',
+    message: panelText('地图目录路径必须是实例目录内的相对路径'),
     trigger: 'blur',
   },
 ];
@@ -112,7 +113,7 @@ const worldPathRules: FormRules[string] = [
 const regionPathRules: FormRules[string] = [
   {
     validator: (val: string) => isSafeRelativeInstancePath(val, 'region'),
-    message: 'Region 目录路径必须是地图目录内的相对路径',
+    message: panelText('Region 目录路径必须是地图目录内的相对路径'),
     trigger: 'blur',
   },
 ];
@@ -460,20 +461,20 @@ watch(
 
 const fetchJavaVersions = async (force = false) => {
   try {
-    if (force) MessagePlugin.info('正在扫描 Java 环境...');
+    if (force) MessagePlugin.info(panelText('正在扫描 Java 环境...'));
     const res = await getJavaVersionList(
       userStore.userInfo.systemInfo.osType.toLowerCase().replace('os', ''),
       userStore.userInfo.systemInfo.osArchitecture.toLowerCase(),
     );
     if (res && Array.isArray(res)) {
-      javaVersions.value = res.map((v) => ({ label: `Java ${v} (在线)`, value: v }));
+      javaVersions.value = res.map((v) => ({ label: panelText('Java {0} (在线)', v), value: v }));
     }
     const locals = await getLocalJavaList(force);
     localJavaVersions.value = locals.map((v) => ({
       label: `Java ${v.version} (${v.path})`,
       value: v.path,
     }));
-    if (force) MessagePlugin.success('刷新成功');
+    if (force) MessagePlugin.success(panelText('刷新成功'));
   } catch (e: any) {
     console.error(e);
   }
@@ -524,9 +525,9 @@ watch([backupLocationType, customBackupPath], ([type, customVal]) => {
 const rconSelectType = ref('off');
 const customRcon = ref("");
 const rconOptions = [
-  { label: '关闭', value: 'off' },
-  { label: 'MC模式', value: 'mc' },
-  { label: '自定义通讯', value: 'custom' },
+  { label: panelText('关闭'), value: 'off' },
+  { label: panelText('MC模式'), value: 'mc' },
+  { label: panelText('自定义通讯'), value: 'custom' },
 ];
 
 watch([rconSelectType, customRcon], ([type, val]) => {
@@ -541,10 +542,10 @@ watch([rconSelectType, customRcon], ([type, val]) => {
 const authSelectType = ref('');
 const customAuthUrl = ref('');
 const authOptions = [
-  { label: '官方/离线模式 (无)', value: 'none' },
-  { label: 'MSL 统一身份验证 (MSL Skin)', value: 'https://skin.mslmc.net/api/yggdrasil' },
+  { label: panelText('官方/离线模式 (无)'), value: 'none' },
+  { label: panelText('MSL 统一身份验证 (MSL Skin)'), value: 'https://skin.mslmc.net/api/yggdrasil' },
   { label: 'LittleSkin', value: 'https://littleskin.cn/api/yggdrasil' },
-  { label: '自定义服务器', value: 'custom' },
+  { label: panelText('自定义服务器'), value: 'custom' },
 ];
 
 watch([authSelectType, customAuthUrl], ([type, url]) => {
@@ -571,7 +572,7 @@ const onCoreSelected = (data: { core: string; version: string; url: string; sha2
   formData.value.coreSha256 = data.sha256;
   formData.value.coreFileKey = '';
   showCoreTools.value = false;
-  MessagePlugin.success(`已选择核心: ${data.filename}，保存后将自动下载`);
+  MessagePlugin.success(panelText('已选择核心: {0}，保存后将自动下载', data.filename));
 };
 
 const triggerFileSelect = () => uploadInputRef.value?.click();
@@ -613,10 +614,10 @@ const onFileChange = async (event: Event) => {
     formData.value.core = file.name;
     formData.value.coreUrl = '';
 
-    MessagePlugin.success('文件上传就绪，保存后生效');
+    MessagePlugin.success(panelText('文件上传就绪，保存后生效'));
     showCoreTools.value = false;
   } catch (e: any) {
-    MessagePlugin.error(`上传失败: ${e.message}`);
+    MessagePlugin.error(panelText('上传失败: {0}', e.message));
   } finally {
     isUploading.value = false;
     input.value = '';
@@ -627,8 +628,8 @@ const onFileChange = async (event: Event) => {
 const togglePathEdit = () => {
   if (!isPathEditable.value) {
     NotifyPlugin.warning({
-      title: '风险操作',
-      content: '修改实例路径会导致面板无法找到原有文件。请确保您已手动移动了文件，或您明确知道自己在做什么。',
+      title: panelText('风险操作'),
+      content: panelText('修改实例路径会导致面板无法找到原有文件。请确保您已手动移动了文件，或您明确知道自己在做什么。'),
       duration: 5000,
       closeBtn: true,
     });
@@ -647,85 +648,85 @@ const rules = computed<FormRules>(() => {
   // 自定义命令 / MCDR 模式，跳过核心和内存的校验
   if (isCustomLike.value) {
     return {
-      name: [{ required: true, message: '服务器名称不能为空', trigger: 'blur' }],
-      base: [{ required: true, message: '基础路径不能为空', trigger: 'blur' }],
-      args: [{ required: true, message: '自定义模式必须填写启动命令', trigger: 'blur' }],
+      name: [{ required: true, message: panelText('服务器名称不能为空'), trigger: 'blur' }],
+      base: [{ required: true, message: panelText('基础路径不能为空'), trigger: 'blur' }],
+      args: [{ required: true, message: panelText('自定义模式必须填写启动命令'), trigger: 'blur' }],
       serverPropertiesPath: serverPropertiesPathRules,
       pluginsPath: pluginsPathRules,
       modsPath: modsPathRules,
       worldPath: worldPathRules,
       regionPath: regionPathRules,
       dockerWorkingDir: [
-        { required: true, message: 'Docker 工作目录不能为空', trigger: 'blur' },
+        { required: true, message: panelText('Docker 工作目录不能为空'), trigger: 'blur' },
         {
           validator: (val: string) => val.startsWith('/'),
-          message: '必须是容器内部绝对路径，以 / 开头',
+          message: panelText('必须是容器内部绝对路径，以 / 开头'),
           trigger: 'blur',
         },
       ],
       dockerVolumes: [
         {
           pattern: /^([^:]+:[^:]+)(,[^:]+:[^:]+)*$/,
-          message: '格式不正确，应为 /宿主机路径:/容器内路径',
+          message: panelText('格式不正确，应为 /宿主机路径:/容器内路径'),
           trigger: 'blur',
         },
       ],
       dockerEnvVars: [
-        { pattern: /^([^=]+=[^,]*)(,[^=]+=[^,]*)*$/, message: '格式不正确，应为 KEY=VALUE，逗号隔开', trigger: 'blur' },
+        { pattern: /^([^=]+=[^,]*)(,[^=]+=[^,]*)*$/, message: panelText('格式不正确，应为 KEY=VALUE，逗号隔开'), trigger: 'blur' },
       ],
       dockerPorts: [
         {
           pattern: /^(0|^([0-9]+:[0-9]+)(,[0-9]+:[0-9]+)*)$/,
-          message: '格式应为 0 或 宿主机端口:容器端口',
+          message: panelText('格式应为 0 或 宿主机端口:容器端口'),
           trigger: 'blur',
         },
       ],
-      dockerCpuCores: [{ pattern: /^[0-9,-]+$/, message: '仅支持数字、逗号或连字符，如 0-3', trigger: 'blur' }],
-      dockerMaxStorage: [{ pattern: /^[0-9]+[gGmMkK]$/, message: '格式不正确，如 10g 或 500m', trigger: 'blur' }],
-      expireTime: [{ date: true, message: '请输入正确的日期格式', trigger: 'change' }],
+      dockerCpuCores: [{ pattern: /^[0-9,-]+$/, message: panelText('仅支持数字、逗号或连字符，如 0-3'), trigger: 'blur' }],
+      dockerMaxStorage: [{ pattern: /^[0-9]+[gGmMkK]$/, message: panelText('格式不正确，如 10g 或 500m'), trigger: 'blur' }],
+      expireTime: [{ date: true, message: panelText('请输入正确的日期格式'), trigger: 'change' }],
     };
   }
 
   return {
-    name: [{ required: true, message: '服务器名称不能为空', trigger: 'blur' }],
-    base: [{ required: true, message: '基础路径不能为空', trigger: 'blur' }],
-    java: [{ required: true, message: 'Java 环境不能为空', trigger: 'change' }],
-    core: [{ required: true, message: '核心文件名不能为空', trigger: 'change' }],
-    minM: [{ required: true, message: '必填', trigger: 'blur' }],
-    maxM: [{ required: true, message: '必填', trigger: 'blur' }],
+    name: [{ required: true, message: panelText('服务器名称不能为空'), trigger: 'blur' }],
+    base: [{ required: true, message: panelText('基础路径不能为空'), trigger: 'blur' }],
+    java: [{ required: true, message: panelText('Java 环境不能为空'), trigger: 'change' }],
+    core: [{ required: true, message: panelText('核心文件名不能为空'), trigger: 'change' }],
+    minM: [{ required: true, message: panelText('必填'), trigger: 'blur' }],
+    maxM: [{ required: true, message: panelText('必填'), trigger: 'blur' }],
     serverPropertiesPath: serverPropertiesPathRules,
     pluginsPath: pluginsPathRules,
     modsPath: modsPathRules,
     worldPath: worldPathRules,
     regionPath: regionPathRules,
     dockerWorkingDir: [
-      { required: true, message: 'Docker 工作目录不能为空', trigger: 'blur' },
+      { required: true, message: panelText('Docker 工作目录不能为空'), trigger: 'blur' },
       {
         validator: (val: string) => val.startsWith('/'),
-        message: '必须是容器内部绝对路径，以 / 开头',
+        message: panelText('必须是容器内部绝对路径，以 / 开头'),
         trigger: 'blur',
       },
     ],
     dockerVolumes: [
       {
         pattern: /^([^:]+:[^:]+)(,[^:]+:[^:]+)*$/,
-        message: '格式不正确，应为 /宿主机路径:/容器内路径',
+        message: panelText('格式不正确，应为 /宿主机路径:/容器内路径'),
         trigger: 'blur',
       },
     ],
     dockerEnvVars: [
-      { pattern: /^([^=]+=[^,]*)(,[^=]+=[^,]*)*$/, message: '格式不正确，应为 KEY=VALUE，逗号隔开', trigger: 'blur' },
+      { pattern: /^([^=]+=[^,]*)(,[^=]+=[^,]*)*$/, message: panelText('格式不正确，应为 KEY=VALUE，逗号隔开'), trigger: 'blur' },
     ],
     dockerPorts: [
       {
         pattern: /^(0|^([0-9]+:[0-9]+)(,[0-9]+:[0-9]+)*)$/,
-        message: '格式应为 0 或 宿主机端口:容器端口',
+        message: panelText('格式应为 0 或 宿主机端口:容器端口'),
         trigger: 'blur',
       },
     ],
-    dockerCpuCores: [{ pattern: /^[0-9,-]+$/, message: '仅支持数字、逗号或连字符，如 0-3', trigger: 'blur' }],
-    dockerMaxStorage: [{ pattern: /^[0-9]+[gGmMkK]$/, message: '格式不正确，如 10g 或 500m', trigger: 'blur' }],
-    expireTime: [{ date: true, message: '请输入正确的日期格式', trigger: 'change' }],
+    dockerCpuCores: [{ pattern: /^[0-9,-]+$/, message: panelText('仅支持数字、逗号或连字符，如 0-3'), trigger: 'blur' }],
+    dockerMaxStorage: [{ pattern: /^[0-9]+[gGmMkK]$/, message: panelText('格式不正确，如 10g 或 500m'), trigger: 'blur' }],
+    expireTime: [{ date: true, message: panelText('请输入正确的日期格式'), trigger: 'change' }],
   };
 });
 
@@ -830,7 +831,7 @@ const initData = async () => {
     loaded.value = true;
   } catch (e: any) {
     if (isCurrent()) {
-      MessagePlugin.error('获取配置失败: ' + e.message);
+      MessagePlugin.error(panelText('获取配置失败: ') + e.message);
     }
   } finally {
     loading.value = false;
@@ -860,7 +861,7 @@ const onSubmit = async () => {
     if (isChangingCore) {
       const confirm = await new Promise((resolve) => {
         const dialog = confirmNodeAction({
-          header: '确认变更核心文件?',
+          header: panelText('确认变更核心文件?'),
           body: '检测到您上传或选择了新的核心文件，这将覆盖服务器现有的部署。',
           theme: 'warning',
           onConfirm: () => {
@@ -917,7 +918,7 @@ const onSubmit = async () => {
       useTaskStore().fetchTasks();
       startSignalRListening();
     } else {
-      MessagePlugin.success('配置已保存');
+      MessagePlugin.success(panelText('配置已保存'));
       submitting.value = false;
       await initData();
       if (isCurrent()) {
@@ -952,7 +953,7 @@ const startSignalRListening = async () => {
     });
     if (prog >= 0) progressPercent.value = Number(prog.toFixed(1));
     if (prog === 100) {
-      MessagePlugin.success('更新完成');
+      MessagePlugin.success(panelText('更新完成'));
       closeSignalR(true);
     } else if (isErr || prog === -1) {
       // 错误不自动关闭
@@ -1003,20 +1004,20 @@ onUnmounted(() => {
           class="flex items-center gap-2 mt-5 mb-4 pb-2 border-b border-dashed border-zinc-200/60 dark:border-zinc-700/60"
         >
           <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-          <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">基础设置</h2>
+          <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ panelText('基础设置') }}</h2>
         </div>
 
         <div
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">服务器名称</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('服务器名称') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              在面板列表中显示的别名，支持中文
+              {{ panelText('在面板列表中显示的别名，支持中文') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex items-center">
-            <t-input v-model="formData.name" placeholder="请输入名称" class="w-full" />
+            <t-input v-model="formData.name" :placeholder="panelText('请输入名称')" class="w-full" />
           </div>
         </div>
 
@@ -1028,9 +1029,9 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0">
-            <span id="instance-settings-tags-label" class="text-sm font-medium text-[var(--td-text-color-primary)]">分类标签</span>
+            <span id="instance-settings-tags-label" class="text-sm font-medium text-[var(--td-text-color-primary)]">{{ panelText('分类标签') }}</span>
             <p id="instance-settings-tags-help" class="text-xs text-[var(--td-text-color-secondary)] mt-1">
-              选择已有标签，或输入新标签后按回车添加。
+              {{ panelText('选择已有标签，或输入新标签后按回车添加。') }}
             </p>
           </div>
           <div class="w-full md:w-[340px] shrink-0">
@@ -1040,7 +1041,7 @@ onUnmounted(() => {
               :options="tagOptions"
               :input-props="{ name: 'tags' }"
               multiple filterable creatable clearable
-              placeholder="选择或输入标签"
+              :placeholder="panelText('选择或输入标签')"
               @create="addTag"
             />
           </div>
@@ -1050,18 +1051,18 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">实例路径</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('实例路径') }}</div>
             <div
               class="text-xs mt-1 leading-relaxed"
               :class="isPathEditable ? 'text-amber-500' : 'text-[var(--td-text-color-secondary)]'"
             >
-              {{ isPathEditable ? '警告：修改路径可能导致无法找到原文件' : '服务器文件的物理存储路径，非必要请勿修改' }}
+              {{ isPathEditable ? panelText('警告：修改路径可能导致无法找到原文件') : panelText('服务器文件的物理存储路径，非必要请勿修改') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex items-center">
             <t-input v-model="formData.base" :disabled="!isPathEditable" class="w-full">
               <template #suffix>
-                <t-tooltip :content="isPathEditable ? '点击锁定' : '点击解锁编辑 (慎重)'">
+                <t-tooltip :content="isPathEditable ? panelText('点击锁定') : panelText('点击解锁编辑 (慎重)')">
                   <t-button
                     variant="text"
                     shape="square"
@@ -1083,17 +1084,16 @@ onUnmounted(() => {
           class="flex items-center gap-2 mt-8 mb-4 pb-2 border-b border-dashed border-zinc-200/60 dark:border-zinc-700/60"
         >
           <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-          <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">运行模式</h2>
+          <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ panelText('运行模式') }}</h2>
         </div>
 
         <div
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">启动方式</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('启动方式') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              选择使用 Java 启动 Minecraft，或使用自定义命令启动其他程序 (如 Bedrock, Python
-              等)，又或是使用Docker进行容器化。
+              {{ panelText('选择使用 Java 启动 Minecraft，或使用自定义命令启动其他程序 (如 Bedrock, Python 等)，又或是使用Docker进行容器化。') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex flex-col gap-2">
@@ -1101,16 +1101,16 @@ onUnmounted(() => {
               v-model="javaType"
               class="w-full"
               :options="[
-                { label: 'MSLX 在线下载 (Java)', value: 'online' },
-                { label: '使用本地版本 (Java)', value: 'local' },
-                { label: '自定义路径 (Java)', value: 'custom' },
-                { label: '环境变量 (Java)', value: 'env' },
-                { label: 'Docker MSLX 内置运行时 (使用容器推荐这个)', value: 'docker-java' },
-                { label: 'Docker 自定义容器', value: 'docker-custom' },
-                { label: 'MCDReforged (MCDR - 本地原生)', value: 'mcdr' },
-                { label: 'MCDReforged (MCDR - Docker 内置 Java 容器)', value: 'mcdr-docker-java' },
-                { label: 'MCDReforged (MCDR - Docker 自定义容器)', value: 'mcdr-docker-custom' },
-                { label: '自定义命令 (无Java)', value: 'none' },
+                { label: panelText('MSLX 在线下载 (Java)'), value: 'online' },
+                { label: panelText('使用本地版本 (Java)'), value: 'local' },
+                { label: panelText('自定义路径 (Java)'), value: 'custom' },
+                { label: panelText('环境变量 (Java)'), value: 'env' },
+                { label: panelText('Docker MSLX 内置运行时 (使用容器推荐这个)'), value: 'docker-java' },
+                { label: panelText('Docker 自定义容器'), value: 'docker-custom' },
+                { label: panelText('MCDReforged (MCDR - 本地原生)'), value: 'mcdr' },
+                { label: panelText('MCDReforged (MCDR - Docker 内置 Java 容器)'), value: 'mcdr-docker-java' },
+                { label: panelText('MCDReforged (MCDR - Docker 自定义容器)'), value: 'mcdr-docker-custom' },
+                { label: panelText('自定义命令 (无Java)'), value: 'none' },
               ]"
             />
             <div v-if="showJavaOnly" class="w-full">
@@ -1118,32 +1118,32 @@ onUnmounted(() => {
                 v-if="javaType === 'online'"
                 v-model="selectedJavaVersion"
                 :options="javaVersions"
-                placeholder="请选择版本"
+                :placeholder="panelText('请选择版本')"
                 filterable
               />
               <t-select
                 v-if="javaType === 'local'"
                 v-model="customJavaPath"
                 :options="localJavaVersions"
-                placeholder="选择已识别的 Java"
+                :placeholder="panelText('选择已识别的 Java')"
               />
               <t-input
                 v-if="javaType === 'custom'"
                 v-model="customJavaPath"
-                placeholder="输入 java 可执行文件完整路径"
+                :placeholder="panelText('输入 java 可执行文件完整路径')"
               />
             </div>
             <div v-if="javaType === 'docker-java' || javaType === 'mcdr-docker-java'" class="w-full">
               <t-select
                 v-model="currentDockerJavaVersion"
                 :options="[
-                  { label: 'MSLX Docker镜像 [Java 8]', value: '8' },
-                  { label: 'MSLX Docker镜像 [Java 11]', value: '11' },
-                  { label: 'MSLX Docker镜像 [Java 17]', value: '17' },
-                  { label: 'MSLX Docker镜像 [Java 21]', value: '21' },
-                  { label: 'MSLX Docker镜像 [Java 25]', value: '25' },
+                  { label: panelText('MSLX Docker镜像 [Java 8]'), value: '8' },
+                  { label: panelText('MSLX Docker镜像 [Java 11]'), value: '11' },
+                  { label: panelText('MSLX Docker镜像 [Java 17]'), value: '17' },
+                  { label: panelText('MSLX Docker镜像 [Java 21]'), value: '21' },
+                  { label: panelText('MSLX Docker镜像 [Java 25]'), value: '25' },
                 ]"
-                placeholder="请选择轻量容器内 Java 运行时版本"
+                :placeholder="panelText('请选择轻量容器内 Java 运行时版本')"
               />
             </div>
           </div>
@@ -1155,22 +1155,22 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">MCDR 启动 (Python)</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('MCDR 启动 (Python)') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              运行 MCDReforged 的 Python 命令或路径。真实服务端的 Java / 内存 / 核心请在
-              <code class="font-mono bg-zinc-100 dark:bg-zinc-800 px-1 rounded">config.yml</code> 中配置。
-              <br />请确保下方路径指向
-              <code class="font-mono bg-zinc-100 dark:bg-zinc-800 px-1 rounded">server/</code> 子目录。
+              {{ panelText('运行 MCDReforged 的 Python 命令或路径。真实服务端的 Java / 内存 / 核心请在') }}
+              <code class="font-mono bg-zinc-100 dark:bg-zinc-800 px-1 rounded">config.yml</code> {{ panelText('中配置。') }}
+              <br />{{ panelText('请确保下方路径指向') }}
+              <code class="font-mono bg-zinc-100 dark:bg-zinc-800 px-1 rounded">server/</code> {{ panelText('子目录。') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex flex-col gap-2">
             <t-input
               v-model="mcdrPython"
-              placeholder="例如: python3 或 C:\Python312\python.exe"
+              :placeholder="panelText('例如: python3 或 C:\\Python312\\python.exe')"
               class="w-full !font-mono"
             />
             <div class="text-[11px] text-zinc-400 break-all">
-              实际启动命令: <span class="font-mono text-[var(--color-primary)]">{{ mcdrLaunchCommand }}</span>
+              {{ panelText('实际启动命令:') }} <span class="font-mono text-[var(--color-primary)]">{{ mcdrLaunchCommand }}</span>
             </div>
           </div>
         </div>
@@ -1182,13 +1182,13 @@ onUnmounted(() => {
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
             <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-              {{ javaType === 'none' || javaType === 'docker-custom' ? '启动命令 (Command)' : '启动参数 (JVM Args)' }}
+              {{ javaType === 'none' || javaType === 'docker-custom' ? panelText('启动命令 (Command)') : panelText('启动参数 (JVM Args)') }}
             </div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
               {{
                 javaType === 'none' || javaType === 'docker-custom'
-                  ? '完全自定义的启动命令。程序将直接执行此段内容，不依赖 Java 环境。'
-                  : '传递给 Java 的启动参数，如 GC 策略 (例如 -XX:+UseG1GC)'
+                  ? panelText('完全自定义的启动命令。程序将直接执行此段内容，不依赖 Java 环境。')
+                  : panelText('传递给 Java 的启动参数，如 GC 策略 (例如 -XX:+UseG1GC)')
               }}
             </div>
           </div>
@@ -1197,7 +1197,7 @@ onUnmounted(() => {
               v-model="formData.args"
               :autosize="{ minRows: 2, maxRows: 4 }"
               class="w-full"
-              :placeholder="javaType === 'none' ? '例如: ./bedrock_server_x64' : '无特殊需求请留空'"
+              :placeholder="javaType === 'none' ? panelText('例如: ./bedrock_server_x64') : panelText('无特殊需求请留空')"
             />
           </div>
         </div>
@@ -1207,23 +1207,23 @@ onUnmounted(() => {
             class="flex items-center gap-2 mt-8 mb-4 pb-2 border-b border-dashed border-zinc-200/60 dark:border-zinc-700/60"
           >
             <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-            <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">Docker 容器设置</h2>
+            <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ panelText('Docker 容器设置') }}</h2>
           </div>
 
           <div
             class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
           >
             <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-              <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">容器基础镜像</div>
+              <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('容器基础镜像') }}</div>
               <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                当前运行实例所绑定的底层镜像生态。
+                {{ panelText('当前运行实例所绑定的底层镜像生态。') }}
               </div>
             </div>
             <div class="w-full md:w-[340px] shrink-0">
               <docker-image-selector
                 v-model="formData.dockerImage"
                 :disabled="javaType === 'docker-java'"
-                placeholder="输入或选择本地镜像，如 eclipse-temurin:21-jre"
+                :placeholder="panelText('输入或选择本地镜像，如 eclipse-temurin:21-jre')"
                 class="w-full"
               />
             </div>
@@ -1233,15 +1233,15 @@ onUnmounted(() => {
             class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
           >
             <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-              <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">外部网络端口放行</div>
+              <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('外部网络端口放行') }}</div>
               <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                将服务端口暴露给外界。切换为 Host 将共用物理机网络生态。格式为主机端口-容器端口。
+                {{ panelText('将服务端口暴露给外界。切换为 Host 将共用物理机网络生态。格式为主机端口-容器端口。') }}
               </div>
             </div>
             <div class="w-full md:w-[340px] shrink-0 flex flex-col gap-2">
               <t-radio-group v-model="networkMode" variant="default-filled" class="w-full">
-                <t-radio-button value="mapped">端口映射</t-radio-button>
-                <t-radio-button value="host">Host网络模式</t-radio-button>
+                <t-radio-button value="mapped">{{ panelText('端口映射') }}</t-radio-button>
+                <t-radio-button value="host">{{ panelText('Host网络模式') }}</t-radio-button>
               </t-radio-group>
 
               <template v-if="networkMode === 'mapped'">
@@ -1254,7 +1254,7 @@ onUnmounted(() => {
                   <t-input
                     v-model="item.host"
                     size="small"
-                    placeholder="宿主机端口"
+                    :placeholder="panelText('宿主机端口')"
                     class="!font-mono text-xs flex-1 min-w-0"
                     @blur="updatePortsString"
                   />
@@ -1263,7 +1263,7 @@ onUnmounted(() => {
                   <t-input
                     v-model="item.container"
                     size="small"
-                    placeholder="容器端口"
+                    :placeholder="panelText('容器端口')"
                     class="!font-mono text-xs flex-1 min-w-0"
                     @blur="updatePortsString"
                   />
@@ -1302,7 +1302,7 @@ onUnmounted(() => {
                   class="!rounded-lg text-xs mt-1"
                   @click="addPortRow"
                 >
-                  <template #icon><t-icon name="add" /></template>添加自定义映射端口
+                  <template #icon><t-icon name="add" /></template>{{ panelText('添加自定义映射端口') }}
                 </t-button>
               </template>
             </div>
@@ -1310,32 +1310,32 @@ onUnmounted(() => {
 
           <div class="mt-4 px-1">
             <t-collapse v-model="expandedPanels" borderless class="!bg-transparent">
-              <t-collapse-panel value="advanced-docker" header="Docker 容器高级参数选项 (网络、目录挂载与算力限额)">
+              <t-collapse-panel value="advanced-docker" :header="panelText('Docker 容器高级参数选项 (网络、目录挂载与算力限额)')">
                 <div class="flex flex-col mt-2">
                   <t-alert theme="info">
-                    这里是Docker容器的高级配置，修改这里的配置时请您确保您知道您在做什么，否则不建议随意修改哦~
+                    {{ panelText('这里是Docker容器的高级配置，修改这里的配置时请您确保您知道您在做什么，否则不建议随意修改哦~') }}
                   </t-alert>
                   <div
                     class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
                   >
                     <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
                       <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-                        容器工作目录
+                        {{ panelText('容器工作目录') }}
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        容器内部的数据挂载绝对目录，默认为
+                        {{ panelText('容器内部的数据挂载绝对目录，默认为') }}
                         <code class="font-mono bg-zinc-100 dark:bg-zinc-800 px-1 rounded">/mslx-data</code>。
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0 flex flex-col gap-2">
                       <t-radio-group v-model="isCustomWorkDir" variant="default-filled" class="w-full">
-                        <t-radio-button :value="false">默认 (/mslx-data)</t-radio-button>
-                        <t-radio-button :value="true">自定义路径</t-radio-button>
+                        <t-radio-button :value="false">{{ panelText('默认 (/mslx-data)') }}</t-radio-button>
+                        <t-radio-button :value="true">{{ panelText('自定义路径') }}</t-radio-button>
                       </t-radio-group>
                       <t-input
                         v-if="isCustomWorkDir"
                         v-model="formData.dockerWorkingDir"
-                        placeholder="必须以 / 开头，例如 /my-server"
+                        :placeholder="panelText('必须以 / 开头，例如 /my-server')"
                         class="w-full !font-mono"
                       />
                     </div>
@@ -1346,17 +1346,17 @@ onUnmounted(() => {
                   >
                     <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
                       <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-                        Docker 网络拓扑模式
+                        {{ panelText('Docker 网络拓扑模式') }}
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        容器加入的虚拟网桥群。bridge / host / 自定义网络。
+                        {{ panelText('容器加入的虚拟网桥群。bridge / host / 自定义网络。') }}
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0">
                       <t-input
                         v-model="formData.dockerNetworkMode"
                         :disabled="formData.dockerPorts === '0'"
-                        placeholder="如 bridge 或 mslx-net"
+                        :placeholder="panelText('如 bridge 或 mslx-net')"
                         class="w-full"
                       />
                     </div>
@@ -1367,17 +1367,17 @@ onUnmounted(() => {
                   >
                     <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
                       <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-                        内网集群服务解析别名
+                        {{ panelText('内网集群服务解析别名') }}
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        自定义隔离局域网内的通用容器代号，原生标准网桥下不可配置。
+                        {{ panelText('自定义隔离局域网内的通用容器代号，原生标准网桥下不可配置。') }}
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0">
                       <t-input
                         v-model="formData.dockerNetworkAlias"
                         :disabled="isNetworkAliasDisabled"
-                        :placeholder="isNetworkAliasDisabled ? '当前公共网桥拓扑下无法开启' : '输入微服务局域网别名'"
+                        :placeholder="isNetworkAliasDisabled ? panelText('当前公共网桥拓扑下无法开启') : panelText('输入微服务局域网别名')"
                         class="w-full"
                       />
                     </div>
@@ -1388,10 +1388,10 @@ onUnmounted(() => {
                   >
                     <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
                       <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-                        数据卷高级映射目录
+                        {{ panelText('数据卷高级映射目录') }}
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        服务器数据已默认隔离挂载，此处用于添加额外的外部宿主机数据卷。
+                        {{ panelText('服务器数据已默认隔离挂载，此处用于添加额外的外部宿主机数据卷。') }}
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0 flex flex-col gap-2">
@@ -1403,7 +1403,7 @@ onUnmounted(() => {
                         <t-input
                           v-model="item.host"
                           size="small"
-                          placeholder="宿主机绝对路径"
+                          :placeholder="panelText('宿主机绝对路径')"
                           class="!font-mono text-xs flex-1"
                           @blur="updateVolumesString"
                         />
@@ -1411,7 +1411,7 @@ onUnmounted(() => {
                         <t-input
                           v-model="item.container"
                           size="small"
-                          placeholder="容器内部绝对路径"
+                          :placeholder="panelText('容器内部绝对路径')"
                           class="!font-mono text-xs flex-1"
                           @blur="updateVolumesString"
                         />
@@ -1433,7 +1433,7 @@ onUnmounted(() => {
                         class="!rounded-lg text-xs"
                         @click="addVolumeRow"
                       >
-                        <template #icon><t-icon name="add" /></template>追加新数据挂载卷
+                        <template #icon><t-icon name="add" /></template>{{ panelText('追加新数据挂载卷') }}
                       </t-button>
                     </div>
                   </div>
@@ -1443,10 +1443,10 @@ onUnmounted(() => {
                   >
                     <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
                       <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-                        容器 CPU 算力分配上限
+                        {{ panelText('容器 CPU 算力分配上限') }}
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        限额本实例能调用的最高核心总比例。不设代表享用全额宿主机算力。允许使用1个核心为100%，2个核心为200%，以此类推。
+                        {{ panelText('限额本实例能调用的最高核心总比例。不设代表享用全额宿主机算力。允许使用1个核心为100%，2个核心为200%，以此类推。') }}
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0">
@@ -1454,7 +1454,7 @@ onUnmounted(() => {
                         v-model="formData.dockerCpuPercentage"
                         :min="1"
                         :max="100"
-                        placeholder="未设置代表不限制"
+                        :placeholder="panelText('未设置代表不限制')"
                         suffix="%"
                         class="w-full"
                         theme="column"
@@ -1467,17 +1467,17 @@ onUnmounted(() => {
                   >
                     <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
                       <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-                        核定绑定的物理 CPU 核心 (Cpuset)
+                        {{ panelText('核定绑定的物理 CPU 核心 (Cpuset)') }}
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        将容器绑定在特定的硬件线程上运行，例如指定 <code class="font-mono text-xs">0,1</code> 或范围
+                        {{ panelText('将容器绑定在特定的硬件线程上运行，例如指定') }} <code class="font-mono text-xs">0,1</code> {{ panelText('或范围') }}
                         <code class="font-mono text-xs">0-3</code>。
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0">
                       <t-input
                         v-model="formData.dockerCpuCores"
-                        placeholder="不绑核请留空，例如 0-2"
+                        :placeholder="panelText('不绑核请留空，例如 0-2')"
                         class="w-full !font-mono"
                       />
                     </div>
@@ -1488,17 +1488,17 @@ onUnmounted(() => {
                   >
                     <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
                       <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-                        容器物理外部边界内存限制
+                        {{ panelText('容器物理外部边界内存限制') }}
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        Cgroups 物理内存封顶值。需大于 JVM 最大 Xmx。
+                        {{ panelText('Cgroups 物理内存封顶值。需大于 JVM 最大 Xmx。') }}
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0">
                       <t-input-number
                         v-model="formData.dockerMaxMemoryMb"
                         :min="4"
-                        placeholder="无限制"
+                        :placeholder="panelText('无限制')"
                         suffix="MB"
                         class="w-full"
                         theme="column"
@@ -1511,17 +1511,17 @@ onUnmounted(() => {
                   >
                     <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
                       <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-                        容器虚拟交换空间限制
+                        {{ panelText('容器虚拟交换空间限制') }}
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        允许容器爆内存时向外部磁盘借用的虚拟内存最大空间。
+                        {{ panelText('允许容器爆内存时向外部磁盘借用的虚拟内存最大空间。') }}
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0">
                       <t-input-number
                         v-model="formData.dockerMaxSwapMb"
                         :min="0"
-                        placeholder="无限制"
+                        :placeholder="panelText('无限制')"
                         suffix="MB"
                         class="w-full"
                         theme="column"
@@ -1534,16 +1534,16 @@ onUnmounted(() => {
                   >
                     <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
                       <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-                        容器磁盘容量上限限制 <b>(仅Linux)</b>
+                        {{ panelText('容器磁盘容量上限限制') }} <b>{{ panelText('(仅Linux)') }}</b>
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        强行截断当前容器内部最大可膨胀的物理空间，如 <code class="font-mono text-xs">15g</code>。
+                        {{ panelText('强行截断当前容器内部最大可膨胀的物理空间，如') }} <code class="font-mono text-xs">15g</code>。
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0">
                       <t-input
                         v-model="formData.dockerMaxStorage"
-                        placeholder="未设置代表不限制空间，例如 20g"
+                        :placeholder="panelText('未设置代表不限制空间，例如 20g')"
                         class="w-full !font-mono"
                       />
                     </div>
@@ -1554,19 +1554,19 @@ onUnmounted(() => {
                   >
                     <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
                       <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-                        网络出口最高上传吞吐限速
+                        {{ panelText('网络出口最高上传吞吐限速') }}
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        限制本实例的最高网络实时上传速率，支持格式如 <code class="font-mono text-xs">500k</code>、<code
+                        {{ panelText('限制本实例的最高网络实时上传速率，支持格式如') }} <code class="font-mono text-xs">500k</code>、<code
                           class="font-mono text-xs"
                           >500kb</code
-                        >、<code class="font-mono text-xs">2mb</code> 或 <code class="font-mono text-xs">2mbps</code>。
+                        >、<code class="font-mono text-xs">2mb</code> {{ panelText('或') }} <code class="font-mono text-xs">2mbps</code>。
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0">
                       <t-input
                         v-model="formData.dockerUploadRate"
-                        placeholder="留空不限制，例如 5mb"
+                        :placeholder="panelText('留空不限制，例如 5mb')"
                         class="w-full !font-mono"
                       />
                     </div>
@@ -1577,16 +1577,16 @@ onUnmounted(() => {
                   >
                     <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
                       <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-                        网络入口最高下载吞吐限速
+                        {{ panelText('网络入口最高下载吞吐限速') }}
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        限制该实例下载资产时的实时网络带宽上限，格式同上。
+                        {{ panelText('限制该实例下载资产时的实时网络带宽上限，格式同上。') }}
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0">
                       <t-input
                         v-model="formData.dockerDownloadRate"
-                        placeholder="留空不限制，例如 10mb"
+                        :placeholder="panelText('留空不限制，例如 10mb')"
                         class="w-full !font-mono"
                       />
                     </div>
@@ -1597,10 +1597,10 @@ onUnmounted(() => {
                   >
                     <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
                       <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-                        容器基础环境变量
+                        {{ panelText('容器基础环境变量') }}
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        为开服沙盒内置的环境注入，如指定时区或注入自定义密钥。
+                        {{ panelText('为开服沙盒内置的环境注入，如指定时区或注入自定义密钥。') }}
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0 flex flex-col gap-2">
@@ -1636,7 +1636,7 @@ onUnmounted(() => {
                         class="!rounded-lg text-xs"
                         @click="addEnvRow"
                       >
-                        <template #icon><t-icon name="add" /></template>新增环境变量
+                        <template #icon><t-icon name="add" /></template>{{ panelText('新增环境变量') }}
                       </t-button>
                     </div>
                   </div>
@@ -1646,10 +1646,10 @@ onUnmounted(() => {
                   >
                     <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
                       <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-                        宿主机高级 Hosts 静态映射
+                        {{ panelText('宿主机高级 Hosts 静态映射') }}
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        让隔离容器连接宿主机底层接口，如配置
+                        {{ panelText('让隔离容器连接宿主机底层接口，如配置') }}
                         <code class="font-mono text-xs">host.mslx.internal:host-gateway</code>。
                       </div>
                     </div>
@@ -1662,7 +1662,7 @@ onUnmounted(() => {
                         <t-input
                           v-model="item.domain"
                           size="small"
-                          placeholder="域名 (如 db.local)"
+                          :placeholder="panelText('域名 (如 db.local)')"
                           class="!font-mono text-xs flex-1"
                           @blur="updateHostsString"
                         />
@@ -1686,7 +1686,7 @@ onUnmounted(() => {
                         class="!rounded-lg text-xs"
                         @click="addHostRow"
                       >
-                        <template #icon><t-icon name="add" /></template>添加 Hosts 静态映射
+                        <template #icon><t-icon name="add" /></template>{{ panelText('添加 Hosts 静态映射') }}
                       </t-button>
                     </div>
                   </div>
@@ -1696,17 +1696,17 @@ onUnmounted(() => {
                   >
                     <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
                       <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-                        Docker CLI 原生附加参数 (ExtraArgs)
+                        {{ panelText('Docker CLI 原生附加参数 (ExtraArgs)') }}
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        直接透传给系统底层的
-                        <code class="font-mono text-xs">docker run</code> 命令，非专业高级定制请留空。
+                        {{ panelText('直接透传给系统底层的') }}
+                        <code class="font-mono text-xs">docker run</code> {{ panelText('命令，非专业高级定制请留空。') }}
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0">
                       <t-input
                         v-model="formData.dockerExtraArgs"
-                        placeholder="例如 --privileged 或 --dns=8.8.8.8"
+                        :placeholder="panelText('例如 --privileged 或 --dns=8.8.8.8')"
                         class="w-full !font-mono"
                       />
                     </div>
@@ -1722,21 +1722,21 @@ onUnmounted(() => {
             class="flex items-center gap-2 mt-8 mb-4 pb-2 border-b border-dashed border-zinc-200/60 dark:border-zinc-700/60"
           >
             <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-            <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">核心管理</h2>
+            <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ panelText('核心管理') }}</h2>
           </div>
 
           <div
             class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
           >
             <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-              <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">服务端核心文件</div>
+              <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('服务端核心文件') }}</div>
               <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                指定启动的 Jar 文件名。如果文件已存在于目录中，直接输入文件名即可。
-                <br />需要更新核心？点击下方“文件工具”
+                {{ panelText('指定启动的 Jar 文件名。如果文件已存在于目录中，直接输入文件名即可。') }}
+                <br />{{ panelText('需要更新核心？点击下方“文件工具”') }}
               </div>
             </div>
             <div class="w-full md:w-[340px] shrink-0 flex flex-col">
-              <t-input v-model="formData.core" placeholder="例如 server.jar" class="w-full">
+              <t-input v-model="formData.core" :placeholder="panelText('例如 server.jar')" class="w-full">
                 <template #suffix>
                   <t-button
                     variant="text"
@@ -1745,7 +1745,7 @@ onUnmounted(() => {
                     class="!rounded-md"
                     @click="showCoreTools = !showCoreTools"
                   >
-                    {{ showCoreTools ? '收起工具' : '文件工具' }}
+                    {{ showCoreTools ? panelText('收起工具') : panelText('文件工具') }}
                   </t-button>
                 </template>
               </t-input>
@@ -1766,7 +1766,7 @@ onUnmounted(() => {
                     class="!rounded-md bg-white dark:bg-zinc-900"
                     @click="showCoreSelector = true"
                   >
-                    <template #icon><t-icon name="cloud-download" /></template>版本库
+                    <template #icon><t-icon name="cloud-download" /></template>{{ panelText('版本库') }}
                   </t-button>
                   <t-button
                     block
@@ -1775,12 +1775,12 @@ onUnmounted(() => {
                     :loading="isUploading"
                     @click="triggerFileSelect"
                   >
-                    <template #icon><t-icon name="upload" /></template>本地上传
+                    <template #icon><t-icon name="upload" /></template>{{ panelText('本地上传') }}
                   </t-button>
                 </div>
                 <input ref="uploadInputRef" type="file" accept=".jar" hidden @change="onFileChange" />
                 <div v-if="isUploading" class="flex flex-col gap-1 mt-1 text-xs text-zinc-500">
-                  <span>正在上传: {{ uploadedFileName }}</span>
+                  <span>{{ panelText('正在上传:') }} {{ uploadedFileName }}</span>
                   <t-progress theme="line" :percentage="uploadProgress" />
                 </div>
               </div>
@@ -1793,16 +1793,16 @@ onUnmounted(() => {
             class="flex items-center gap-2 mt-8 mb-4 pb-2 border-b border-dashed border-zinc-200/60 dark:border-zinc-700/60"
           >
             <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-            <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">资源限制</h2>
+            <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ panelText('资源限制') }}</h2>
           </div>
 
           <div
             class="flex flex-col md:flex-row md:items-center justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
           >
             <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-              <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">内存分配</div>
+              <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('内存分配') }}</div>
               <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                设置 Java 堆内存大小 (Xms / Xmx)
+                {{ panelText('设置 Java 堆内存大小 (Xms / Xmx)') }}
               </div>
             </div>
 
@@ -1838,24 +1838,24 @@ onUnmounted(() => {
           class="flex items-center gap-2 mt-8 mb-4 pb-2 border-b border-dashed border-zinc-200/60 dark:border-zinc-700/60"
         >
           <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-          <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">备份设置</h2>
+          <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ panelText('备份设置') }}</h2>
         </div>
 
         <div
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">备份策略</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('备份策略') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              设置自动备份保留的最大数量，以及触发备份的延迟时间
+              {{ panelText('设置自动备份保留的最大数量，以及触发备份的延迟时间') }}
             </div>
 
             <div class="mt-2">
               <t-tooltip
-                content="MSLX 向服务器发送 save-all 指令后，会等待指定的秒数，确保数据完全写入硬盘后再开始打包备份。"
+                :content="panelText('MSLX 向服务器发送 save-all 指令后，会等待指定的秒数，确保数据完全写入硬盘后再开始打包备份。')"
               >
                 <span class="text-xs text-zinc-400 hover:text-zinc-500 cursor-help flex items-center gap-1 w-max">
-                  <t-icon name="help-circle" /> 什么是延迟时间？
+                  <t-icon name="help-circle" /> {{ panelText('什么是延迟时间？') }}
                 </span>
               </t-tooltip>
             </div>
@@ -1865,19 +1865,19 @@ onUnmounted(() => {
               v-model="formData.backupMaxCount"
               :min="1"
               :max="100"
-              placeholder="保留份数"
+              :placeholder="panelText('保留份数')"
               theme="column"
               class="flex-1 min-w-0"
-              suffix="份"
+              :suffix="panelText('份')"
             />
             <span class="text-zinc-400 shrink-0">/</span>
             <t-input-number
               v-model="formData.backupDelay"
               :min="0"
-              placeholder="延迟时间"
+              :placeholder="panelText('延迟时间')"
               theme="column"
               class="flex-1 min-w-0"
-              suffix="秒"
+              :suffix="panelText('秒')"
             />
           </div>
         </div>
@@ -1886,9 +1886,9 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">备份存放路径</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('备份存放路径') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              选择备份文件存储的位置。推荐存储在实例文件夹外部以免误删。
+              {{ panelText('选择备份文件存储的位置。推荐存储在实例文件夹外部以免误删。') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex flex-col gap-2">
@@ -1896,15 +1896,15 @@ onUnmounted(() => {
               class="w-full"
               v-model="backupLocationType"
               :options="[
-                { label: '实例文件夹内 (Instance)', value: 'MSLX://Backup/Instance' },
-                { label: '全局数据目录 (Data)', value: 'MSLX://Backup/Data' },
-                { label: '自定义绝对路径', value: 'custom' },
+                { label: panelText('实例文件夹内 (Instance)'), value: 'MSLX://Backup/Instance' },
+                { label: panelText('全局数据目录 (Data)'), value: 'MSLX://Backup/Data' },
+                { label: panelText('自定义绝对路径'), value: 'custom' },
               ]"
             />
             <t-input
               v-if="backupLocationType === 'custom'"
               v-model="customBackupPath"
-              placeholder="输入备份存放的绝对路径"
+              :placeholder="panelText('输入备份存放的绝对路径')"
               class="w-full"
             />
           </div>
@@ -1915,7 +1915,7 @@ onUnmounted(() => {
             class="flex items-center gap-2 mt-8 mb-4 pb-2 border-b border-dashed border-zinc-200/60 dark:border-zinc-700/60"
           >
             <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-            <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">外置登录</h2>
+            <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ panelText('外置登录') }}</h2>
           </div>
 
           <div
@@ -1924,7 +1924,7 @@ onUnmounted(() => {
             <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
               <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">Yggdrasil API</div>
               <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                选择认证服务器。留空则表示使用官方正版登录 (或离线模式)。
+                {{ panelText('选择认证服务器。留空则表示使用官方正版登录 (或离线模式)。') }}
               </div>
             </div>
             <div class="w-full md:w-[340px] shrink-0 flex flex-col gap-2">
@@ -1932,7 +1932,7 @@ onUnmounted(() => {
               <t-input
                 v-if="authSelectType === 'custom'"
                 v-model="customAuthUrl"
-                placeholder="输入 Authlib-Injector API 地址"
+                :placeholder="panelText('输入 Authlib-Injector API 地址')"
                 class="w-full"
               />
             </div>
@@ -1943,15 +1943,15 @@ onUnmounted(() => {
           class="flex items-center gap-2 mt-8 mb-4 pb-2 border-b border-dashed border-zinc-200/60 dark:border-zinc-700/60"
         >
           <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-          <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">高级设置</h2>
+          <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ panelText('高级设置') }}</h2>
         </div>
         <div
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">RCON 通讯模式</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('RCON 通讯模式') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              指令发送模式。如果遇到无法在控制台输入指令，可以尝试启用 RCON。
+              {{ panelText('指令发送模式。如果遇到无法在控制台输入指令，可以尝试启用 RCON。') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex flex-col gap-2">
@@ -1959,7 +1959,7 @@ onUnmounted(() => {
             <t-input
               v-if="rconSelectType === 'custom'"
               v-model="customRcon"
-              placeholder="例如: 25575:password"
+              :placeholder="panelText('例如: 25575:password')"
               class="w-full"
             />
           </div>
@@ -1969,13 +1969,13 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">停止服务器指令</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('停止服务器指令') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              设置正常停止时所发送的指令，默认为stop<br />设置为^c为发送Ctrl C (在部分环境可能无法发送成功)
+              {{ panelText('设置正常停止时所发送的指令，默认为stop') }}<br />{{ panelText('设置为^c为发送Ctrl C (在部分环境可能无法发送成功)') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex items-center">
-            <t-input v-model="formData.stopCommand" placeholder="请输入停止指令" class="w-full" />
+            <t-input v-model="formData.stopCommand" :placeholder="panelText('请输入停止指令')" class="w-full" />
           </div>
         </div>
 
@@ -1984,9 +1984,9 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-center justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">日志原彩显示</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('日志原彩显示') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              开启此选项后，将注入相关环境变量，以让MC终端日志输出原有的色彩样式<br />此功能可以和日志染色功能搭配使用
+              {{ panelText('开启此选项后，将注入相关环境变量，以让MC终端日志输出原有的色彩样式') }}<br />{{ panelText('此功能可以和日志染色功能搭配使用') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex md:justify-end items-center">
@@ -1998,9 +1998,9 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-center justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">仿真终端模式 (测试)</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('仿真终端模式 (测试)') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              开启后，实例将通过操作系统伪终端（ConPTY / POSIX PTY）启动，原生支持 Tab 命令自动补全、Ctrl+C 中断与全功能控制台交互。<br />保存后重启实例生效。本功能为测试功能，如遇到问题，请在 Github Issues 反馈 ～
+              {{ panelText('开启后，实例将通过操作系统伪终端（ConPTY / POSIX PTY）启动，原生支持 Tab 命令自动补全、Ctrl+C 中断与全功能控制台交互。') }}<br />{{ panelText('保存后重启实例生效。本功能为测试功能，如遇到问题，请在 Github Issues 反馈 ～') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex md:justify-end items-center">
@@ -2013,9 +2013,9 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-center justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">玩家监控</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('玩家监控') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              开启此选项后，MSLX将自动为您监控在线的玩家列表<br />以及使用可视化黑白名单/管理员等功能
+              {{ panelText('开启此选项后，MSLX将自动为您监控在线的玩家列表') }}<br />{{ panelText('以及使用可视化黑白名单/管理员等功能') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex md:justify-end items-center">
@@ -2028,9 +2028,9 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-center justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">自动重启</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('自动重启') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              当服务器崩溃或意外停止时尝试自动重启<br />熔断机制: 若5分钟内尝试重启次数达到 5 次，则停止尝试重启
+              {{ panelText('当服务器崩溃或意外停止时尝试自动重启') }}<br />{{ panelText('熔断机制: 若5分钟内尝试重启次数达到 5 次，则停止尝试重启') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex md:justify-end items-center">
@@ -2043,9 +2043,9 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-center justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">强制自动重启</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('强制自动重启') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              开启此功能后，就算服务器是正常退出的也会强制重启(正常退出 => 退出代码 0)<br />不影响手动在面板关闭服务器
+              {{ panelText('开启此功能后，就算服务器是正常退出的也会强制重启(正常退出 => 退出代码 0)') }}<br />{{ panelText('不影响手动在面板关闭服务器') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex md:justify-end items-center">
@@ -2058,9 +2058,9 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-center justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">关服强制结束时间</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('关服强制结束时间') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              设置在发出Stop指令或关服请求后，等待多久后强制结束进程<br />可设置10 - 300 s
+              {{ panelText('设置在发出Stop指令或关服请求后，等待多久后强制结束进程') }}<br />{{ panelText('可设置10 - 300 s') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex md:justify-end items-center">
@@ -2073,9 +2073,9 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-center justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">忽略EULA提示</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('忽略EULA提示') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              若您的实例并非MC服务器，可打开此选项
+              {{ panelText('若您的实例并非MC服务器，可打开此选项') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex md:justify-end items-center">
@@ -2088,9 +2088,9 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-center justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">随守护进程启动</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('随守护进程启动') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              当物理机开机/面板启动时，自动启动此实例
+              {{ panelText('当物理机开机/面板启动时，自动启动此实例') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex md:justify-end items-center">
@@ -2102,9 +2102,9 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">实例到期时间</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('实例到期时间') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              设定该服务端实例的软件租约截止线。到期后，系统将自动关停该实例，且拒绝再次启动。留空代表永不过期。
+              {{ panelText('设定该服务端实例的软件租约截止线。到期后，系统将自动关停该实例，且拒绝再次启动。留空代表永不过期。') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex items-center">
@@ -2113,7 +2113,7 @@ onUnmounted(() => {
               enable-time-picker
               allow-input
               clearable
-              placeholder="请选择到期时间（留空为无限期）"
+              :placeholder="panelText('请选择到期时间（留空为无限期）')"
               value-type="YYYY-MM-DD HH:mm:ss"
               class="w-full"
             />
@@ -2125,9 +2125,9 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-center justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">强制Java使用UTF8</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('强制Java使用UTF8') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              此功能可以解决部分游戏内中文乱码的问题（特别是Windows系统上）<br />开启此功能后请务必将下面的<b>文件编码</b>设置设置为<b
+              {{ panelText('此功能可以解决部分游戏内中文乱码的问题（特别是Windows系统上）') }}<br />{{ panelText('开启此功能后请务必将下面的') }}<b>{{ panelText('文件编码') }}</b>{{ panelText('设置设置为') }}<b
                 >UTF-8</b
               >
             </div>
@@ -2141,17 +2141,17 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">控制台编码</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('控制台编码') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              设置输入输出流的字符集，乱码时请尝试切换
+              {{ panelText('设置输入输出流的字符集，乱码时请尝试切换') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex items-center gap-3 p-[2px] -m-[2px]">
-            <t-select v-model="formData.inputEncoding" :options="encodingOptions" label="输入" class="flex-1 min-w-0" />
+            <t-select v-model="formData.inputEncoding" :options="encodingOptions" :label="panelText('输入')" class="flex-1 min-w-0" />
             <t-select
               v-model="formData.outputEncoding"
               :options="encodingOptions"
-              label="输出"
+              :label="panelText('输出')"
               class="flex-1 min-w-0"
             />
           </div>
@@ -2161,9 +2161,9 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">文件编码</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('文件编码') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              设置文件编辑和保存时的编码格式，乱码时请尝试切换。(一般Windows是GBK，其他是UTF-8。)
+              {{ panelText('设置文件编辑和保存时的编码格式，乱码时请尝试切换。(一般Windows是GBK，其他是UTF-8。)') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex">
@@ -2174,10 +2174,10 @@ onUnmounted(() => {
         <div class="border-b mt-8 border-dashed border-zinc-200/60 dark:border-zinc-700/60">
           <div class="flex items-center gap-2">
             <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-            <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">路径设置</h2>
+            <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ panelText('路径设置') }}</h2>
           </div>
           <div class="text-xs text-[var(--td-text-color-secondary)] font-mono mt-1 pl-3 pt-1 pb-1">
-            这里一般不需要改动，除非服务端路径不是根目录（如MCDR）。
+            {{ panelText('这里一般不需要改动，除非服务端路径不是根目录（如MCDR）。') }}
           </div>
         </div>
 
@@ -2186,16 +2186,16 @@ onUnmounted(() => {
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
             <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">
-              Server.properties 路径
+              {{ panelText('Server.properties 路径') }}
             </div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              相对实例路径，用于读取端口、难度、游戏模式等服务端配置
+              {{ panelText('相对实例路径，用于读取端口、难度、游戏模式等服务端配置') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex">
             <t-input
               v-model="formData.serverPropertiesPath"
-              placeholder="server.properties 或 config/server.properties"
+              :placeholder="panelText('server.properties 或 config/server.properties')"
               class="w-full"
             />
           </div>
@@ -2205,13 +2205,13 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">插件目录路径</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('插件目录路径') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              相对实例路径，用于读取和管理服务端插件文件
+              {{ panelText('相对实例路径，用于读取和管理服务端插件文件') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex">
-            <t-input v-model="formData.pluginsPath" placeholder="plugins 或 custom/plugins" class="w-full" />
+            <t-input v-model="formData.pluginsPath" :placeholder="panelText('plugins 或 custom/plugins')" class="w-full" />
           </div>
         </div>
 
@@ -2219,13 +2219,13 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">模组目录路径</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('模组目录路径') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              相对实例路径，用于读取和管理服务端模组文件
+              {{ panelText('相对实例路径，用于读取和管理服务端模组文件') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex">
-            <t-input v-model="formData.modsPath" placeholder="mods 或 custom/mods" class="w-full" />
+            <t-input v-model="formData.modsPath" :placeholder="panelText('mods 或 custom/mods')" class="w-full" />
           </div>
         </div>
 
@@ -2233,13 +2233,13 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">地图目录路径</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('地图目录路径') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              相对实例路径，用于世界渲染图读取 level.dat 和 region 地图文件
+              {{ panelText('相对实例路径，用于世界渲染图读取 level.dat 和 region 地图文件') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex">
-            <t-input v-model="formData.worldPath" placeholder="world 或 saves/world" class="w-full" />
+            <t-input v-model="formData.worldPath" :placeholder="panelText('world 或 saves/world')" class="w-full" />
           </div>
         </div>
 
@@ -2247,14 +2247,13 @@ onUnmounted(() => {
           class="flex flex-col md:flex-row md:items-start justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
         >
           <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
-            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">Region 目录路径</div>
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ panelText('Region 目录路径') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-              相对地图目录路径，用于世界渲染图读取 r.x.z.mca 文件。默认 region；下界可填 DIM-1/region，末地可填
-              DIM1/region
+              {{ panelText('相对地图目录路径，用于世界渲染图读取 r.x.z.mca 文件。默认 region；下界可填 DIM-1/region，末地可填 DIM1/region') }}
             </div>
           </div>
           <div class="w-full md:w-[340px] shrink-0 flex">
-            <t-input v-model="formData.regionPath" placeholder="region 或 DIM-1/region" class="w-full" />
+            <t-input v-model="formData.regionPath" :placeholder="panelText('region 或 DIM-1/region')" class="w-full" />
           </div>
         </div>
 
@@ -2268,7 +2267,7 @@ onUnmounted(() => {
             class="!rounded-full !px-5 text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
             @click="initData"
           >
-            重置更改
+            {{ panelText('重置更改') }}
           </t-button>
 
           <t-button
@@ -2278,7 +2277,7 @@ onUnmounted(() => {
             :loading="submitting"
             :disabled="!loaded"
           >
-            保存设置
+            {{ panelText('保存设置') }}
           </t-button>
         </div>
       </t-form>
@@ -2288,7 +2287,7 @@ onUnmounted(() => {
 
     <t-dialog
       v-model:visible="showProgressDialog"
-      header="正在应用更新"
+      :header="panelText('正在应用更新')"
       :footer="false"
       :close-on-overlay-click="false"
       :close-btn="false"
@@ -2305,7 +2304,7 @@ onUnmounted(() => {
           </div>
         </div>
         <div v-if="progressPercent === 100" class="text-right mt-2">
-          <t-button theme="primary" class="!rounded-lg" @click="showProgressDialog = false">关闭并刷新</t-button>
+          <t-button theme="primary" class="!rounded-lg" @click="showProgressDialog = false">{{ panelText('关闭并刷新') }}</t-button>
         </div>
       </div>
     </t-dialog>

@@ -114,10 +114,7 @@ export const ConnectionDiagnosticModal: React.FC<ConnectionDiagnosticModalProps>
   } else {
     if (relayCount > 0)
       suggestions.push(
-        tl(
-          `${relayCount} 位成员走中继(非直连)，延迟更高。可在高级设置尝试开启「KCP 代理 / QUIC 代理」，或关闭「禁用 P2P / 禁用 UDP 打洞」以促成直连。`,
-          `${relayCount} member(s) are relayed (not P2P). Try enabling KCP/QUIC proxy or disabling "Disable P2P / Disable UDP hole punching" in advanced settings to get direct connections.`
-        )
+        tl("{0} 位成员走中继(非直连)，延迟更高。可在高级设置尝试开启「KCP 代理 / QUIC 代理」，或关闭「禁用 P2P / 禁用 UDP 打洞」以促成直连。", "{0} member(s) are relayed (not P2P). Try enabling KCP/QUIC proxy or disabling \"Disable P2P / Disable UDP hole punching\" in advanced settings to get direct connections.", relayCount)
       );
     if (avgLatency !== null && avgLatency > 150)
       suggestions.push(
@@ -135,10 +132,7 @@ export const ConnectionDiagnosticModal: React.FC<ConnectionDiagnosticModalProps>
       );
     if (offlineCount > 0)
       suggestions.push(
-        tl(
-          `${offlineCount} 位成员的虚拟 IP 聊天端口探测暂时不可达；这不代表对方已离开大厅，也不能单独据此判断语音状态。`,
-          `${offlineCount} member(s)' virtual-IP chat-port probes are currently unreachable. This does not mean they left the lobby or determine voice status.`
-        )
+        tl("{0} 位成员的虚拟 IP 聊天端口探测暂时不可达；这不代表对方已离开大厅，也不能单独据此判断语音状态。", "{0} member(s)' virtual-IP chat-port probes are currently unreachable. This does not mean they left the lobby or determine voice status.", offlineCount)
       );
     if (suggestions.length === 0)
       suggestions.push(

@@ -653,7 +653,9 @@ public static class ModComp
         /// <summary>
         ///     描述性标签的内容。已转换为中文。
         /// </summary>
-        public readonly List<string> Tags;
+        private readonly List<string> tagKeys;
+        public List<string> Tags => tagKeys.Select(key => key.StartsWith("Download.Comp.", StringComparison.Ordinal)
+            ? Lang.Text(key) : key).Distinct().OrderBy(text => text).ToList();
 
         /// <summary>
         ///     工程的种类。
@@ -696,7 +698,7 @@ public static class ModComp
             if (!data.ContainsKey("Tags"))
             {
                 if (result.Tags.Count == 0)
-                    result.Tags.Add(Lang.Text("Download.Comp.Category.Other"));
+                    result.Tags.Add("Download.Comp.Category.Other");
 
                 result.Tags = result.Tags.Distinct().ToList();
                 result.Tags.Sort();
@@ -718,7 +720,7 @@ public static class ModComp
             LastUpdate = result.LastUpdate;
             DownloadCount = result.DownloadCount;
             ModLoaders = result.ModLoaders;
-            Tags = result.Tags;
+            tagKeys = result.Tags;
             LogoUrl = result.LogoUrl;
             Drops = result.Drops;
 
@@ -964,10 +966,8 @@ public static class ModComp
 
         private static void _AddTag(List<string> tags, string langKey)
         {
-            var tag = Lang.Text(langKey);
-
-            if (!tags.Contains(tag))
-                tags.Add(tag);
+            if (!tags.Contains(langKey))
+                tags.Add(langKey);
         }
 
         private static readonly Dictionary<string, CompLoaderType> modrinthLoaderTypes =
@@ -1171,7 +1171,7 @@ public static class ModComp
         ///     翻译后的中文名。若数据库没有则等同于 RawName。
         /// </summary>
         public string TranslatedName =>
-            Lang.IsChineseMainland && DatabaseEntry?.ChineseName is { Length: > 0 } cn
+            LocalizationService.CurrentLanguage.Code == "zh-CN" && DatabaseEntry?.ChineseName is { Length: > 0 } cn
                 ? cn
                 : RawName;
 
@@ -1251,7 +1251,7 @@ public static class ModComp
             json["DownloadCount"] = DownloadCount;
             if (ModLoaders is not null && ModLoaders.Any())
                 json["ModLoaders"] = new JsonArray(ModLoaders.Select(m => (JsonNode)(int)m).ToArray());
-            json["Tags"] = new JsonArray(Tags.Select(s => (JsonNode)s).ToArray());
+            json["Tags"] = new JsonArray(tagKeys.Select(s => (JsonNode)s).ToArray());
             if (LogoUrl is not null)
                 json["LogoUrl"] = LogoUrl;
             if (Drops.Any())

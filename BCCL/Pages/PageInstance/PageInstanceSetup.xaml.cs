@@ -103,7 +103,7 @@ public partial class PageInstanceSetup
             var _unused = PageInstanceLeft.McInstance.PathIndie; // 触发自动判定
             ComboArgumentIndieV2.SelectedIndex = Config.Instance.IndieV2[PageInstanceLeft.McInstance.PathInstance] ? 0 : 1;
             CheckArgumentTitleEmpty.Visibility = TextArgumentTitle.Text.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
-            TextArgumentTitle.HintText = CheckArgumentTitleEmpty.Checked == true ? Lang.Text("Common.Option.Default") : Lang.Text("Instance.Setup.FollowGlobal");
+            TextArgumentTitle.SetResourceReference(MyComboBox.HintTextProperty, CheckArgumentTitleEmpty.Checked == true ? "Common.Option.Default" : "Instance.Setup.FollowGlobal");
             RefreshJavaComboBox();
 
             // 游戏内存
@@ -752,11 +752,9 @@ public partial class PageInstanceSetup
         ComboArgumentJava.Items.Clear();
 
         // 选项 0: 跟随全局设置
-        ComboArgumentJava.Items.Add(new MyComboBoxItem
-        {
-            Content = Lang.Text("Instance.Setup.FollowGlobal"),
-            Tag = new UseGlobalPreference()
-        });
+        var useGlobal = new MyComboBoxItem { Tag = new UseGlobalPreference() };
+        useGlobal.SetResourceReference(ContentControl.ContentProperty, "Instance.Setup.FollowGlobal");
+        ComboArgumentJava.Items.Add(useGlobal);
 
         // 选项 1: 自动选择
         ComboArgumentJava.Items.Add(new MyComboBoxItem
@@ -1012,7 +1010,7 @@ public partial class PageInstanceSetup
     // 游戏窗口
     private void CheckArgumentTitleEmpty_Change(object sender, bool e)
     {
-        TextArgumentTitle.HintText = CheckArgumentTitleEmpty.Checked == true ? Lang.Text("Common.Option.Default") : Lang.Text("Instance.Setup.FollowGlobal");
+        TextArgumentTitle.SetResourceReference(MyComboBox.HintTextProperty, CheckArgumentTitleEmpty.Checked == true ? "Common.Option.Default" : "Instance.Setup.FollowGlobal");
         CheckBoxChange(sender,e);
     }
 

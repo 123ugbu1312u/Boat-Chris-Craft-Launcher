@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import { useTaskStore } from '@/store';
@@ -15,11 +16,11 @@ const props = defineProps<{
 const emit = defineEmits(['update:visible', 'success']);
 
 const formatOptions = [
-  { label: '.zip (标准格式，兼容性最好)', value: '.zip' },
-  { label: '.tar.gz (Linux常用，高压缩率)', value: '.tar.gz' },
-  { label: '.tar (仅打包，速度极快)', value: '.tar' },
-  { label: '.tar.bz2 (高压缩比)', value: '.tar.bz2' },
-  { label: '.7z (极限压缩比)', value: '.7z' },
+  { label: panelText('.zip (标准格式，兼容性最好)'), value: '.zip' },
+  { label: panelText('.tar.gz (Linux常用，高压缩率)'), value: '.tar.gz' },
+  { label: panelText('.tar (仅打包，速度极快)'), value: '.tar' },
+  { label: panelText('.tar.bz2 (高压缩比)'), value: '.tar.bz2' },
+  { label: panelText('.7z (极限压缩比)'), value: '.7z' },
 ];
 
 const targetName = ref('');
@@ -77,12 +78,12 @@ const stopPolling = () => {
 const handleStart = async () => {
   const name = targetName.value.trim();
   if (!name) {
-    MessagePlugin.warning('请输入压缩包名称');
+    MessagePlugin.warning(panelText('请输入压缩包名称'));
     return;
   }
 
   if (enablePassword.value && !password.value) {
-    MessagePlugin.warning('已开启密码保护，请输入密码');
+    MessagePlugin.warning(panelText('已开启密码保护，请输入密码'));
     return;
   }
 
@@ -103,7 +104,7 @@ const handleStart = async () => {
       pollProgress(taskId);
       useTaskStore().fetchTasks();
     } else {
-      throw new Error('未获取到任务ID');
+      throw new Error(panelText('未获取到任务ID'));
     }
   } catch (err: any) {
     status.value = 'error';
@@ -139,7 +140,7 @@ const pollProgress = (taskId: string) => {
 
 const handleClose = () => {
   if (status.value === 'processing') {
-    MessagePlugin.warning('任务已转入后台，可随时在右上角任务中心查看');
+    MessagePlugin.warning(panelText('任务已转入后台，可随时在右上角任务中心查看'));
   }
   stopPolling();
   emit('update:visible', false);
@@ -150,7 +151,7 @@ onUnmounted(() => stopPolling());
 <template>
   <t-dialog
     :visible="visible"
-    :header="status === 'idle' ? '创建压缩包' : '正在压缩'"
+    :header="status === 'idle' ? panelText('创建压缩包') : panelText('正在压缩')"
     :footer="false"
     :close-on-overlay-click="false"
     width="480px"
@@ -159,13 +160,13 @@ onUnmounted(() => stopPolling());
     <div v-if="status === 'idle'" class="flex flex-col gap-4 py-2">
 
       <div class="bg-zinc-50 dark:bg-zinc-800/40 p-3 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60 text-[13px] text-[var(--td-text-color-secondary)] shadow-inner flex items-center">
-        即将压缩
+        {{ panelText('即将压缩') }}
         <span class="font-bold font-mono text-[var(--color-primary)] mx-1.5 text-sm">{{ files.length }}</span>
-        个文件/文件夹
+        {{ panelText('个文件/文件夹') }}
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <span class="text-xs font-medium text-[var(--td-text-color-secondary)]">压缩格式</span>
+        <span class="text-xs font-medium text-[var(--td-text-color-secondary)]">{{ panelText('压缩格式') }}</span>
         <t-select
           v-model="selectedFormat"
           :options="formatOptions"
@@ -174,10 +175,10 @@ onUnmounted(() => stopPolling());
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <span class="text-xs font-medium text-[var(--td-text-color-secondary)]">文件名</span>
+        <span class="text-xs font-medium text-[var(--td-text-color-secondary)]">{{ panelText('文件名') }}</span>
         <t-input
           v-model="targetName"
-          placeholder="请输入文件名"
+          :placeholder="panelText('请输入文件名')"
           :suffix="selectedFormat"
           autofocus
           class="!rounded-lg shadow-sm"
@@ -187,18 +188,18 @@ onUnmounted(() => stopPolling());
 
       <div v-if="supportsPassword" class="flex justify-between items-center py-1">
         <div class="flex flex-col gap-0.5">
-          <span class="text-sm font-medium text-[var(--td-text-color-primary)]">设置密码保护</span>
-          <span class="text-xs text-[var(--td-text-color-secondary)]">开启后解压文件需要输入密码</span>
+          <span class="text-sm font-medium text-[var(--td-text-color-primary)]">{{ panelText('设置密码保护') }}</span>
+          <span class="text-xs text-[var(--td-text-color-secondary)]">{{ panelText('开启后解压文件需要输入密码') }}</span>
         </div>
         <t-switch v-model="enablePassword" />
       </div>
 
       <div v-if="supportsPassword && enablePassword" class="flex flex-col gap-1.5">
-        <span class="text-xs font-medium text-[var(--td-text-color-secondary)]">设置密码</span>
+        <span class="text-xs font-medium text-[var(--td-text-color-secondary)]">{{ panelText('设置密码') }}</span>
         <t-input
           v-model="password"
           type="password"
-          placeholder="请输入压缩保护密码"
+          :placeholder="panelText('请输入压缩保护密码')"
           class="!rounded-lg shadow-sm"
           clearable
           @enter="handleStart"
@@ -206,8 +207,8 @@ onUnmounted(() => stopPolling());
       </div>
 
       <div class="flex justify-end gap-3 mt-2">
-        <t-button variant="outline" class="!rounded-lg hover:!bg-zinc-100 dark:hover:!bg-zinc-800" @click="handleClose">取消</t-button>
-        <t-button theme="primary" class="!rounded-lg shadow-sm" @click="handleStart">开始压缩</t-button>
+        <t-button variant="outline" class="!rounded-lg hover:!bg-zinc-100 dark:hover:!bg-zinc-800" @click="handleClose">{{ panelText('取消') }}</t-button>
+        <t-button theme="primary" class="!rounded-lg shadow-sm" @click="handleStart">{{ panelText('开始压缩') }}</t-button>
       </div>
 
     </div>
@@ -240,7 +241,7 @@ onUnmounted(() => stopPolling());
 
       <div class="flex justify-center mt-2 w-full" v-if="status === 'processing'">
         <t-button variant="outline" size="small" class="!rounded-lg" @click="handleClose">
-          转入后台运行
+          {{ panelText('转入后台运行') }}
         </t-button>
       </div>
 

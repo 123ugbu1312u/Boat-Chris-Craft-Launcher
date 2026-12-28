@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
@@ -674,7 +675,7 @@ onUnmounted(async () => {
           :class="hubStore.connectionNotice ? 'text-[var(--td-warning-color)]' : 'text-[var(--td-text-color-secondary)]'"
           :title="hubStore.connectionNotice || undefined">
           <template v-if="hubStore.connectionNotice">{{ hubStore.connectionNotice }}</template>
-          <template v-else>MSLX 控制台 | #{{ serverId }}<template v-if="nodeName"> · {{ nodeName }}</template></template>
+          <template v-else>{{ panelText('MSLX 控制台 | #') }}{{ serverId }}<template v-if="nodeName"> · {{ nodeName }}</template></template>
         </div>
       </div>
 
@@ -688,14 +689,14 @@ onUnmounted(async () => {
           class="px-2.5 py-0.5 text-xs rounded-md transition-all cursor-pointer whitespace-nowrap"
           @click="toggleTerminalMode('pty', true)"
         >
-          终端
+          {{ panelText('终端') }}
         </button>
         <button
           :class="!isPtyMode ? 'bg-white dark:bg-zinc-700 text-[var(--color-primary)] font-medium shadow-xs' : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'"
           class="px-2.5 py-0.5 text-xs rounded-md transition-all cursor-pointer whitespace-nowrap"
           @click="toggleTerminalMode('log', true)"
         >
-          日志视图
+          {{ panelText('日志视图') }}
         </button>
       </div>
     </div>
@@ -725,7 +726,7 @@ onUnmounted(async () => {
       <input
         v-model="inputCommand"
         class="flex-1 h-8 bg-zinc-50/50 dark:bg-zinc-900/30 border border-zinc-200 dark:border-zinc-700 rounded-md px-3 text-[var(--td-text-color-primary)] font-mono text-[13px] outline-none transition-all focus:border-[var(--color-primary)] focus:bg-white dark:focus:bg-zinc-900 placeholder:text-zinc-400 dark:placeholder:text-zinc-500"
-        placeholder="发送控制台指令..."
+        :placeholder="panelText('发送控制台指令...')"
         @keydown.up.prevent="handleHistoryUp"
         @keydown.down.prevent="handleHistoryDown"
         @keyup.enter="handleSendInput"
@@ -734,7 +735,7 @@ onUnmounted(async () => {
         class="h-8 px-4 rounded-md bg-[var(--color-primary)] text-white text-[13px] font-medium transition-all hover:brightness-110 active:brightness-90"
         @click="handleSendInput"
       >
-        发送
+        {{ panelText('发送') }}
       </button>
     </div>
   </div>

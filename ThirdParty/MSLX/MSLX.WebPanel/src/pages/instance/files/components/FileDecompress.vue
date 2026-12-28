@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { ref, watch, computed } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import { useTaskStore } from '@/store';
@@ -35,9 +36,9 @@ const isTarArchive = computed(() => {
 });
 
 const encodingOptions = [
-  { label: '自动检测 (推荐)', value: 'auto' },
-  { label: 'UTF-8 (Linux/Mac通用)', value: 'utf-8' },
-  { label: 'GBK (Windows传统)', value: 'gbk' },
+  { label: panelText('自动检测 (推荐)'), value: 'auto' },
+  { label: panelText('UTF-8 (Linux/Mac通用)'), value: 'utf-8' },
+  { label: panelText('GBK (Windows传统)'), value: 'gbk' },
 ];
 
 const resetState = () => {
@@ -70,7 +71,7 @@ const handleStart = async () => {
   if (isProcessing.value) return;
 
   if (hasPassword.value && !password.value) {
-    MessagePlugin.warning('请填写解压密码');
+    MessagePlugin.warning(panelText('请填写解压密码'));
     return;
   }
 
@@ -94,7 +95,7 @@ const handleStart = async () => {
       pollTimer = window.setInterval(pollStatus, 1000);
       useTaskStore().fetchTasks();
     } else {
-      throw new Error('未能获取任务ID');
+      throw new Error(panelText('未能获取任务ID'));
     }
   } catch (error: any) {
     MessagePlugin.error(error.message || '提交失败');
@@ -112,7 +113,7 @@ const pollStatus = async () => {
 
     if (res.status === 'success') {
       stopPolling();
-      MessagePlugin.success('解压成功');
+      MessagePlugin.success(panelText('解压成功'));
       progress.value = 100;
       setTimeout(() => {
         isVisible.value = false;
@@ -130,7 +131,7 @@ const pollStatus = async () => {
 
 const handleClose = () => {
   if (isProcessing.value && progress.value < 100) {
-    MessagePlugin.warning('任务已转入后台，可随时在右上角任务中心查看');
+    MessagePlugin.warning(panelText('任务已转入后台，可随时在右上角任务中心查看'));
   }
   stopPolling();
   isVisible.value = false;
@@ -140,7 +141,7 @@ const handleClose = () => {
 <template>
   <t-dialog
     v-model:visible="isVisible"
-    header="解压文件"
+    :header="panelText('解压文件')"
     :footer="false"
     :close-on-overlay-click="!isProcessing"
     :on-close="handleClose"
@@ -149,37 +150,37 @@ const handleClose = () => {
     <div class="flex flex-col gap-5 py-2">
 
       <div class="bg-zinc-50 dark:bg-zinc-800/40 p-3 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60 flex items-start text-[13px] shadow-inner">
-        <span class="text-[var(--td-text-color-secondary)] min-w-[70px] shrink-0 pt-0.5">目标文件：</span>
+        <span class="text-[var(--td-text-color-secondary)] min-w-[70px] shrink-0 pt-0.5">{{ panelText('目标文件：') }}</span>
         <span class="font-medium font-mono text-[var(--td-text-color-primary)] break-all leading-relaxed">{{ fileName }}</span>
       </div>
 
       <div class="flex flex-col gap-2" v-if="!isProcessing">
-        <span class="text-sm font-medium text-[var(--td-text-color-primary)]">文件名编码</span>
+        <span class="text-sm font-medium text-[var(--td-text-color-primary)]">{{ panelText('文件名编码') }}</span>
         <t-select v-model="encoding" :options="encodingOptions" class="!rounded-lg shadow-sm" />
       </div>
 
       <div class="flex justify-between items-center py-1" v-if="!isProcessing">
         <div class="flex flex-col gap-1 pr-4">
-          <span class="text-sm font-medium text-[var(--td-text-color-primary)]">创建同名文件夹</span>
-          <span class="text-xs text-[var(--td-text-color-secondary)]">推荐开启，防止文件散乱在当前目录</span>
+          <span class="text-sm font-medium text-[var(--td-text-color-primary)]">{{ panelText('创建同名文件夹') }}</span>
+          <span class="text-xs text-[var(--td-text-color-secondary)]">{{ panelText('推荐开启，防止文件散乱在当前目录') }}</span>
         </div>
         <t-switch v-model="createSubFolder" size="large" class="shrink-0" />
       </div>
       
       <div class="flex justify-between items-center py-1" v-if="!isProcessing && !isTarArchive">
         <div class="flex flex-col gap-1 pr-4">
-          <span class="text-sm font-medium text-[var(--td-text-color-primary)]">该文件有密码</span>
-          <span class="text-xs text-[var(--td-text-color-secondary)]">开启后输入密码以解密压缩包</span>
+          <span class="text-sm font-medium text-[var(--td-text-color-primary)]">{{ panelText('该文件有密码') }}</span>
+          <span class="text-xs text-[var(--td-text-color-secondary)]">{{ panelText('开启后输入密码以解密压缩包') }}</span>
         </div>
         <t-switch v-model="hasPassword" size="large" class="shrink-0" />
       </div>
 
       <div class="flex flex-col gap-2" v-if="!isProcessing && !isTarArchive && hasPassword">
-        <span class="text-sm font-medium text-[var(--td-text-color-primary)]">解压密码</span>
+        <span class="text-sm font-medium text-[var(--td-text-color-primary)]">{{ panelText('解压密码') }}</span>
         <t-input
           v-model="password"
           type="password"
-          placeholder="请输入解压密码"
+          :placeholder="panelText('请输入解压密码')"
           class="!rounded-lg shadow-sm"
           clearable
           @enter="handleStart"
@@ -200,13 +201,13 @@ const handleClose = () => {
       </div>
 
       <div class="flex justify-end gap-3 mt-2" v-if="!isProcessing">
-        <t-button variant="outline" class="!rounded-lg hover:!bg-zinc-100 dark:hover:!bg-zinc-800" @click="handleClose">取消</t-button>
-        <t-button theme="primary" class="!rounded-lg shadow-sm" @click="handleStart">开始解压</t-button>
+        <t-button variant="outline" class="!rounded-lg hover:!bg-zinc-100 dark:hover:!bg-zinc-800" @click="handleClose">{{ panelText('取消') }}</t-button>
+        <t-button theme="primary" class="!rounded-lg shadow-sm" @click="handleStart">{{ panelText('开始解压') }}</t-button>
       </div>
 
       <div class="flex justify-center mt-2 w-full" v-if="isProcessing">
         <t-button variant="outline" size="small" class="!rounded-lg" @click="handleClose">
-          转入后台运行
+          {{ panelText('转入后台运行') }}
         </t-button>
       </div>
 

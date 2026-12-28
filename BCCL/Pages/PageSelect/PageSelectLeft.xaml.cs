@@ -22,6 +22,7 @@ public partial class PageSelectLeft : IRefreshable
         Initialized += PageSelectLeft_Initialized;
         Loaded += PageSelectLeft_Loaded;
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
     }
 
     void IRefreshable.Refresh()
@@ -42,6 +43,12 @@ public partial class PageSelectLeft : IRefreshable
         if (isFirstLoad)
             McFolderListUI(); // 若已经执行完成，触发首次加载
         isFirstLoad = false;
+    }
+
+    private static void RefreshLanguage(PageSelectLeft page)
+    {
+        page.mcFolderListLast = null;
+        page.McFolderListUI();
     }
 
     private void McFolderListUI()

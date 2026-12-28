@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { ref, computed, watch } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import {
@@ -121,7 +122,7 @@ const fetchCategories = async () => {
       categoryData.value = res as any;
     }
   } catch (error) {
-    MessagePlugin.error('获取服务端分类失败');
+    MessagePlugin.error(panelText('获取服务端分类失败'));
     console.error(error);
   } finally {
     loadingCategories.value = false;
@@ -153,7 +154,7 @@ const fetchVersions = async (coreName: string) => {
     versionList.value = res.versions || [];
     versionDescription.value = res.description || '';
   } catch (error) {
-    MessagePlugin.error(`获取 ${coreName} 版本列表失败`);
+    MessagePlugin.error(panelText('获取 {0} 版本列表失败', coreName));
     console.error(error);
   } finally {
     loadingVersions.value = false;
@@ -186,7 +187,7 @@ const fetchBuilds = async (coreName: string, version: string) => {
       buildList.value = ['latest'];
     }
   } catch (error) {
-    MessagePlugin.error(`获取 ${coreName} 构建版本失败`);
+    MessagePlugin.error(panelText('获取 {0} 构建版本失败', coreName));
     console.error(error);
     buildList.value = ['latest']; // 兜底
   } finally {
@@ -197,10 +198,10 @@ const fetchBuilds = async (coreName: string, version: string) => {
 // 获取下载链接并返回给父组件
 const fetchDownloadInfo = async (core: string, version: string, build: string) => {
   if (core === 'bedrock-server') {
-    MessagePlugin.warning('不支持在此部署基岩版官方版服务端，请使用基岩版一键部署/更新功能！');
+    MessagePlugin.warning(panelText('不支持在此部署基岩版官方版服务端，请使用基岩版一键部署/更新功能！'));
     return;
   }
-  const loadingInstance = MessagePlugin.loading('正在获取核心下载信息...', 0);
+  const loadingInstance = MessagePlugin.loading(panelText('正在获取核心下载信息...'), 0);
 
   try {
     const res: any = await getServerCoreDownloadInfo(core, version, build);
@@ -221,7 +222,7 @@ const fetchDownloadInfo = async (core: string, version: string, build: string) =
     buildDialogVisible.value = false;
   } catch (error) {
     MessagePlugin.close(loadingInstance);
-    MessagePlugin.error('获取核心的下载信息失败');
+    MessagePlugin.error(panelText('获取核心的下载信息失败'));
     console.error(error);
   }
 };
@@ -240,7 +241,7 @@ watch(
 <template>
   <t-dialog
     v-model:visible="isVisible"
-    header="选择服务端核心"
+    :header="panelText('选择服务端核心')"
     width="90%"
     top="5vh"
     attach="body"
@@ -253,8 +254,8 @@ watch(
         class="w-full md:w-64 lg:w-72 shrink-0 bg-white/90 dark:bg-zinc-800/90 backdrop-blur-md border-b md:border-b-0 md:border-r border-zinc-200/70 dark:border-zinc-700/60 flex flex-col z-10 shadow-[2px_0_8px_rgba(0,0,0,0.02)]"
       >
         <div class="hidden md:block p-5 pb-3">
-          <h3 class="text-base font-extrabold text-[var(--td-text-color-primary)] m-0 tracking-tight">服务端分类</h3>
-          <p class="text-xs text-[var(--td-text-color-secondary)] mt-1 font-medium">选择您需要的底层架构类型</p>
+          <h3 class="text-base font-extrabold text-[var(--td-text-color-primary)] m-0 tracking-tight">{{ panelText('服务端分类') }}</h3>
+          <p class="text-xs text-[var(--td-text-color-secondary)] mt-1 font-medium">{{ panelText('选择您需要的底层架构类型') }}</p>
         </div>
 
         <div
@@ -264,7 +265,7 @@ watch(
             v-if="loadingCategories"
             :loading="loadingCategories"
             size="small"
-            text="加载分类中..."
+            :text="panelText('加载分类中...')"
             class="m-auto"
           />
 
@@ -322,11 +323,11 @@ watch(
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 shrink-0">
             <div class="flex items-center gap-2">
               <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-              <h3 class="text-sm font-bold text-[var(--td-text-color-primary)] m-0">选择服务端核心</h3>
+              <h3 class="text-sm font-bold text-[var(--td-text-color-primary)] m-0">{{ panelText('选择服务端核心') }}</h3>
             </div>
             <t-input
               v-model="searchText"
-              placeholder="搜索核心名称..."
+              :placeholder="panelText('搜索核心名称...')"
               class="!w-full sm:!w-64 !bg-white dark:!bg-zinc-800"
             >
               <template #prefix-icon><t-icon name="search" class="opacity-60" /></template>
@@ -375,7 +376,7 @@ watch(
 
             <div v-else class="h-full flex flex-col items-center justify-center opacity-60">
               <t-icon name="search" size="32px" class="text-zinc-400 mb-2" />
-              <span class="text-sm text-zinc-500 font-medium">该分类下暂无匹配的核心</span>
+              <span class="text-sm text-zinc-500 font-medium">{{ panelText('该分类下暂无匹配的核心') }}</span>
             </div>
           </div>
         </div>
@@ -388,7 +389,7 @@ watch(
               <div class="w-1 h-4 bg-emerald-500 rounded-full"></div>
               <h3 class="text-sm font-bold text-[var(--td-text-color-primary)] m-0">
                 <span v-if="selectedCore" class="text-[var(--color-primary)] mr-1">{{ selectedCore }}</span>
-                支持版本列表
+                {{ panelText('支持版本列表') }}
               </h3>
             </div>
 
@@ -399,7 +400,7 @@ watch(
               class="hover:!bg-zinc-200/50 dark:hover:!bg-zinc-700/50"
               @click="fetchVersions(selectedCore)"
             >
-              <template #icon><t-icon name="refresh" /></template>刷新版本
+              <template #icon><t-icon name="refresh" /></template>{{ panelText('刷新版本') }}
             </t-button>
           </div>
 
@@ -408,7 +409,7 @@ watch(
               v-if="loadingVersions"
               :loading="loadingVersions"
               size="small"
-              text="获取版本中..."
+              :text="panelText('获取版本中...')"
               class="absolute inset-0 m-auto"
             />
 
@@ -427,7 +428,7 @@ watch(
                 <span
                   class="text-sm font-medium text-[var(--td-text-color-secondary)] bg-white dark:bg-zinc-800 px-4 py-2 rounded-full shadow-sm border border-[var(--td-component-border)]"
                 >
-                  请先在上方选择一个核心
+                  {{ panelText('请先在上方选择一个核心') }}
                 </span>
               </div>
 
@@ -446,7 +447,7 @@ watch(
               </div>
 
               <div v-else class="h-full flex items-center justify-center opacity-60 py-10">
-                <span class="text-sm text-zinc-500 font-medium">未找到该核心的版本信息</span>
+                <span class="text-sm text-zinc-500 font-medium">{{ panelText('未找到该核心的版本信息') }}</span>
               </div>
             </template>
           </div>
@@ -456,7 +457,7 @@ watch(
 
     <t-dialog
       v-model:visible="buildDialogVisible"
-      :header="`${selectedCore} ${selectedVersionForBuild} 选择构建版本`"
+      :header="panelText('{0} {1} 选择构建版本', selectedCore, selectedVersionForBuild)"
       width="500px"
       top="15vh"
       attach="body"
@@ -468,7 +469,7 @@ watch(
           v-if="loadingBuilds"
           :loading="loadingBuilds"
           size="small"
-          text="获取构建版本中..."
+          :text="panelText('获取构建版本中...')"
           class="flex justify-center mt-10"
         />
 
@@ -494,7 +495,7 @@ watch(
                   v-if="index === 0 && build !== 'latest'"
                   class="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-100 dark:bg-emerald-900/40 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/50"
                 >
-                  推荐/最新
+                  {{ panelText('推荐/最新') }}
                 </span>
                 <t-icon
                   name="chevron-right"
@@ -506,7 +507,7 @@ watch(
 
           <div v-else class="flex flex-col items-center justify-center opacity-60 mt-8">
             <t-icon name="error-circle" size="24px" class="text-zinc-400 mb-2" />
-            <span class="text-sm text-zinc-500">未获取到构建版本</span>
+            <span class="text-sm text-zinc-500">{{ panelText('未获取到构建版本') }}</span>
           </div>
         </template>
       </div>

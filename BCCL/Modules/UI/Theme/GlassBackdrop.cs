@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -115,10 +116,14 @@ internal static class GlassBackdrop
         }
         var target = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
         target.Render(visual);
-        var pixels = new byte[width * height * 4];
-        target.CopyPixels(pixels, width * 4, 0);
-        Scene = Create(pixels, width, height);
-        Frost = CreateFrost(pixels, width, height);
+        var pixels = ArrayPool<byte>.Shared.Rent(width * height * 4);
+        try
+        {
+            target.CopyPixels(pixels, width * 4, 0);
+            Frost = CreateFrost(pixels, width, height);
+            Scene = Create(pixels, width, height);
+        }
+        finally { ArrayPool<byte>.Shared.Return(pixels); }
     }
 
     private static BitmapSource Create(byte[] pixels, int width, int height)
@@ -132,7 +137,19 @@ internal static class GlassBackdrop
     {
         var width = Math.Max(2, sourceWidth / FrostDivisor);
         var height = Math.Max(2, sourceHeight / FrostDivisor);
-        var small = new float[width * height * 3];
+        var small = ArrayPool<float>.Shared.Rent(width * height * 3);
+        var buffer = ArrayPool<float>.Shared.Rent(width * height * 3);
+        try { return CreateFrost(source, sourceWidth, sourceHeight, width, height, small, buffer); }
+        finally
+        {
+            ArrayPool<float>.Shared.Return(buffer);
+            ArrayPool<float>.Shared.Return(small);
+        }
+    }
+
+    private static BitmapSource CreateFrost(byte[] source, int sourceWidth, int sourceHeight,
+        int width, int height, float[] small, float[] buffer)
+    {
         for (var y = 0; y < height; y++)
         for (var x = 0; x < width; x++)
         {
@@ -149,7 +166,6 @@ internal static class GlassBackdrop
             var o = (y * width + x) * 3;
             small[o] = b / count; small[o + 1] = g / count; small[o + 2] = r / count;
         }
-        var buffer = new float[small.Length];
         for (var pass = 0; pass < 3; pass++) // Three box passes approximate a Gaussian.
         {
             Blur(small, buffer, width, height, true);

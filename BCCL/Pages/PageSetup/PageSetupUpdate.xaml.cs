@@ -15,38 +15,49 @@ public partial class PageSetupUpdate
     public PageSetupUpdate()
     {
         InitializeComponent();
-        TextCurrentVersion.Text = "BCCL " + VersionNameFormat(UpdateManager.BcclVersion);
+        var version = UpdateManager.BcclVersion;
+        TextCurrentVersion.Text = version is "1.0.1" or "v1.0.1"
+            ? "BCCL Alpha 1.0.1"
+            : "BCCL " + VersionNameFormat(version);
         _ = ShowDeviceInfoAsync();
+        WeakLanguageChanged.Add(this, RefreshDeviceLanguage);
         Loaded += (_, _) => Init();
     }
+
+    private static void RefreshDeviceLanguage(PageSetupUpdate page) => _ = page.ShowDeviceInfoAsync();
 
     private async void BtnDetectDevice_Click(object sender, MouseButtonEventArgs e)
     {
         await ShowDeviceInfoAsync(true);
     }
 
+    private int deviceRequestId;
+
     private async Task ShowDeviceInfoAsync(bool refresh = false)
     {
+        var request = ++deviceRequestId;
         BtnDetectDevice.IsEnabled = false;
-        TextPerformance.Text = "正在检测 Minecraft 运行表现…";
+        TextPerformance.Text = Lang.Text("Setup.Update.CheckingHardware");
         try
         {
             var info = await MinecraftPerformance.DetectAsync(refresh);
+            if (request != deviceRequestId) return;
             TextDeviceSystem.Text = info.SystemName;
             TextDeviceCpu.Text = info.Cpu;
             TextDeviceGpu.Text = info.Gpu;
             TextDeviceRam.Text = info.Ram;
             TextDeviceDisk.Text = info.Disk;
-            TextPerformance.Text = $"Minecraft 运行预估  ·  {info.Rating}";
+            TextPerformance.Text = Lang.Text("Setup.Update.Performance", info.Rating);
         }
         catch (Exception ex)
         {
-            TextPerformance.Text = "设备检测失败，请重新检测";
+            if (request != deviceRequestId) return;
+            TextPerformance.Text = Lang.Text("Setup.Update.HardwareError");
             ModBase.Log(ex, "设备检测失败");
         }
         finally
         {
-            BtnDetectDevice.IsEnabled = true;
+            if (request == deviceRequestId) BtnDetectDevice.IsEnabled = true;
         }
     }
 
@@ -75,7 +86,7 @@ public partial class PageSetupUpdate
         ModBase.Log("[Update] 开始检查更新");
         CardUpdate.Visibility = Visibility.Collapsed;
         CardCheck.Visibility = Visibility.Visible;
-        TextCurrentDesc.Text = Lang.Text("Setup.Update.Checking");
+        TextCurrentDesc.SetResourceReference(TextBlock.TextProperty, "Setup.Update.Checking");
         BtnCheckAgain.IsEnabled = false;
 
         try
@@ -91,7 +102,7 @@ public partial class PageSetupUpdate
             if (!release.IsNewerThan(SemVer.Parse(UpdateManager.BcclVersion)))
             {
                 ModBase.Log("[Update] 已是最新版本");
-                TextCurrentDesc.Text = Lang.Text("Setup.Update.Latest");
+                TextCurrentDesc.SetResourceReference(TextBlock.TextProperty, "Setup.Update.Latest");
                 return;
             }
 
@@ -111,7 +122,7 @@ public partial class PageSetupUpdate
         catch (Exception ex)
         {
             if (requestId != checkRequestId) return;
-            TextCurrentDesc.Text = Lang.Text("Setup.Update.CheckFailed");
+            TextCurrentDesc.SetResourceReference(TextBlock.TextProperty, "Setup.Update.CheckFailed");
             ModBase.Log(ex, Lang.Text("Setup.Update.Error.NetworkFailed"), ModBase.LogLevel.Hint,
                 userSummary: Lang.Text("Setup.Update.Error.NetworkFailed"));
         }

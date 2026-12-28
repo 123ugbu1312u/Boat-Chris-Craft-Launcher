@@ -35,13 +35,19 @@ public partial class PageSelectRight
     public PageSelectRight()
     {
         InitializeComponent();
-        PanVerSearchBox.HintText = Lang.Text("Select.Instance.Search.Hint");
+        PanVerSearchBox.SetResourceReference(MySearchBox.HintTextProperty, "Select.Instance.Search.Hint");
+        WeakLanguageChanged.Add(this, RefreshLanguage);
         Loaded += PageSelectRight_Loaded;
         Unloaded += PageSelectRight_Unloaded;
         LoaderInit();
     }
 
     // 窗口基础
+    private static void RefreshLanguage(PageSelectRight page)
+    {
+        if (page.IsLoaded) page.McInstanceListUI(ModInstanceList.mcInstanceListLoader);
+    }
+
     private void PageSelectRight_Loaded(object sender, RoutedEventArgs e)
     {
         ModLoader.LoaderFolderRun(ModInstanceList.mcInstanceListLoader, ModFolder.mcFolderSelected,

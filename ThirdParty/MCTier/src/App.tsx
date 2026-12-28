@@ -3,6 +3,10 @@ import { ConfigProvider, theme, App as AntdApp, Button, Modal, Spin, message } f
 import { synchronizeMicrophoneState } from './services/voice/microphoneState';
 import { FeedbackHost } from './components/FeedbackHost/FeedbackHost';
 import zhCN from 'antd/locale/zh_CN';
+import jaJP from 'antd/locale/ja_JP';
+import esES from 'antd/locale/es_ES';
+import frFR from 'antd/locale/fr_FR';
+import zhTW from 'antd/locale/zh_TW';
 import enUS from 'antd/locale/en_US';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -41,6 +45,8 @@ import {
 } from './theme/themePreference';
 import { isSafeResourceId, sanitizeUntrustedText } from './security/trustBoundary';
 import './App.css';
+
+const uiLocales = { zh: zhCN, en: enUS, ja: jaJP, es: esES, fr: frFR, 'zh-TW': zhTW };
 import { syncBuiltinEmojiItems } from './services/emoji/emojiLibrary';
 import { NativeCapturePicker } from './components/NativeCapture/NativeCapture';
 import { ScreenRecordingExitHandler } from './components/RoomTools/ScreenRecording';
@@ -132,7 +138,7 @@ function ScreenViewerWindow() {
   return (
     <ErrorBoundary>
       <ConfigProvider
-        locale={getLanguage() === 'en' ? enUS : zhCN}
+        locale={uiLocales[getLanguage()]}
         theme={{
           algorithm: effectiveTheme === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm,
           token: {
@@ -820,7 +826,7 @@ function MainWindowApp() {
   return (
     <ErrorBoundary>
       <ConfigProvider
-        locale={getLanguage() === 'en' ? enUS : zhCN}
+        locale={uiLocales[getLanguage()]}
         theme={{
           algorithm: effectiveTheme === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm,
           token: {

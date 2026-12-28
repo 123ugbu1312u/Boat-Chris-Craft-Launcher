@@ -14,6 +14,12 @@ public partial class PageDownloadClient
         Initialized += (_, _) => LoaderInit();
         Loaded += (_, _) => Init();
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
+    }
+
+    private static void RefreshLanguage(PageDownloadClient page)
+    {
+        if (page.PanMain.Children.Count > 0) page.Load_OnFinish();
     }
 
     private void LoaderInit()

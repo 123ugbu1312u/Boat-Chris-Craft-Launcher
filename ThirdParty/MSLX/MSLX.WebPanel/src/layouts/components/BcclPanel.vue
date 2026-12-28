@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText, setPanelLanguage } from '@/locales/server';
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { changeUrl } from '@/router';
@@ -25,6 +26,7 @@ function applyTheme({ data }: MessageEvent) {
     return;
   }
   if (data?.type !== 'appearance') return;
+  setPanelLanguage(data.language);
   settings.setThemeCustomized(true);
   settings.updateConfig({ mode: data.mode, brandTheme: data.accent, enableCustomTheme: false });
   document.documentElement.style.setProperty('--bccl-accent', data.accent);
@@ -45,31 +47,31 @@ onUnmounted(() => host.removeEventListener('message', applyTheme));
 </script>
 
 <template>
-  <nav class="bccl-tabs" aria-label="开服器">
+  <nav class="bccl-tabs" :aria-label="panelText('开服器')">
     <button v-for="[label, path] in tabs" :key="path"
       :class="{selected: !showSettings && (route.path === path || (path === '/instance/list' && /^\/instance\/(create|console|files)/.test(route.path)))}"
-      @click="showSettings = false; changeUrl(path)">{{ label }}</button>
-    <button :class="{selected: showSettings}" :aria-pressed="showSettings" @click="showSettings = !showSettings">设置</button>
+      @click="showSettings = false; changeUrl(path)">{{ panelText(label) }}</button>
+    <button :class="{selected: showSettings}" :aria-pressed="showSettings" @click="showSettings = !showSettings">{{ panelText('设置') }}</button>
     <span class="spacer" />
     <header-plugin-actions />
-    <button title="后台任务" aria-label="后台任务" @click="showTasks = true">
+    <button :title="panelText('后台任务')" :aria-label="panelText('后台任务')" @click="showTasks = true">
       <t-badge :count="tasks.runningCount" dot><t-icon name="task" size="18px" /></t-badge>
     </button>
-    <button title="刷新面板" aria-label="刷新面板" @click="() => $router.go(0)"><t-icon name="refresh" size="17px" /></button>
+    <button :title="panelText('刷新面板')" :aria-label="panelText('刷新面板')" @click="() => $router.go(0)"><t-icon name="refresh" size="17px" /></button>
   </nav>
   <main v-show="!showSettings" class="mslx-webpanel-layout"><Content /></main>
-  <section v-if="showSettings" class="server-settings" aria-label="开服器设置">
+  <section v-if="showSettings" class="server-settings" :aria-label="panelText('开服器设置')">
     <header>
       <t-icon name="setting" size="20px" />
-      <strong>开服器设置</strong>
-      <t-button variant="text" shape="square" aria-label="关闭设置" @click="showSettings = false"><t-icon name="close" /></t-button>
+      <strong>{{ panelText('开服器设置') }}</strong>
+      <t-button variant="text" shape="square" :aria-label="panelText('关闭设置')" @click="showSettings = false"><t-icon name="close" /></t-button>
     </header>
     <div class="design-card">
       <div>
-        <strong>独立的服务器窗口</strong>
-        <p>关闭独立窗口即可回到启动器。</p>
+        <strong>{{ panelText('独立的服务器窗口') }}</strong>
+        <p>{{ panelText('关闭独立窗口即可回到启动器。') }}</p>
       </div>
-      <t-switch :value="detached" aria-label="独立的服务器窗口"
+      <t-switch :value="detached" :aria-label="panelText('独立的服务器窗口')"
         @change="host.postMessage(detached ? 'attach' : 'detach')" />
     </div>
   </section>

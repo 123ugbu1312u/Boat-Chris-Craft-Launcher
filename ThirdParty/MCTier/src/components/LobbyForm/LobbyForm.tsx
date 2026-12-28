@@ -28,6 +28,7 @@ import {
 import { prepareSignalingIdentity } from '../../services/signaling/signalingIdentity';
 import { waitForLobbyEntry } from '../../services/lobby/lobbyEntry';
 import { useTranslation } from 'react-i18next';
+import { displayNodeName, lobbyErrorText } from '../../i18n/lobby';
 import { tl, getLanguage } from '../../i18n';
 import { isSafeServerNode, isSafeSignalingServer } from '../../security/trustBoundary';
 import './LobbyForm.css';
@@ -259,7 +260,7 @@ const getServerNodes = (customNodes: CustomEasyTierNode[]) => {
     knownAddresses.add(address);
     nodes.push({
       value: address,
-      label: `${name} ${tl('(自定义)', '(custom)')}`,
+      label: `${displayNodeName(name, address)} ${tl('(自定义)', '(custom)')}`,
     });
   });
 
@@ -415,7 +416,7 @@ const LOBBY_NAME_NOUNS_EN = [
  */
 const generateRandomLobbyName = (): string => {
   const number = Math.floor(Math.random() * 1000);
-  if (getLanguage() === 'en') {
+  if (!getLanguage().startsWith('zh')) {
     const adjective =
       LOBBY_NAME_ADJECTIVES_EN[Math.floor(Math.random() * LOBBY_NAME_ADJECTIVES_EN.length)];
     const noun = LOBBY_NAME_NOUNS_EN[Math.floor(Math.random() * LOBBY_NAME_NOUNS_EN.length)];
@@ -894,10 +895,7 @@ export const LobbyForm: React.FC<LobbyFormProps> = ({ mode, onClose }) => {
         handleServerNodeChange(best.value);
         const bestLabel = candidates.find((n) => n.value === best.value)?.label ?? best.value;
         message.success(
-          tl(
-            `已自动选择延迟最低的节点：${bestLabel}（${best.latency}ms）`,
-            `Auto-selected the lowest-latency node: ${bestLabel} (${best.latency}ms)`
-          )
+          tl("已自动选择延迟最低的节点：{0}（{1}ms）", "Auto-selected the lowest-latency node: {0} ({1}ms)", bestLabel, best.latency)
         );
       } else {
         message.warning(
@@ -913,8 +911,9 @@ export const LobbyForm: React.FC<LobbyFormProps> = ({ mode, onClose }) => {
   };
 
   const submissionInFlight = useRef(false);
+  const stopping = useRef(false);
   const handleSubmit = async (values: LobbyFormValues, overrideNode?: string) => {
-    if (submissionInFlight.current || forceStopping) return;
+    if (submissionInFlight.current || stopping.current) return;
     submissionInFlight.current = true;
     // 记录本次实际尝试的节点选择，便于失败时提供「换节点重试」
     const failedNodeValue = overrideNode ?? values.serverNode;
@@ -1041,6 +1040,7 @@ export const LobbyForm: React.FC<LobbyFormProps> = ({ mode, onClose }) => {
         useDomain: values.useDomain === true, // 明确转换为布尔值
       });
       if (!lobbySessionCoordinator.isCurrent(sessionTicket)) {
+        if (stopping.current) return;
         try {
           await invoke('leave_lobby');
         } catch {
@@ -1094,6 +1094,7 @@ export const LobbyForm: React.FC<LobbyFormProps> = ({ mode, onClose }) => {
       console.log('✅ 大厅创建/加入成功，HTTP文件服务器将在添加共享时按需启动');
 
       // 更新状态
+      lobbySessionCoordinator.assertCurrent(sessionTicket);
       const registered = waitForLobbyEntry(useAppStore.subscribe, sessionTicket.signal);
       setLobby({ ...lobby, serverNode, signalingServer, entryMode: automaticEntry.current ? 'auto' : mode });
       await registered;
@@ -1160,6 +1161,7 @@ export const LobbyForm: React.FC<LobbyFormProps> = ({ mode, onClose }) => {
         }
       }
 
+      errorMessage = lobbyErrorText(errorMessage);
       setSubmitError(errorMessage);
 
       // 检查是否是权限相关的错误
@@ -1372,25 +1374,29 @@ export const LobbyForm: React.FC<LobbyFormProps> = ({ mode, onClose }) => {
   // 后端 create_lobby/join_lobby 会因进程被终止而返回错误，从而解除阻塞
   const [forceStopping, setForceStopping] = useState(false);
   const handleForceStop = async () => {
-    if (forceStopping) return;
+    if (stopping.current) return;
+    stopping.current = true;
     setForceStopping(true);
+    lobbySessionCoordinator.cancel();
+    setLobby(null);
+    setSubmitError(null);
+    message.info(tl('正在强制停止…', 'Force stopping...'));
     try {
-      lobbySessionCoordinator.cancel();
-      setLobby(null);
-      message.info(tl('正在强制停止…', 'Force stopping...'));
       try {
         await invoke('cancel_lobby_connecting');
       } finally {
         const { webrtcClient } = await import('../../services');
         await webrtcClient.cleanup();
       }
-    } catch (e) {
-      console.warn('强制停止时出错（忽略）:', e);
-    } finally {
-      setLoading(false);
-      setForceStopping(false);
       setAppState('idle');
       message.success(tl('已停止本次操作', 'Operation stopped'));
+    } catch (error) {
+      setAppState('error');
+      setSubmitError(lobbyErrorText(String(error)));
+    } finally {
+      stopping.current = false;
+      setLoading(false);
+      setForceStopping(false);
     }
   };
 

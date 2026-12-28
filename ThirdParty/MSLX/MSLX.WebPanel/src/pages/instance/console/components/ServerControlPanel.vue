@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { ref, computed, watch, onUnmounted } from 'vue';
 import {
   DashboardIcon,
@@ -53,15 +54,15 @@ const emits = defineEmits<{
 const statusConfig = computed(() => {
   switch (props.status) {
     case 1:
-      return { text: 'Starting', label: '启动中', theme: 'primary', pulse: true };
+      return { text: 'Starting', label: panelText('启动中'), theme: 'primary', pulse: true };
     case 2:
-      return { text: 'Running', label: '运行中', theme: 'success', pulse: true };
+      return { text: 'Running', label: panelText('运行中'), theme: 'success', pulse: true };
     case 3:
-      return { text: 'Stopping', label: '停止中', theme: 'warning', pulse: true };
+      return { text: 'Stopping', label: panelText('停止中'), theme: 'warning', pulse: true };
     case 4:
-      return { text: 'Restarting', label: '重启中', theme: 'primary', pulse: true };
+      return { text: 'Restarting', label: panelText('重启中'), theme: 'primary', pulse: true };
     default:
-      return { text: 'Stopped', label: '已停止', theme: 'default', pulse: false };
+      return { text: 'Stopped', label: panelText('已停止'), theme: 'default', pulse: false };
   }
 });
 
@@ -178,18 +179,18 @@ onUnmounted(() => {
             $emit('start');
           "
         >
-          <template #icon><play-circle-icon /></template>启动实例
+          <template #icon><play-circle-icon /></template>{{ panelText('启动实例') }}
         </t-button>
 
         <template v-else>
           <div v-if="status === 2 && !loading" class="flex gap-2 w-full">
-            <t-popconfirm content="确定要停止该实例吗？" @confirm="$emit('stop')">
+            <t-popconfirm :content="panelText('确定要停止该实例吗？')" @confirm="$emit('stop')">
               <t-button theme="danger" class="flex-1 !rounded-lg !h-10 !font-bold shadow-sm">
-                <template #icon><stop-circle-icon /></template> 停止
+                <template #icon><stop-circle-icon /></template> {{ panelText('停止') }}
               </t-button>
             </t-popconfirm>
 
-            <t-popconfirm content="确定要重启该实例吗？" @confirm="$emit('restart')">
+            <t-popconfirm :content="panelText('确定要重启该实例吗？')" @confirm="$emit('restart')">
               <t-button theme="warning" class="!rounded-lg !h-10 !w-10 !p-0 shadow-sm shrink-0">
                 <template #icon><refresh-icon /></template>
               </t-button>
@@ -198,7 +199,7 @@ onUnmounted(() => {
 
           <t-popconfirm
             v-if="status === 3 || status === 4 || loading"
-            content="确定要强制结束吗？可能会导致数据丢失！"
+            :content="panelText('确定要强制结束吗？可能会导致数据丢失！')"
             @confirm="$emit('force-exit')"
           >
             <t-button
@@ -214,7 +215,7 @@ onUnmounted(() => {
               "
             >
               <template #icon><close-circle-icon v-if="!loading" /></template>
-              {{ loading ? '正在处理...' : '强制结束' }}
+              {{ loading ? panelText('正在处理...') : panelText('强制结束') }}
             </t-button>
           </t-popconfirm>
         </template>
@@ -226,7 +227,7 @@ onUnmounted(() => {
             @click="changeUrl(`/instance/files/${serverId}`)"
             @auxclick.middle.prevent="changeUrl(`/instance/files/${serverId}`, true)"
           >
-            <template #icon><folder-icon /></template>文件管理
+            <template #icon><folder-icon /></template>{{ panelText('文件管理') }}
           </t-button>
 
           <t-button
@@ -234,7 +235,7 @@ onUnmounted(() => {
             class="flex-1 !rounded-lg !h-8 !bg-zinc-100 dark:!bg-zinc-800 !border-zinc-200 dark:!border-zinc-700 !text-zinc-700 dark:!text-zinc-300 hover:!bg-zinc-200 dark:hover:!bg-zinc-700 transition-colors"
             @click="handleOpenSettings"
           >
-            <template #icon><setting-icon /></template>实例设置
+            <template #icon><setting-icon /></template>{{ panelText('实例设置') }}
           </t-button>
         </div>
 
@@ -243,15 +244,15 @@ onUnmounted(() => {
             block
             class="!rounded-lg !h-8 mt-0.5 !bg-[var(--color-primary)]/5 !border-[var(--color-primary)]/20 !text-[var(--color-primary)] hover:!bg-[var(--color-primary)]/10 transition-colors"
           >
-            <template #icon><more-icon /></template>更多功能
+            <template #icon><more-icon /></template>{{ panelText('更多功能') }}
           </t-button>
 
           <t-dropdown-menu>
             <t-dropdown-item @click="$emit('clear-log')">
-              <template #prefix-icon><refresh-icon /></template>清空日志
+              <template #prefix-icon><refresh-icon /></template>{{ panelText('清空日志') }}
             </t-dropdown-item>
             <t-dropdown-item :disabled="status !== 2 || loading" @click="$emit('backup')">
-              <template #prefix-icon><cloud-icon /></template>立即备份
+              <template #prefix-icon><cloud-icon /></template>{{ panelText('立即备份') }}
             </t-dropdown-item>
 
             <!--插件扩展区域 instance-console-dropdown -->
@@ -277,10 +278,10 @@ onUnmounted(() => {
       class="design-card flex flex-col bg-[var(--td-bg-color-container)]/80 rounded-xl border border-[var(--td-component-border)] shadow-sm p-5"
     >
       <div class="flex justify-between items-center mb-4 pb-4 border-b border-zinc-200/60 dark:border-zinc-700/60">
-        <h3 class="text-sm font-bold text-[var(--td-text-color-primary)] m-0">实例概览</h3>
+        <h3 class="text-sm font-bold text-[var(--td-text-color-primary)] m-0">{{ panelText('实例概览') }}</h3>
         <t-radio-group v-model="activeTab" variant="default-filled" size="small">
-          <t-radio-button value="info"><info-circle-icon /> 详情</t-radio-button>
-          <t-radio-button value="monitor"><chart-bar-icon /> 监控</t-radio-button>
+          <t-radio-button value="info"><info-circle-icon /> {{ panelText('详情') }}</t-radio-button>
+          <t-radio-button value="monitor"><chart-bar-icon /> {{ panelText('监控') }}</t-radio-button>
         </t-radio-group>
       </div>
 
@@ -288,7 +289,7 @@ onUnmounted(() => {
         <div v-if="activeTab === 'info'" class="flex flex-col gap-1.5">
           <div class="flex justify-between items-center py-1">
             <div class="flex items-center gap-2 text-xs text-[var(--td-text-color-secondary)]">
-              <desktop-icon size="14px" /> 实例名称
+              <desktop-icon size="14px" /> {{ panelText('实例名称') }}
             </div>
             <div class="font-bold text-sm text-[var(--td-text-color-primary)] truncate max-w-[150px]">
               {{ serverInfo?.name }}
@@ -298,7 +299,7 @@ onUnmounted(() => {
           <template v-if="serverInfo?.java !== 'none'">
             <div class="flex justify-between items-center py-1">
               <div class="flex items-center gap-2 text-xs text-[var(--td-text-color-secondary)]">
-                <dashboard-icon size="14px" /> 内存限制
+                <dashboard-icon size="14px" /> {{ panelText('内存限制') }}
               </div>
               <div class="font-mono text-sm font-bold text-[var(--td-text-color-primary)]">
                 {{ serverInfo?.maxM }} MB
@@ -307,7 +308,7 @@ onUnmounted(() => {
 
             <div class="flex justify-between items-center py-1">
               <div class="flex items-center gap-2 text-xs text-[var(--td-text-color-secondary)]">
-                <enter-icon size="14px" /> 运行端口
+                <enter-icon size="14px" /> {{ panelText('运行端口') }}
               </div>
               <div class="font-mono text-sm font-bold text-[var(--color-primary)]">
                 {{ serverInfo?.mcConfig?.serverPort }}
@@ -316,7 +317,7 @@ onUnmounted(() => {
 
             <div class="flex justify-between items-center py-1">
               <div class="flex items-center gap-2 text-xs text-[var(--td-text-color-secondary)]">
-                <arrow-left-right-1-icon size="14px" /> 游戏难度
+                <arrow-left-right-1-icon size="14px" /> {{ panelText('游戏难度') }}
               </div>
               <t-tag theme="primary" variant="light" size="small" class="!rounded">{{
                 serverInfo?.mcConfig?.difficulty
@@ -325,14 +326,14 @@ onUnmounted(() => {
 
             <div class="flex justify-between items-center py-1">
               <div class="flex items-center gap-2 text-xs text-[var(--td-text-color-secondary)]">
-                <wink-icon size="14px" /> 游戏模式
+                <wink-icon size="14px" /> {{ panelText('游戏模式') }}
               </div>
               <t-tag variant="light" size="small" class="!rounded">{{ serverInfo?.mcConfig?.gamemode }}</t-tag>
             </div>
 
             <div class="flex justify-between items-center py-1">
               <div class="flex items-center gap-2 text-xs text-[var(--td-text-color-secondary)]">
-                <folder-icon size="14px" /> 游戏地图
+                <folder-icon size="14px" /> {{ panelText('游戏地图') }}
               </div>
               <div class="text-xs font-bold text-[var(--td-text-color-primary)]">
                 {{ serverInfo?.mcConfig?.levelName }}
@@ -341,7 +342,7 @@ onUnmounted(() => {
 
             <div class="flex justify-between items-center py-1">
               <div class="flex items-center gap-2 text-xs text-[var(--td-text-color-secondary)]">
-                <user-unlocked-icon size="14px" /> 正版验证
+                <user-unlocked-icon size="14px" /> {{ panelText('正版验证') }}
               </div>
               <t-tag
                 :theme="serverInfo?.mcConfig?.onlineMode === 'true' ? 'success' : 'warning'"
@@ -349,7 +350,7 @@ onUnmounted(() => {
                 size="small"
                 class="!rounded"
               >
-                {{ serverInfo?.mcConfig?.onlineMode === 'true' ? '开启' : '关闭' }}
+                {{ serverInfo?.mcConfig?.onlineMode === 'true' ? panelText('开启') : panelText('关闭') }}
               </t-tag>
             </div>
           </template>
@@ -357,15 +358,15 @@ onUnmounted(() => {
           <template v-else>
             <div class="flex justify-between items-center py-1">
               <div class="flex items-center gap-2 text-xs text-[var(--td-text-color-secondary)]">
-                <dashboard-icon size="14px" /> 模式
+                <dashboard-icon size="14px" /> {{ panelText('模式') }}
               </div>
-              <t-tag theme="warning" variant="light" size="small" class="!rounded">自定义模式</t-tag>
+              <t-tag theme="warning" variant="light" size="small" class="!rounded">{{ panelText('自定义模式') }}</t-tag>
             </div>
           </template>
 
           <div class="flex justify-between items-center py-1 mt-1">
             <div class="flex items-center gap-2 text-xs text-[var(--td-text-color-secondary)]">
-              <time-icon size="14px" /> 运行时长
+              <time-icon size="14px" /> {{ panelText('运行时长') }}
             </div>
             <div class="font-mono text-sm font-bold text-[var(--td-text-color-primary)]">
               {{ status === 2 ? formattedUptime : '--:--:--' }}
@@ -384,7 +385,7 @@ onUnmounted(() => {
             v-else
             class="flex-1 flex items-center justify-center text-[var(--td-text-color-secondary)] text-sm font-medium"
           >
-            实例未运行
+            {{ panelText('实例未运行') }}
           </div>
         </div>
       </div>

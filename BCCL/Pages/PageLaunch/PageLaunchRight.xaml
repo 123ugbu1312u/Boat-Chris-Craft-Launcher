@@ -22,7 +22,7 @@
                         <Path Data="M0,55 L55,25 110,55 55,85 Z M55,85 L55,145 110,115 110,55 M55,145 L0,115 0,55 M0,55 L55,85" Stroke="{DynamicResource ColorBrush3}" StrokeThickness="1.5" Width="110" Height="145" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="30,0,0,20" />
                     </Grid>
                     <StackPanel Margin="26,25,26,24">
-                        <TextBlock Text="BCCL  /  WORKSPACE" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource LaunchAccentText}" />
+                        <TextBlock Text="{DynamicResource Workbench.Brand}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource LaunchAccentText}" />
                         <TextBlock x:Name="LabWorkspaceSlogan" FontSize="32" LineHeight="42" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrushGray1}" Margin="0,16,0,16" />
                         <TextBlock Text="{DynamicResource Workbench.Instance}" Foreground="{DynamicResource LaunchSecondaryText}" FontSize="11" />
                         <TextBlock x:Name="LabWorkspaceVersion" FontSize="14" FontWeight="SemiBold" Margin="0,6,90,0" Foreground="{DynamicResource LaunchAccentText}" TextTrimming="CharacterEllipsis" />

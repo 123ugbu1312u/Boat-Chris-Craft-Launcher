@@ -41,18 +41,15 @@ if ($LASTEXITCODE -ne 0) { throw 'Multiplayer icon synchronization failed.' }
 
 & (Join-Path $PSScriptRoot 'Packaging/Build-MSLX.ps1')
 
-# Bundle the complete verified multiplayer runtime before compiling the launcher.
-# Only the final launcher EXE needs to be copied to the user's computer.
-$multiplayerBundle = & (Join-Path $PSScriptRoot 'MCTier/Pack-SingleFile.ps1')
-if (!$multiplayerBundle.Archive -or !$multiplayerBundle.Manifest) { throw 'Multiplayer bundle preparation failed.' }
+# Pin the published component. Run MCTier/Pack-SingleFile.ps1 separately for new component releases.
+$manifest = Get-Content (Join-Path $repositoryRoot 'BCCL/Modules/Multiplayer/Original/multiplayer.json') -Raw | ConvertFrom-Json
+if (!$manifest.downloadSha256) { throw 'Missing multiplayer download manifest.' }
 
 $previousMicrosoftClientId = $env:BCCL_MS_CLIENT_ID
 try {
     $env:BCCL_MS_CLIENT_ID = $MicrosoftClientId
     & dotnet publish $project -c Release -r win-x64 --self-contained false `
         "-p:AllowUnconfiguredMicrosoftLogin=$($AllowUnconfiguredMicrosoftLogin.IsPresent)" `
-        "-p:MCTierBundleArchive=$($multiplayerBundle.Archive)" `
-        "-p:MCTierBundleManifest=$($multiplayerBundle.Manifest)" `
         -p:PublishProfile=BCCL -o $publishPath --nologo -v minimal `
         '-clp:ErrorsOnly;Summary'
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed: $LASTEXITCODE" }
@@ -83,4 +80,4 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'LICENSE') -Destination (Join-
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'BCCL/LICENCE') -Destination (Join-Path $outputPath 'LICENCE-UPSTREAM.txt') -Force
 Get-FileHash -LiteralPath $destination -Algorithm SHA256
 Get-Item -LiteralPath $destination | Select-Object FullName, Length
-Write-Output "Multiplayer payload embedded: $($multiplayerBundle.FileCount) files, SHA256 $($multiplayerBundle.Sha256)"
+Write-Output "On-demand multiplayer SHA256: $($manifest.downloadSha256)"

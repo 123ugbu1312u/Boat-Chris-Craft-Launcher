@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { ref, onMounted, onUnmounted, reactive, nextTick } from 'vue';
 import { Tag as TTag } from 'tdesign-vue-next';
 import * as signalR from '@microsoft/signalr';
@@ -209,7 +210,7 @@ onUnmounted(async () => {
         <div class="flex justify-between items-center h-[100px] w-full gap-2">
 
           <div class="flex flex-col justify-center min-w-[100px] shrink-0">
-            <div class="text-[13px] text-[var(--td-text-color-secondary)] font-medium">CPU 使用率</div>
+            <div class="text-[13px] text-[var(--td-text-color-secondary)] font-medium">{{ panelText('CPU 使用率') }}</div>
             <div class="flex items-baseline my-1">
               <span class="text-3xl font-bold font-mono text-[var(--td-text-color-primary)] leading-none">{{ currentStats.cpu }}</span>
               <span class="text-xs ml-0.5 text-[var(--td-text-color-secondary)]">%</span>
@@ -219,13 +220,13 @@ onUnmounted(async () => {
               <template #icon>
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse mr-1"></span>
               </template>
-              实时
+              {{ panelText('实时') }}
             </t-tag>
             <t-tag v-else theme="danger" shape="round" size="small" class="w-fit mt-1">
               <template #icon>
                 <span class="w-1.5 h-1.5 rounded-full bg-red-500 dark:bg-red-400 mr-1"></span>
               </template>
-              离线
+              {{ panelText('离线') }}
             </t-tag>
           </div>
 
@@ -237,7 +238,7 @@ onUnmounted(async () => {
         <div class="flex justify-between items-center h-[100px] w-full gap-2">
 
           <div class="flex flex-col justify-center min-w-[100px] shrink-0">
-            <div class="text-[13px] text-[var(--td-text-color-secondary)] font-medium">内存使用率</div>
+            <div class="text-[13px] text-[var(--td-text-color-secondary)] font-medium">{{ panelText('内存使用率') }}</div>
             <div class="flex items-baseline my-1">
               <span class="text-3xl font-bold font-mono text-[var(--td-text-color-primary)] leading-none">{{ currentStats.memUsage }}</span>
               <span class="text-xs ml-0.5 text-[var(--td-text-color-secondary)]">%</span>

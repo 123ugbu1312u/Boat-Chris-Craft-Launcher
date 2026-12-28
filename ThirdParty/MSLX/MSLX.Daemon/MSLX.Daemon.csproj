@@ -3,8 +3,9 @@
 	<Import Project="..\Version.props" />
 
 	<PropertyGroup>
-		<RuntimeFrameworkVersion>10.0.16</RuntimeFrameworkVersion>
-        <TargetFramework>net10.0</TargetFramework>
+
+        <TargetFramework>net8.0</TargetFramework>
+        <LangVersion>14</LangVersion>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<!-- One local user: the Web SDK's per-core server heaps only waste memory here. -->
@@ -37,29 +38,30 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageDownload Include="Microsoft.AspNetCore.App.Runtime.win-x64" Version="[8.0.34]" Condition="'$(RuntimeIdentifier)' == 'win-x64'" />
 		<PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
 		<PackageReference Include="Blake3" Version="3.0.2" />
 		<PackageReference Include="CliWrap" Version="3.10.4" />
 		<PackageReference Include="Cronos" Version="0.13.0" />
 		<PackageReference Include="Downloader" Version="5.9.5" />
 		<PackageReference Include="Fido2" Version="4.3.1" />
-		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />
-		<PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.10" />
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="8.0.34" />
+		<PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="8.0.0" />
 		<PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.23.0" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 		<PackageReference Include="Otp.NET" Version="1.4.1" />
-		<PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
+		<PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
 		<PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
 		<PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
         <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 		<PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
-		<PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.10" />
+		<PackageReference Include="System.Diagnostics.PerformanceCounter" Version="8.0.0" />
 		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.22.0" />
-		<PackageReference Include="System.Management" Version="10.0.10" />
+		<PackageReference Include="System.Management" Version="8.0.0" />
 		<PackageReference Include="SharpCompress" Version="0.50.4" />
 		<PackageReference Include="SharpZipLib" Version="1.4.2" />
 		<PackageReference Include="Tomlyn" Version="2.10.1" />
-		<PackageReference Include="Porta.Pty" Version="2.2.2" />
+		<PackageReference Include="Porta.Pty" Version="1.0.7" />
 	</ItemGroup>
 
 	<ItemGroup>

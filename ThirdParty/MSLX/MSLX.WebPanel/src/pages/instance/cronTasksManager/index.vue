@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { confirmNodeAction } from '@/utils/nodeDialog';
 import { ref, computed, onMounted, watch } from 'vue';
 import { MessagePlugin, type FormRules, type FormInstanceFunctions } from 'tdesign-vue-next';
@@ -64,23 +65,23 @@ const formData = ref({
 
 const taskTypeOptions = computed(() => {
   const options = [
-    { label: '发送命令 (Command)', value: 'command' },
-    { label: '备份存档 (Backup)', value: 'backup' },
-    { label: '开启服务器 (Start)', value: 'start' },
-    { label: '停止服务器 (Stop)', value: 'stop' },
-    { label: '重启服务器 (Restart)', value: 'restart' },
+    { label: panelText('发送命令 (Command)'), value: 'command' },
+    { label: panelText('备份存档 (Backup)'), value: 'backup' },
+    { label: panelText('开启服务器 (Start)'), value: 'start' },
+    { label: panelText('停止服务器 (Stop)'), value: 'stop' },
+    { label: panelText('重启服务器 (Restart)'), value: 'restart' },
   ];
   if (userStore.isAdmin) {
-    options.push({ label: '执行脚本 (Shell Command)', value: 'shell' });
+    options.push({ label: panelText('执行脚本 (Shell Command)'), value: 'shell' });
   }
   return options;
 });
 
 const rules: FormRules = {
-  instanceId: [{ required: true, message: '请选择归属实例', trigger: 'change' }],
-  name: [{ required: true, message: '必填', trigger: 'blur' }],
-  cron: [{ required: true, message: '必填', trigger: 'blur' }],
-  type: [{ required: true, message: '必选', trigger: 'change' }],
+  instanceId: [{ required: true, message: panelText('请选择归属实例'), trigger: 'change' }],
+  name: [{ required: true, message: panelText('必填'), trigger: 'blur' }],
+  cron: [{ required: true, message: panelText('必填'), trigger: 'blur' }],
+  type: [{ required: true, message: panelText('必选'), trigger: 'change' }],
   payload: [
     {
       validator: (val) => {
@@ -88,7 +89,7 @@ const rules: FormRules = {
           (formData.value.type === 'command' || formData.value.type === 'restart' || formData.value.type === 'shell') &&
           !val
         ) {
-          return { result: false, message: '此类型下内容不能为空', type: 'error' };
+          return { result: false, message: panelText('此类型下内容不能为空'), type: 'error' };
         }
         return true;
       },
@@ -100,12 +101,12 @@ const rules: FormRules = {
 // 表格列定义
 const columns = [
   { colKey: 'row-select', type: 'multiple', width: 36 },
-  { colKey: 'name', title: '任务名称', ellipsis: true },
-  { colKey: 'type', title: '类型', width: 100 },
-  { colKey: 'cron', title: 'Cron 规则', width: 125 },
-  { colKey: 'payload', title: '执行参数', ellipsis: true },
-  { colKey: 'enable', title: '状态', width: 70 },
-  { colKey: 'op', title: '操作', width: 195 },
+  { colKey: 'name', title: panelText('任务名称'), ellipsis: true },
+  { colKey: 'type', title: panelText('类型'), width: 100 },
+  { colKey: 'cron', title: panelText('Cron 规则'), width: 125 },
+  { colKey: 'payload', title: panelText('执行参数'), ellipsis: true },
+  { colKey: 'enable', title: panelText('状态'), width: 70 },
+  { colKey: 'op', title: panelText('操作'), width: 195 },
 ];
 
 const instanceOptions = computed(() => {
@@ -147,7 +148,7 @@ const fetchData = async () => {
     const res = await getAllCronTasks();
     rawTasks.value = res || [];
   } catch (error: any) {
-    MessagePlugin.error('获取任务列表失败: ' + (error.message || '未知错误'));
+    MessagePlugin.error(panelText('获取任务列表失败: ') + (error.message || '未知错误'));
   } finally {
     loading.value = false;
   }
@@ -195,15 +196,15 @@ const onDialogConfirm = async () => {
     const { instanceId, id, name, cron, payload, type, enable, runWhenOffline } = formData.value;
     if (isEdit.value) {
       await updateCronTask(instanceId as number, id, name, cron, payload, type, enable, runWhenOffline);
-      MessagePlugin.success('更新成功');
+      MessagePlugin.success(panelText('更新成功'));
     } else {
       await addCronTask(instanceId as number, name, cron, payload, type, enable, runWhenOffline);
-      MessagePlugin.success('创建成功');
+      MessagePlugin.success(panelText('创建成功'));
     }
     formVisible.value = false;
     await fetchData();
   } catch (error: any) {
-    MessagePlugin.error('保存失败: ' + (error.message || '未知错误'));
+    MessagePlugin.error(panelText('保存失败: ') + (error.message || '未知错误'));
   } finally {
     submitLoading.value = false;
   }
@@ -225,7 +226,7 @@ const handleToggleEnable = async (item: CronTaskItemModel, val: boolean) => {
     MessagePlugin.success(`任务 [${item.name}] 已${val ? '启用' : '暂停'}`);
     item.enable = val;
   } catch (error: any) {
-    MessagePlugin.error('状态更新失败: ' + (error.message || '未知错误'));
+    MessagePlugin.error(panelText('状态更新失败: ') + (error.message || '未知错误'));
     await fetchData();
   }
 };
@@ -233,23 +234,23 @@ const handleToggleEnable = async (item: CronTaskItemModel, val: boolean) => {
 // 删除逻辑
 const processDelete = async (instanceId: number, taskIds: string[]) => {
   const confirmDialog = confirmNodeAction({
-    header: '确认删除',
+    header: panelText('确认删除'),
     body: `确定要删除选中的 ${taskIds.length} 个定时任务吗？此操作不可恢复。`,
     theme: 'danger',
     onConfirm: async () => {
       confirmDialog.hide();
-      const msg = MessagePlugin.loading('正在删除中...');
+      const msg = MessagePlugin.loading(panelText('正在删除中...'));
       try {
         const promises = taskIds.map((id) => deleteCronTask(id));
         await Promise.all(promises);
 
-        MessagePlugin.success('删除成功');
+        MessagePlugin.success(panelText('删除成功'));
         if (selectedRowKeys.value[instanceId]) {
           selectedRowKeys.value[instanceId] = [];
         }
         await fetchData();
       } catch (error: any) {
-        MessagePlugin.error('部分任务删除失败，请重试 ' + error.message);
+        MessagePlugin.error(panelText('部分任务删除失败，请重试 ') + error.message);
       } finally {
         MessagePlugin.close(msg);
       }
@@ -264,7 +265,7 @@ const handleDeleteOne = (instanceId: number, id: string) => {
 const handleBatchDelete = (instanceId: number) => {
   const selected = selectedRowKeys.value[instanceId];
   if (!selected || selected.length === 0) {
-    MessagePlugin.warning('请先选择要删除的任务');
+    MessagePlugin.warning(panelText('请先选择要删除的任务'));
     return;
   }
   processDelete(instanceId, selected);
@@ -284,7 +285,7 @@ const onCronGenerated = (cron: string) => {
 
 const applyCommandPreset = (presetCommand: string) => {
   formData.value.payload = presetCommand;
-  MessagePlugin.success('已填入常用指令预设');
+  MessagePlugin.success(panelText('已填入常用指令预设'));
 };
 
 // --- 提前提醒任务状态与方法 ---
@@ -323,11 +324,11 @@ const updateAdvanceFormPreview = () => {
 
 const handleConfirmCreateAdvance = async () => {
   if (!advanceForm.value.name || !advanceForm.value.cron || !advanceTargetTask.value) {
-    MessagePlugin.warning('任务名称与 Cron 规则不能为空');
+    MessagePlugin.warning(panelText('任务名称与 Cron 规则不能为空'));
     return;
   }
   if (advanceForm.value.cron.trim() === advanceTargetTask.value.cron.trim()) {
-    MessagePlugin.warning('提醒任务的触发时间不能与原任务完全一致，请修改 Cron');
+    MessagePlugin.warning(panelText('提醒任务的触发时间不能与原任务完全一致，请修改 Cron'));
     return;
   }
   advanceLoading.value = true;
@@ -341,7 +342,7 @@ const handleConfirmCreateAdvance = async () => {
       true,
       true,
     );
-    MessagePlugin.success('提前提醒任务创建成功');
+    MessagePlugin.success(panelText('提前提醒任务创建成功'));
     showAdvanceModal.value = false;
     fetchData();
   } catch (e: any) {
@@ -380,9 +381,9 @@ onMounted(() => {
       class="design-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-[var(--td-bg-color-container)]/80 rounded-2xl border border-[var(--td-component-border)] shadow-sm text-left"
     >
       <div class="flex flex-col gap-1 items-start">
-        <h2 class="text-lg font-bold tracking-tight text-[var(--td-text-color-primary)] m-0">全局定时任务管理</h2>
+        <h2 class="text-lg font-bold tracking-tight text-[var(--td-text-color-primary)] m-0">{{ panelText('全局定时任务管理') }}</h2>
         <p class="text-sm text-[var(--td-text-color-secondary)] m-0">
-          集中管理所有服务器实例的 Cron 定时计划与调度策略
+          {{ panelText('集中管理所有服务器实例的 Cron 定时计划与调度策略') }}
         </p>
       </div>
 
@@ -390,18 +391,18 @@ onMounted(() => {
         <node-switcher @change="handleNodeChange" />
         <t-button variant="dashed" :loading="loading" @click="fetchData">
           <template #icon><refresh-icon /></template>
-          刷新列表
+          {{ panelText('刷新列表') }}
         </t-button>
         <t-button v-if="userStore.isAdmin" theme="primary" @click="handleAdd()">
           <template #icon><add-icon /></template>
-          新增任务
+          {{ panelText('新增任务') }}
         </t-button>
       </div>
     </div>
 
     <div class="relative min-h-[400px]">
       <div v-if="loading && groupedInstances.length === 0" class="flex justify-center items-center py-24">
-        <t-loading text="加载数据中..." size="small"></t-loading>
+        <t-loading :text="panelText('加载数据中...')" size="small"></t-loading>
       </div>
 
       <template v-else-if="groupedInstances.length > 0">
@@ -446,7 +447,7 @@ onMounted(() => {
                     class="!border-zinc-200 dark:!border-zinc-700 !text-zinc-600 dark:!text-zinc-400 hover:!text-[var(--color-primary)] hover:!border-[var(--color-primary)] bg-white/50 dark:bg-zinc-900/50"
                     @click="handleAdd(instance.id)"
                   >
-                    <template #icon><add-icon /></template> 添加任务
+                    <template #icon><add-icon /></template> {{ panelText('添加任务') }}
                   </t-button>
                   <t-tag
                     v-if="instance.tasks?.length"
@@ -455,7 +456,7 @@ onMounted(() => {
                     shape="round"
                     class="!px-3 !font-medium"
                   >
-                    {{ instance.tasks.length }} 个任务
+                    {{ instance.tasks.length }} {{ panelText('个任务') }}
                   </t-tag>
                   <t-tag
                     v-else
@@ -463,7 +464,7 @@ onMounted(() => {
                     variant="light"
                     shape="round"
                     class="!px-3 !text-zinc-400 !bg-zinc-100 dark:!bg-zinc-800"
-                    >无任务</t-tag
+                    >{{ panelText('无任务') }}</t-tag
                   >
                 </div>
               </div>
@@ -475,7 +476,7 @@ onMounted(() => {
                     class="flex items-center gap-3 p-2 px-4 bg-red-500/10 border border-red-500/20 rounded-xl mb-1 transition-all"
                   >
                     <span class="text-xs font-medium text-red-600 dark:text-red-400"
-                      >已选 {{ selectedRowKeys[instance.id].length }} 项</span
+                      >{{ panelText('已选') }} {{ selectedRowKeys[instance.id].length }} {{ panelText('项') }}</span
                     >
                     <t-button
                       theme="danger"
@@ -484,7 +485,7 @@ onMounted(() => {
                       class="!h-auto !py-1 hover:!bg-red-500/20"
                       @click="handleBatchDelete(instance.id)"
                     >
-                      批量删除
+                      {{ panelText('批量删除') }}
                     </t-button>
                   </div>
 
@@ -549,7 +550,7 @@ onMounted(() => {
                           class="!px-1.5 hover:!bg-[var(--color-primary)]/10 shrink-0"
                           @click="handleOpenAdvance(row)"
                         >
-                          <template #icon><notification-icon class="shrink-0" /></template> 提醒
+                          <template #icon><notification-icon class="shrink-0" /></template> {{ panelText('提醒') }}
                         </t-button>
                         <t-button
                           theme="primary"
@@ -558,7 +559,7 @@ onMounted(() => {
                           class="!px-1.5 hover:!bg-[var(--color-primary)]/10 shrink-0"
                           @click="handleEdit(row)"
                         >
-                          <template #icon><edit-icon class="shrink-0" /></template> 编辑
+                          <template #icon><edit-icon class="shrink-0" /></template> {{ panelText('编辑') }}
                         </t-button>
                         <t-button
                           theme="danger"
@@ -567,7 +568,7 @@ onMounted(() => {
                           class="!px-1.5 hover:!bg-red-500/10 shrink-0"
                           @click="handleDeleteOne(instance.id, row.id)"
                         >
-                          <template #icon><delete-icon class="shrink-0" /></template> 删除
+                          <template #icon><delete-icon class="shrink-0" /></template> {{ panelText('删除') }}
                         </t-button>
                       </div>
                     </template>
@@ -578,7 +579,7 @@ onMounted(() => {
                   <span
                     class="text-sm font-medium text-[var(--td-text-color-secondary)] bg-zinc-50 dark:bg-zinc-800/50 px-4 py-2 rounded-full border border-[var(--td-component-border)]"
                   >
-                    当前实例暂无定时任务安排
+                    {{ panelText('当前实例暂无定时任务安排') }}
                   </span>
                 </div>
               </div>
@@ -591,44 +592,44 @@ onMounted(() => {
         v-else
         class="flex flex-col items-center justify-center py-24 bg-white/40 dark:bg-zinc-800/40 rounded-2xl border-2 border-dashed border-[var(--td-component-border)]"
       >
-        <t-empty class="!bg-transparent" description="尚未配置任何实例定时任务" />
+        <t-empty class="!bg-transparent" :description="panelText('尚未配置任何实例定时任务')" />
       </div>
     </div>
 
     <t-dialog
       v-model:visible="formVisible"
-      :header="isEdit ? '编辑定时任务' : '新增定时任务'"
+      :header="isEdit ? panelText('编辑定时任务') : panelText('新增定时任务')"
       width="600px"
-      :confirm-btn="{ content: '保存配置', theme: 'primary', loading: submitLoading }"
+      :confirm-btn="{ content: panelText('保存配置'), theme: 'primary', loading: submitLoading }"
       placement="center"
       :on-confirm="onDialogConfirm"
     >
       <t-form ref="formRef" :data="formData" :rules="rules" label-align="top" class="mt-4">
-        <t-form-item label="归属实例" name="instanceId">
+        <t-form-item :label="panelText('归属实例')" name="instanceId">
           <t-select
             v-model="formData.instanceId"
             :options="instanceOptions"
-            placeholder="请选择要执行该任务的服务器实例"
+            :placeholder="panelText('请选择要执行该任务的服务器实例')"
             filterable
             :disabled="!!isEdit"
           />
         </t-form-item>
 
-        <t-form-item label="任务名称" name="name">
-          <t-input v-model="formData.name" placeholder="请输入任务名称，例如：凌晨自动重启" />
+        <t-form-item :label="panelText('任务名称')" name="name">
+          <t-input v-model="formData.name" :placeholder="panelText('请输入任务名称，例如：凌晨自动重启')" />
         </t-form-item>
 
-        <t-form-item label="触发规则 (Cron 表达式)" name="cron">
-          <t-input v-model="formData.cron" placeholder="例如: 0 0 4 * * ?">
+        <t-form-item :label="panelText('触发规则 (Cron 表达式)')" name="cron">
+          <t-input v-model="formData.cron" :placeholder="panelText('例如: 0 0 4 * * ?')">
             <template #suffix>
               <t-button variant="text" theme="primary" size="small" class="!h-auto !py-1" @click="showCronGen = true">
-                生成器
+                {{ panelText('生成器') }}
               </t-button>
             </template>
           </t-input>
         </t-form-item>
 
-        <t-form-item label="执行操作类型" name="type">
+        <t-form-item :label="panelText('执行操作类型')" name="type">
           <t-select v-model="formData.type" :options="taskTypeOptions" />
         </t-form-item>
 
@@ -636,16 +637,16 @@ onMounted(() => {
           v-if="formData.type === 'command' || formData.type === 'restart' || formData.type === 'shell'"
           :label="
             formData.type === 'restart'
-              ? '重启提示语（系统将在重启前60秒自动广播预警并倒计时）'
+              ? panelText('重启提示语（系统将在重启前60秒自动广播预警并倒计时）')
               : formData.type === 'shell'
-                ? '执行宿主机 Shell 命令'
-                : '控制台执行命令'
+                ? panelText('执行宿主机 Shell 命令')
+                : panelText('控制台执行命令')
           "
           name="payload"
         >
           <div class="flex flex-col gap-2 w-full">
             <div v-if="formData.type === 'command'" class="flex flex-wrap items-center gap-1.5 mb-1">
-              <span class="text-xs text-[var(--td-text-color-secondary)] mr-1">快捷预设:</span>
+              <span class="text-xs text-[var(--td-text-color-secondary)] mr-1">{{ panelText('快捷预设:') }}</span>
               <t-tag
                 v-for="preset in COMMON_COMMAND_PRESETS"
                 :key="preset.label"
@@ -661,19 +662,19 @@ onMounted(() => {
             <t-textarea
               v-model="formData.payload"
               :autosize="{ minRows: 2, maxRows: 5 }"
-              placeholder="请输入执行内容..."
+              :placeholder="panelText('请输入执行内容...')"
             />
           </div>
         </t-form-item>
 
-        <t-form-item label="初始状态" name="enable">
+        <t-form-item :label="panelText('初始状态')" name="enable">
           <div class="flex flex-col gap-3 w-full">
             <div
               class="flex items-center gap-3 bg-zinc-50 dark:bg-zinc-800/50 p-3 rounded-xl border border-[var(--td-component-border)] w-full mt-1"
             >
               <t-switch v-model="formData.enable" />
               <span class="text-xs font-medium text-[var(--td-text-color-secondary)]">
-                {{ formData.enable ? '保存后立即生效运行' : '保存后处于暂停状态' }}
+                {{ formData.enable ? panelText('保存后立即生效运行') : panelText('保存后处于暂停状态') }}
               </span>
             </div>
 
@@ -683,7 +684,7 @@ onMounted(() => {
             >
               <t-switch v-model="formData.runWhenOffline" />
               <span class="text-xs font-medium text-[var(--td-text-color-secondary)]">
-                {{ formData.runWhenOffline ? '实例未运行时，也会执行该命令' : '仅在实例运行时执行' }}
+                {{ formData.runWhenOffline ? panelText('实例未运行时，也会执行该命令') : panelText('仅在实例运行时执行') }}
               </span>
             </div>
           </div>
@@ -696,9 +697,9 @@ onMounted(() => {
     <!-- 创建提前提醒任务弹窗 -->
     <t-dialog
       v-model:visible="showAdvanceModal"
-      header="快速创建提前提醒任务"
+      :header="panelText('快速创建提前提醒任务')"
       width="600px"
-      :confirm-btn="{ content: '立即创建', theme: 'primary', loading: advanceLoading, disabled: !advanceForm.cron }"
+      :confirm-btn="{ content: panelText('立即创建'), theme: 'primary', loading: advanceLoading, disabled: !advanceForm.cron }"
       placement="center"
       attach="body"
       @confirm="handleConfirmCreateAdvance"
@@ -708,49 +709,49 @@ onMounted(() => {
           class="p-3 bg-zinc-50 dark:bg-zinc-800/50 rounded-xl border border-[var(--td-component-border)] flex items-center justify-between text-xs"
         >
           <span class="text-[var(--td-text-color-secondary)]">
-            关联任务: <b class="text-[var(--td-text-color-primary)]">{{ advanceTargetTask.name }}</b>
+            {{ panelText('关联任务:') }} <b class="text-[var(--td-text-color-primary)]">{{ advanceTargetTask.name }}</b>
           </span>
-          <span class="font-mono text-[var(--td-text-color-secondary)]">原 Cron: {{ advanceTargetTask.cron }}</span>
+          <span class="font-mono text-[var(--td-text-color-secondary)]">{{ panelText('原 Cron:') }} {{ advanceTargetTask.cron }}</span>
         </div>
 
         <div>
-          <div class="text-xs font-bold text-[var(--td-text-color-primary)] mb-1.5">提前提醒时间</div>
+          <div class="text-xs font-bold text-[var(--td-text-color-primary)] mb-1.5">{{ panelText('提前提醒时间') }}</div>
           <t-radio-group v-model="advanceMinutes" variant="default-filled" @change="updateAdvanceFormPreview">
-            <t-radio-button :value="5">提前 5 分钟</t-radio-button>
-            <t-radio-button :value="10">提前 10 分钟</t-radio-button>
-            <t-radio-button :value="15">提前 15 分钟</t-radio-button>
-            <t-radio-button :value="30">提前 30 分钟</t-radio-button>
+            <t-radio-button :value="5">{{ panelText('提前 5 分钟') }}</t-radio-button>
+            <t-radio-button :value="10">{{ panelText('提前 10 分钟') }}</t-radio-button>
+            <t-radio-button :value="15">{{ panelText('提前 15 分钟') }}</t-radio-button>
+            <t-radio-button :value="30">{{ panelText('提前 30 分钟') }}</t-radio-button>
           </t-radio-group>
         </div>
 
         <div>
-          <div class="text-xs font-bold text-[var(--td-text-color-primary)] mb-1.5">提醒通知样式</div>
+          <div class="text-xs font-bold text-[var(--td-text-color-primary)] mb-1.5">{{ panelText('提醒通知样式') }}</div>
           <t-radio-group v-model="advanceTemplateType" variant="default-filled" @change="updateAdvanceFormPreview">
-            <t-radio-button value="say">控制台标准广播 (通用)</t-radio-button>
-            <t-radio-button value="tellraw">彩色聊天框 (仅 MC Java)</t-radio-button>
-            <t-radio-button value="title">全屏大标题 (仅 MC Java)</t-radio-button>
+            <t-radio-button value="say">{{ panelText('控制台标准广播 (通用)') }}</t-radio-button>
+            <t-radio-button value="tellraw">{{ panelText('彩色聊天框 (仅 MC Java)') }}</t-radio-button>
+            <t-radio-button value="title">{{ panelText('全屏大标题 (仅 MC Java)') }}</t-radio-button>
           </t-radio-group>
         </div>
 
         <div>
-          <div class="text-xs font-bold text-[var(--td-text-color-primary)] mb-1.5">新任务名称</div>
-          <t-input v-model="advanceForm.name" placeholder="请输入任务名称" />
+          <div class="text-xs font-bold text-[var(--td-text-color-primary)] mb-1.5">{{ panelText('新任务名称') }}</div>
+          <t-input v-model="advanceForm.name" :placeholder="panelText('请输入任务名称')" />
         </div>
 
         <div>
           <div class="text-xs font-bold text-[var(--td-text-color-primary)] mb-1.5 flex items-center justify-between">
-            <span>定时 Cron 表达式</span>
-            <span v-if="!advanceForm.cron" class="text-amber-500 font-normal">当前规则无法自动推算，请手动填写</span>
+            <span>{{ panelText('定时 Cron 表达式') }}</span>
+            <span v-if="!advanceForm.cron" class="text-amber-500 font-normal">{{ panelText('当前规则无法自动推算，请手动填写') }}</span>
           </div>
-          <t-input v-model="advanceForm.cron" placeholder="例如: 0 50 3 * * ?" />
+          <t-input v-model="advanceForm.cron" :placeholder="panelText('例如: 0 50 3 * * ?')" />
         </div>
 
         <div>
-          <div class="text-xs font-bold text-[var(--td-text-color-primary)] mb-1.5">通知执行指令</div>
+          <div class="text-xs font-bold text-[var(--td-text-color-primary)] mb-1.5">{{ panelText('通知执行指令') }}</div>
           <t-textarea
             v-model="advanceForm.payload"
             :autosize="{ minRows: 2, maxRows: 4 }"
-            placeholder="发送给服务器控制台的提醒指令"
+            :placeholder="panelText('发送给服务器控制台的提醒指令')"
           />
         </div>
       </div>

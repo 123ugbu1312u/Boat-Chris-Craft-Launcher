@@ -11,6 +11,7 @@ public partial class PageLoginProfileSkin
     public PageLoginProfileSkin()
     {
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshAccountType);
         Loaded += (_, _) => Reload();
         // Handles
         PanData.MouseEnter += ShowPanel;
@@ -18,6 +19,12 @@ public partial class PageLoginProfileSkin
         BtnSkin.Click += BtnSkin_Click;
         BtnEdit.Click += BtnEdit_Click;
         BtnSelect.Click += ChangeProfile;
+    }
+
+    private static void RefreshAccountType(PageLoginProfileSkin page)
+    {
+        if (ProfileService.Current is { } profile)
+            page.TextType.Text = ProfileUi.GetProfileInfo(profile);
     }
 
     /// <summary>

@@ -163,7 +163,7 @@ const FileVideoPlayer: React.FC<{ src: string; name: string }> = ({ src, name })
 const InlineVisualAttachment: React.FC<{ src: string; file: ChatAttachment; kind: 'image' | 'video'; onOpen: () => void }> = ({ src, file, kind, onOpen }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [duration, setDuration] = useState(0);
-  return <button type="button" className={`chat-visual-attachment kind-${kind}`} onClick={onOpen} aria-label={kind === 'video' ? tl(`播放 ${file.name}`, `Play ${file.name}`) : tl(`查看 ${file.name}`, `View ${file.name}`)}>
+  return <button type="button" className={`chat-visual-attachment kind-${kind}`} onClick={onOpen} aria-label={kind === 'video' ? tl("播放 {0}", "Play {0}", file.name) : tl("查看 {0}", "View {0}", file.name)}>
     {kind === 'image'
       ? <img src={src} alt={file.name} loading="lazy" />
       : <video ref={videoRef} src={src} muted playsInline preload="auto" onLoadedMetadata={(event) => {
@@ -212,7 +212,7 @@ const FileDocumentViewer: React.FC<{ kind: ChatFileKind; sections: string[] }> =
     const sheetNumber = section.match(/^--- (\d+) ---/)?.[1] ?? String(index + 1);
     const lines = section.split('\n').filter((line) => !/^--- \d+ ---$/.test(line.trim()));
     const rows = lines.map((line) => line.split('\t'));
-    return <section className="office-sheet" key={index}><header>{tl(`工作表 ${sheetNumber}`, `Sheet ${sheetNumber}`)}</header><div><table><tbody>{rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table></div></section>;
+    return <section className="office-sheet" key={index}><header>{tl("工作表 {0}", "Sheet {0}", sheetNumber)}</header><div><table><tbody>{rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table></div></section>;
   })}</div>;
   return <pre className="office-text-preview">{sections.join('\n')}</pre>;
 };
@@ -1009,7 +1009,7 @@ export const ChatRoom: React.FC = () => {
     try {
       const text = (await transcribeVoiceMessage(message.imageData, navigator.language, (completed, total) => {
         setVoiceTranscripts(current => new Map(current).set(message.id, { loading: true, text: completed < total
-          ? tl(`正在初始化内置语音模型 ${Math.floor(completed * 100 / total)}%`, `Preparing bundled speech model ${Math.floor(completed * 100 / total)}%`)
+          ? tl("正在初始化内置语音模型 {0}%", "Preparing bundled speech model {0}%", Math.floor(completed * 100 / total))
           : tl('正在识别语音…', 'Transcribing voice…') }));
       })).trim();
       setVoiceTranscripts((current) => new Map(current).set(message.id, {
@@ -1168,7 +1168,7 @@ export const ChatRoom: React.FC = () => {
       {showSearch && <section className="chat-search-panel" aria-label={tl('聊天记录搜索', 'Message search')}>
         <div className="chat-search-field"><SearchOutlined /><input autoFocus value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder={tl('搜索当前会话', 'Search this conversation')} /><button type="button" onClick={() => { setSearchQuery(''); setShowSearch(false); }}><CloseOutlined /></button></div>
         {searchQuery.trim() && <div className="chat-search-results">
-          <div className="chat-search-summary">{searchMatches.length ? tl(`找到 ${searchMatches.length} 条消息`, `${searchMatches.length} messages`) : tl('没有匹配消息', 'No matching messages')}</div>
+          <div className="chat-search-summary">{searchMatches.length ? tl("找到 {0} 条消息", "{0} messages", searchMatches.length) : tl('没有匹配消息', 'No matching messages')}</div>
           {searchMatches.slice().reverse().map((message, reverseIndex) => {
             const index = searchMatches.length - 1 - reverseIndex;
             return <button key={message.id} type="button" className={searchCursor === index ? 'active' : ''} onClick={() => { setSearchCursor(index); jumpToMessage(message); }}>

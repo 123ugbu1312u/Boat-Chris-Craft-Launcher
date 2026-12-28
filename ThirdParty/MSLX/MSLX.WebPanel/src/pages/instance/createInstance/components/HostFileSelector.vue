@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { computed, ref, watch } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import {
@@ -40,9 +41,9 @@ const searchKey = ref('');
 const sortType = ref('name');
 
 const sortOptions = [
-  { label: '名称 (A-Z)', value: 'name' },
-  { label: '时间 (最新)', value: 'time' },
-  { label: '大小 (从大到小)', value: 'size' },
+  { label: panelText('名称 (A-Z)'), value: 'name' },
+  { label: panelText('时间 (最新)'), value: 'time' },
+  { label: panelText('大小 (从大到小)'), value: 'size' },
 ];
 
 // --- 计算属性 ---
@@ -104,21 +105,21 @@ const columns = computed(() => {
     width: 40,
     disabled: (params: any) => params.row.isDrive || params.row.type === 'folder',
   };
-  const nameCol = { colKey: 'name', title: '名称', ellipsis: true, width: 'auto' };
+  const nameCol = { colKey: 'name', title: panelText('名称'), ellipsis: true, width: 'auto' };
 
   if (viewMode.value === 'drives') {
     return [
       nameCol,
-      { colKey: 'volumeLabel', title: '卷标', width: 120 },
-      { colKey: 'availableFreeSpace', title: '可用空间', width: 120, align: 'right' },
+      { colKey: 'volumeLabel', title: panelText('卷标'), width: 120 },
+      { colKey: 'availableFreeSpace', title: panelText('可用空间'), width: 120, align: 'right' },
     ];
   }
 
   return [
     selectionCol,
     nameCol,
-    { colKey: 'size', title: '大小', width: 100, align: 'right' },
-    { colKey: 'lastModified', title: '修改时间', width: 160, align: 'center' },
+    { colKey: 'size', title: panelText('大小'), width: 100, align: 'right' },
+    { colKey: 'lastModified', title: panelText('修改时间'), width: 160, align: 'center' },
   ];
 });
 
@@ -132,7 +133,7 @@ const fetchDrives = async () => {
     parentPath.value = null;
     selectedRowKeys.value = [];
   } catch (err: any) {
-    MessagePlugin.error('获取磁盘列表失败:' + err.msg);
+    MessagePlugin.error(panelText('获取磁盘列表失败:') + err.msg);
   } finally {
     loading.value = false;
   }
@@ -178,7 +179,7 @@ const goBack = () => {
 
 const handleConfirm = () => {
   if (selectedRowKeys.value.length === 0) {
-    MessagePlugin.warning('请先选择一个文件');
+    MessagePlugin.warning(panelText('请先选择一个文件'));
     return;
   }
   emit('select', selectedRowKeys.value[0]);
@@ -221,10 +222,10 @@ watch(isVisible, (val) => {
 <template>
   <t-dialog
     v-model:visible="isVisible"
-    header="选择本机文件"
+    :header="panelText('选择本机文件')"
     width="850px"
     placement="center"
-    :confirm-btn="{ content: '确认选择', disabled: selectedRowKeys.length === 0 }"
+    :confirm-btn="{ content: panelText('确认选择'), disabled: selectedRowKeys.length === 0 }"
     @confirm="handleConfirm"
   >
     <div class="flex flex-col h-[60vh] min-h-[450px] -mx-6 -my-4 bg-zinc-50 dark:bg-[#1e1e1e]">
@@ -251,10 +252,10 @@ watch(isVisible, (val) => {
         </div>
 
         <div class="flex items-center gap-2 shrink-0" v-show="viewMode === 'files'">
-          <t-input v-model="searchKey" placeholder="搜索文件..." class="!w-36">
+          <t-input v-model="searchKey" :placeholder="panelText('搜索文件...')" class="!w-36">
             <template #prefix-icon><search-icon /></template>
           </t-input>
-          <t-select v-model="sortType" :options="sortOptions" class="!w-32" placeholder="排序">
+          <t-select v-model="sortType" :options="sortOptions" class="!w-32" :placeholder="panelText('排序')">
             <template #prefixIcon><filter-icon /></template>
           </t-select>
         </div>
@@ -296,7 +297,7 @@ watch(isVisible, (val) => {
           <template #empty>
             <div class="py-12 flex flex-col items-center justify-center text-[var(--td-text-color-secondary)]">
               <file-icon size="32px" class="opacity-40 mb-2" />
-              <span class="text-sm">空目录</span>
+              <span class="text-sm">{{ panelText('空目录') }}</span>
             </div>
           </template>
         </t-table>

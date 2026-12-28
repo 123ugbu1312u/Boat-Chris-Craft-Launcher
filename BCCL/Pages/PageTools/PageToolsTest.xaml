@@ -5,6 +5,26 @@
                    xmlns:val="https://ce.pclc.cc/core/utils/validate"
                    xmlns:sys="clr-namespace:System;assembly=mscorlib"
                    PanScroll="{Binding ElementName=PanBack}">
+    <local:MyPageRight.Resources>
+        <DataTemplate x:Key="SponsorCodes">
+            <StackPanel Margin="16,18">
+                <UniformGrid Columns="2" Margin="0,0,0,18" RenderOptions.BitmapScalingMode="HighQuality">
+                    <StackPanel Margin="8,0">
+                        <TextBlock Text="{DynamicResource Tools.Test.Alipay}" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                        <Image Source="/BCCL;component/Images/Sponsor/Alipay.jpg" Stretch="Uniform" MaxHeight="350"
+                               AutomationProperties.Name="{DynamicResource Tools.Test.Alipay}" />
+                    </StackPanel>
+                    <StackPanel Margin="8,0">
+                        <TextBlock Text="{DynamicResource Tools.Capture.WeChat}" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                        <Image Source="/BCCL;component/Images/Sponsor/WeChat.jpg" Stretch="Uniform" MaxHeight="350"
+                               AutomationProperties.Name="{DynamicResource Tools.Capture.WeChat}" />
+                    </StackPanel>
+                </UniformGrid>
+                <Button Content="{DynamicResource Common.Action.Close}" IsCancel="True" HorizontalAlignment="Center"
+                        Style="{DynamicResource LauncherActionButton}" MinWidth="100" MinHeight="34" />
+            </StackPanel>
+        </DataTemplate>
+    </local:MyPageRight.Resources>
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10" Grid.IsSharedSizeScope="True">
             <local:MyCard Margin="0,15" Title="{DynamicResource Tools.Test.Title}">
@@ -24,6 +44,8 @@
                                     Visibility="Collapsed" x:Name="BtnCrash" />
                     <local:MyButton MinWidth="120" Text="{DynamicResource Tools.Test.LaunchCount.Title}"
                                     Margin="0,0,15,15" Click="BtnLaunchCount_Click" />
+                    <local:MyButton x:Name="BtnSponsor" MinWidth="100" Text="{DynamicResource Tools.Test.Sponsor}"
+                                    Margin="0,0,15,15" Click="BtnSponsor_Click" />
                 </WrapPanel>
             </local:MyCard>
             <local:MyCard Margin="0,0,0,15" Title="{DynamicResource Tools.Test.CustomDownload.Title}">

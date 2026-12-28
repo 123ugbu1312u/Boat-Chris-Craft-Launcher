@@ -8,12 +8,13 @@ namespace BCCL.Multiplayer.Original;
 internal static class MCTierEmojiPack
 {
     // Match the cloud pack pinned in MCTier's builtin_emoji.rs.
+    internal const long PackLength = 103010483;
     private const string PackHash = "2F538E09F787AB7DFAC69120BE1A7DDF42FF38C4D8521A62AA445A5DD91882F6";
 
     internal static void Install(string path, string profile)
     {
         using var file = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (file.Length != 103010483 || Convert.ToHexString(SHA256.HashData(file)) != PackHash)
+        if (file.Length != PackLength || Convert.ToHexString(SHA256.HashData(file)) != PackHash)
             throw new InvalidDataException();
 
         file.Position = 0;

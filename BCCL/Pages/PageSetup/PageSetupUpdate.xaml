@@ -24,23 +24,23 @@
                             <RowDefinition Height="0" />
                             <RowDefinition Height="0" />
                         </Grid.RowDefinitions>
-                        <TextBlock Text="更新来源" Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Left"
+                        <TextBlock Text="{DynamicResource Setup.Update.SourceTitle}" Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Margin="0,0,25,0" />
                         <local:MyComboBox x:Name="ComboSystemUpdateSource" Grid.Column="1" Grid.ColumnSpan="3" Grid.Row="0"
                                           SelectionChanged="ComboSystemUpdateSource_SelectionChanged">
-                            <local:MyComboBoxItem Content="GitCode 更新" ToolTip="https://gitcode.com/BoatMinecraft/BoatChrisCraftLauncher" />
-                            <local:MyComboBoxItem Content="GitHub 更新" ToolTip="https://github.com/123ugbu1312u/Boat-Chris-Craft-Launcher" />
-                            <local:MyComboBoxItem Content="BCCL官网更新" ToolTip="https://bccl.dpdns.org/downloads/" />
+                            <local:MyComboBoxItem Content="{DynamicResource Setup.Update.GitCode}" ToolTip="https://gitcode.com/BoatMinecraft/BoatChrisCraftLauncher" />
+                            <local:MyComboBoxItem Content="{DynamicResource Setup.Update.GitHub}" ToolTip="https://github.com/123ugbu1312u/Boat-Chris-Craft-Launcher" />
+                            <local:MyComboBoxItem Content="{DynamicResource Setup.Update.Official}" ToolTip="https://bccl.dpdns.org/downloads/" />
                         </local:MyComboBox>
-                        <TextBlock x:Name="TextUpdateChannel" Text="更新渠道" Grid.Row="1" Margin="0,12,25,0"
+                        <TextBlock x:Name="TextUpdateChannel" Text="{DynamicResource Setup.Update.ChannelTitle}" Grid.Row="1" Margin="0,12,25,0"
                                    VerticalAlignment="Center" />
                         <local:MyComboBox x:Name="ComboSystemUpdateChannel" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
                                           Height="28" Margin="0,12,0,0"
                                           AutomationProperties.LabeledBy="{Binding ElementName=TextUpdateChannel}"
                                           SelectionChanged="ComboSystemUpdateChannel_SelectionChanged"
                                           PreviewKeyDown="ComboSystemUpdateChannel_PreviewKeyDown">
-                            <local:MyComboBoxItem Content="正式版更新" PreviewMouseLeftButtonUp="UpdateChannelItem_PreviewMouseLeftButtonUp" />
-                            <local:MyComboBoxItem Content="测试版更新" PreviewMouseLeftButtonUp="UpdateChannelItem_PreviewMouseLeftButtonUp" />
+                            <local:MyComboBoxItem Content="{DynamicResource Setup.Update.ReleaseChannel}" PreviewMouseLeftButtonUp="UpdateChannelItem_PreviewMouseLeftButtonUp" />
+                            <local:MyComboBoxItem Content="{DynamicResource Setup.Update.BetaChannel}" PreviewMouseLeftButtonUp="UpdateChannelItem_PreviewMouseLeftButtonUp" />
                         </local:MyComboBox>
                         <TextBlock Text="{DynamicResource Setup.Update.Auto.Title}" Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Margin="0,0,25,0" />
@@ -133,7 +133,7 @@
                     </Grid>
                 </StackPanel>
             </local:MyCard>
-            <local:MyCard Title="设备信息" Margin="0,0,0,15">
+            <local:MyCard Title="{DynamicResource Setup.Update.Device}" Margin="0,0,0,15">
                 <StackPanel Margin="20,42,20,18">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -147,11 +147,11 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <TextBlock Text="操作系统" Opacity="0.7" Margin="0,0,24,8" />
+                        <TextBlock Text="{DynamicResource Setup.Update.OS}" Opacity="0.7" Margin="0,0,24,8" />
                         <TextBlock Text="CPU" Grid.Row="1" Opacity="0.7" Margin="0,0,0,8" />
                         <TextBlock Text="GPU" Grid.Row="2" Opacity="0.7" Margin="0,0,0,8" />
                         <TextBlock Text="RAM" Grid.Row="3" Opacity="0.7" Margin="0,0,0,8" />
-                        <TextBlock Text="硬盘" Grid.Row="4" Opacity="0.7" />
+                        <TextBlock Text="{DynamicResource Setup.Update.Disk}" Grid.Row="4" Opacity="0.7" />
                         <TextBlock x:Name="TextDeviceSystem" Grid.Column="1" TextWrapping="Wrap" Margin="0,0,0,8" />
                         <TextBlock x:Name="TextDeviceCpu" Grid.Column="1" Grid.Row="1" TextWrapping="Wrap" Margin="0,0,0,8" />
                         <TextBlock x:Name="TextDeviceGpu" Grid.Column="1" Grid.Row="2" TextWrapping="Wrap" Margin="0,0,0,8" />
@@ -160,11 +160,11 @@
                     </Grid>
                     <Rectangle Height="1" Fill="{Binding Foreground, ElementName=TextDeviceSystem}" Opacity="0.15" Margin="0,16" />
                     <DockPanel>
-                        <local:MyButton x:Name="BtnDetectDevice" DockPanel.Dock="Right" Text="重新检测" ColorType="Highlight"
+                        <local:MyButton x:Name="BtnDetectDevice" DockPanel.Dock="Right" Text="{DynamicResource Setup.Update.Detect}" ColorType="Highlight"
                                         Width="90" Height="30" Margin="12,0,0,0" Click="BtnDetectDevice_Click" />
                         <TextBlock x:Name="TextPerformance" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" TextWrapping="Wrap" />
                     </DockPanel>
-                    <TextBlock Text="按原版 Minecraft Java 版、16 区块视距、无光影估算，实际帧率会随场景变化。"
+                    <TextBlock Text="{DynamicResource Setup.Update.Estimate}"
                                Opacity="0.7" TextWrapping="Wrap" Margin="0,6,0,0" />
                 </StackPanel>
             </local:MyCard>

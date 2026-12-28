@@ -47,15 +47,15 @@
                         <local:MyCheckBox IsEnabled="False" x:Name="CheckOptionsBasic">
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
-                                    Title="{DynamicResource Instance.Export.Option.Game}"
+                                    TitleKey="Instance.Export.Option.Game"
                                     DefaultChecked="True" />
                             </local:MyCheckBox.Tag>
                         </local:MyCheckBox>
                         <local:MyCheckBox x:Name="CheckOptionsOptions" Margin="30,0,0,0">
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
-                                    Title="{DynamicResource Instance.Export.Option.GameSettings}"
-                                    Description="{DynamicResource Instance.Export.Option.GameSettings.Desc}"
+                                    TitleKey="Instance.Export.Option.GameSettings"
+                                    DescriptionKey="Instance.Export.Option.GameSettings.Desc"
                                     Rules="options.txt|configureddefaults/"
                                     DefaultChecked="True" />
                             </local:MyCheckBox.Tag>
@@ -63,8 +63,8 @@
                         <local:MyCheckBox Margin="30,0,0,0">
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
-                                    Title="{DynamicResource Instance.Export.Option.GameProfile}"
-                                    Description="{DynamicResource Instance.Export.Option.GameProfile.Desc}"
+                                    TitleKey="Instance.Export.Option.GameProfile"
+                                    DescriptionKey="Instance.Export.Option.GameProfile.Desc"
                                     Rules="hotbar.nbt|command_history.txt"
                                     DefaultChecked="False" />
                             </local:MyCheckBox.Tag>
@@ -72,7 +72,7 @@
                         <local:MyCheckBox Margin="30,0,0,0">
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
-                                    Title="{DynamicResource Instance.Export.Option.OptiFine}"
+                                    TitleKey="Instance.Export.Option.OptiFine"
                                     Rules="optionsof.txt|optionsshaders.txt"
                                     DefaultChecked="True"
                                     RequireOptiFine="True" />
@@ -81,8 +81,8 @@
                         <local:MyCheckBox x:Name="CheckOptionsMod">
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
-                                    Title="{DynamicResource Instance.Export.Option.Mod}"
-                                    Description="{DynamicResource Instance.Export.Option.Mod.Desc}"
+                                    TitleKey="Instance.Export.Option.Mod"
+                                    DescriptionKey="Instance.Export.Option.Mod.Desc"
                                     Rules="mods/|!mods/*.disabled|!mods/*.old|!mods/.connector/|coremods/|lib/|!mods/mcef-libraries/|!mods/mcef-cache/"
                                     DefaultChecked="True"
                                     RequireModLoader="True" />
@@ -93,15 +93,15 @@
                             <local:MyCheckBox>
                                 <local:MyCheckBox.Tag>
                                     <local:ExportOption
-                                        Title="{DynamicResource Instance.Export.Option.DisabledMod}"
+                                        TitleKey="Instance.Export.Option.DisabledMod"
                                         Rules="mods/*.disabled|mods/*.old" />
                                 </local:MyCheckBox.Tag>
                             </local:MyCheckBox>
                             <local:MyCheckBox>
                                 <local:MyCheckBox.Tag>
                                     <local:ExportOption
-                                        Title="{DynamicResource Instance.Export.Option.ImportantData}"
-                                        Description="{DynamicResource Instance.Export.Option.ImportantData.Desc}"
+                                        TitleKey="Instance.Export.Option.ImportantData"
+                                        DescriptionKey="Instance.Export.Option.ImportantData.Desc"
                                         Rules="addons/|multiblocked/|modpack-update-checker/|global_packs/|global_resource_packs/|global_data_packs/|optional_data_packs/|maps/|icon.png|mods-resourcepacks/|matmos/|resource_assorts/|resource_assorts.json|patchouli_books/|datapacks/|kubejs*/|!kubejs*/probe/|!kubejs*/exported/|!kubejs*/jsconfig.json|!kubejs*/README.txt|openloader/|worldshape/|resources/|scripts/|structures/|fontfiles/|oresources/|packmenu/|craftpresence/|pointblanks/|template*/|!template*/playerdata/|!template*/stats/"
                                         DefaultChecked="True" />
                                 </local:MyCheckBox.Tag>
@@ -109,7 +109,7 @@
                             <local:MyCheckBox>
                                 <local:MyCheckBox.Tag>
                                     <local:ExportOption
-                                        Title="{DynamicResource Instance.Export.Option.ModSettings}"
+                                        TitleKey="Instance.Export.Option.ModSettings"
                                         Rules="config/|!config/accountsx/|!config/jei/world/|!config/worldedit/|config/worldedit/worldedit.properties|!config/spark/|config/spark/config.json|defaultconfigs/|journeymap/config/|journeymap/server/|TrashSlotSaveState.json|customfov.txt|gg.essential.mod/|essential/|!essential/*/|!essential/*.jar*|!essential/screenshot-checksum-caches.json|!essential/microsoft_accounts.json|paragliderSettings.nbt|local/client_config.json|local/ftbl.json|local/client/sidebar_buttons.json|local/client/ftbutilities.cfg|local/client/ftblib.cfg|local/client/xencraft.cfg|liteloader.properties|default_reference.xml|CustomSkinLoader/CustomSkinLoader.json"
                                         DefaultChecked="True" />
                                 </local:MyCheckBox.Tag>
@@ -117,8 +117,8 @@
                             <local:MyCheckBox>
                                 <local:MyCheckBox.Tag>
                                     <local:ExportOption
-                                        Title="{DynamicResource Instance.Export.Option.Maps}"
-                                        Description="{DynamicResource Instance.Export.Option.Maps.Desc}"
+                                        TitleKey="Instance.Export.Option.Maps"
+                                        DescriptionKey="Instance.Export.Option.Maps.Desc"
                                         Rules="journeymap/data/|xaero/|XaeroWaypoints/|XaeroWorldMap/"
                                         DefaultChecked="False" />
                                 </local:MyCheckBox.Tag>
@@ -126,8 +126,8 @@
                             <local:MyCheckBox>
                                 <local:MyCheckBox.Tag>
                                     <local:ExportOption
-                                        Title="{DynamicResource Instance.Export.Option.Jei}"
-                                        Description="{DynamicResource Instance.Export.Option.Jei.Desc}"
+                                        TitleKey="Instance.Export.Option.Jei"
+                                        DescriptionKey="Instance.Export.Option.Jei.Desc"
                                         Rules="config/jei/world/"
                                         DefaultChecked="False" />
                                 </local:MyCheckBox.Tag>
@@ -135,8 +135,8 @@
                             <local:MyCheckBox>
                                 <local:MyCheckBox.Tag>
                                     <local:ExportOption
-                                        Title="{DynamicResource Instance.Export.Option.Emi}"
-                                        Description="{DynamicResource Instance.Export.Option.Emi.Desc}"
+                                        TitleKey="Instance.Export.Option.Emi"
+                                        DescriptionKey="Instance.Export.Option.Emi.Desc"
                                         Rules="emi.json"
                                         DefaultChecked="False" />
                                 </local:MyCheckBox.Tag>
@@ -144,8 +144,8 @@
                             <local:MyCheckBox>
                                 <local:MyCheckBox.Tag>
                                     <local:ExportOption
-                                        Title="{DynamicResource Instance.Export.Option.Patchouli}"
-                                        Description="{DynamicResource Instance.Export.Option.Patchouli.Desc}"
+                                        TitleKey="Instance.Export.Option.Patchouli"
+                                        DescriptionKey="Instance.Export.Option.Patchouli.Desc"
                                         Rules="patchouli_data.json"
                                         DefaultChecked="False" />
                                 </local:MyCheckBox.Tag>
@@ -154,8 +154,8 @@
                         <local:MyCheckBox x:Name="CheckOptionsResourcePacks">
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
-                                    Title="{DynamicResource Instance.Export.Option.ResourcePacks}"
-                                    Description="{DynamicResource Instance.Export.Option.ResourcePacks.Desc}"
+                                    TitleKey="Instance.Export.Option.ResourcePacks"
+                                    DescriptionKey="Instance.Export.Option.ResourcePacks.Desc"
                                     ShowRules="resourcepacks/|texturepacks/"
                                     DefaultChecked="True" />
                             </local:MyCheckBox.Tag>
@@ -165,7 +165,7 @@
                         <local:MyCheckBox x:Name="CheckOptionsShaderPacks">
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
-                                    Title="{DynamicResource Instance.Export.Option.ShaderPacks}"
+                                    TitleKey="Instance.Export.Option.ShaderPacks"
                                     ShowRules="shaderpacks/"
                                     DefaultChecked="True"
                                     RequireModLoaderOrOptiFine="True" />
@@ -176,7 +176,7 @@
                         <local:MyCheckBox>
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
-                                    Title="{DynamicResource Instance.Export.Option.Screenshots}"
+                                    TitleKey="Instance.Export.Option.Screenshots"
                                     Rules="screenshots/"
                                     DefaultChecked="False" />
                             </local:MyCheckBox.Tag>
@@ -184,8 +184,8 @@
                         <local:MyCheckBox>
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
-                                    Title="{DynamicResource Instance.Export.Option.Structures}"
-                                    Description="{DynamicResource Instance.Export.Option.Structures.Desc}"
+                                    TitleKey="Instance.Export.Option.Structures"
+                                    DescriptionKey="Instance.Export.Option.Structures.Desc"
                                     Rules="schematics/"
                                     DefaultChecked="False" />
                             </local:MyCheckBox.Tag>
@@ -193,8 +193,8 @@
                         <local:MyCheckBox>
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
-                                    Title="{DynamicResource Instance.Export.Option.Replay}"
-                                    Description="{DynamicResource Instance.Export.Option.Replay.Desc}"
+                                    TitleKey="Instance.Export.Option.Replay"
+                                    DescriptionKey="Instance.Export.Option.Replay.Desc"
                                     Rules="replay_recordings/|replay_videos/"
                                     RequireModLoader="True"
                                     DefaultChecked="False" />
@@ -203,8 +203,8 @@
                         <local:MyCheckBox x:Name="CheckOptionsSaves">
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
-                                    Title="{DynamicResource Instance.Export.Option.Saves}"
-                                    Description="{DynamicResource Instance.Export.Option.Saves.Desc}"
+                                    TitleKey="Instance.Export.Option.Saves"
+                                    DescriptionKey="Instance.Export.Option.Saves.Desc"
                                     ShowRules="saves/"
                                     DefaultChecked="False" />
                             </local:MyCheckBox.Tag>
@@ -214,7 +214,7 @@
                         <local:MyCheckBox>
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
-                                    Title="{DynamicResource Instance.Export.Option.Servers}"
+                                    TitleKey="Instance.Export.Option.Servers"
                                     Rules="servers.dat"
                                     DefaultChecked="False" />
                             </local:MyCheckBox.Tag>
@@ -222,8 +222,8 @@
                         <local:MyCheckBox x:Name="CheckOptionsOtherFolders" Change="CheckOptionsOtherFolders_Change">
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
-                                    Title="{DynamicResource Instance.Export.Option.OtherFolders}"
-                                    Description="{DynamicResource Instance.Export.Option.OtherFolders.Desc}"
+                                    TitleKey="Instance.Export.Option.OtherFolders"
+                                    DescriptionKey="Instance.Export.Option.OtherFolders.Desc"
                                     DefaultChecked="False" />
                             </local:MyCheckBox.Tag>
                         </local:MyCheckBox>
@@ -232,8 +232,8 @@
                         <local:MyCheckBox x:Name="CheckOptionsBccl">
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
-                                    Title="{DynamicResource Instance.Export.Option.Launcher}"
-                                    Description="{DynamicResource Instance.Export.Option.Launcher.Desc}"
+                                    TitleKey="Instance.Export.Option.Launcher"
+                                    DescriptionKey="Instance.Export.Option.Launcher.Desc"
                                     DefaultChecked="False" />
                             </local:MyCheckBox.Tag>
                         </local:MyCheckBox>
@@ -242,8 +242,8 @@
                             <local:MyCheckBox x:Name="CheckOptionsBcclCustom">
                                 <local:MyCheckBox.Tag>
                                     <local:ExportOption
-                                        Title="{DynamicResource Instance.Export.Option.LauncherCustom}"
-                                        Description="{DynamicResource Instance.Export.Option.LauncherCustom.Desc}"
+                                        TitleKey="Instance.Export.Option.LauncherCustom"
+                                        DescriptionKey="Instance.Export.Option.LauncherCustom.Desc"
                                         DefaultChecked="True" />
                                 </local:MyCheckBox.Tag>
                             </local:MyCheckBox>

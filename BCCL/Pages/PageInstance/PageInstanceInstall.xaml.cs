@@ -30,6 +30,7 @@ public partial class PageInstanceInstall
         Initialized += (a, b) => LoaderInit();
         Loaded += (a, b) => Init();
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
         LoadMinecraft.Text = Lang.Text("Download.Version.LoadingList");
     }
 
@@ -432,6 +433,11 @@ public partial class PageInstanceInstall
     /// <summary>
     ///     重载已选择的项目的显示。
     /// </summary>
+    private static void RefreshLanguage(PageInstanceInstall page)
+    {
+        if (page.IsLoaded) page.ReloadSelected();
+    }
+
     private void ReloadSelected()
     {
         if (_vanillaName is null || _ReloadSelected_Ongoing)

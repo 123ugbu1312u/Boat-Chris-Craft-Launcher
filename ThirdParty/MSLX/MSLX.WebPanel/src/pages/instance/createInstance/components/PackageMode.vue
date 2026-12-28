@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelText } from '@/locales/server';
 import { onUnmounted, ref, watch, onMounted, computed, nextTick } from 'vue';
 import { type FormRules, MessagePlugin } from 'tdesign-vue-next';
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
@@ -50,7 +51,7 @@ const {
 
 const cancelCurrentUpload = async () => {
   await cancelUpload();
-  MessagePlugin.info('已取消当前上传，可以重新选择文件');
+  MessagePlugin.info(panelText('已取消当前上传，可以重新选择文件'));
 };
 
 // 状态管理
@@ -140,7 +141,7 @@ const localJavaVersionsWithOptions = computed(() => {
         if (isRec) {
           return {
             ...v,
-            label: `${v.label} (推荐)`,
+            label: panelText('{0} (推荐)', v.label),
           };
         }
       }
@@ -152,7 +153,7 @@ const localJavaVersionsWithOptions = computed(() => {
 // 本地和在线java
 const fetchJavaVersions = async (force: boolean = false) => {
   try {
-    if (force) MessagePlugin.info('正在刷新Java版本列表...');
+    if (force) MessagePlugin.info(panelText('正在刷新Java版本列表...'));
     const res = await getJavaVersionList(
       userStore.userInfo.systemInfo.osType.toLowerCase().replace('os', ''),
       userStore.userInfo.systemInfo.osArchitecture.toLowerCase(),
@@ -166,9 +167,9 @@ const fetchJavaVersions = async (force: boolean = false) => {
       label: `Java ${v.version}${v.is64Bit ? '' : ' (32位)'} (${v.vendor} | ${v.path})`,
       value: v.path,
     }));
-    if (force) MessagePlugin.success('已刷新Java版本列表');
+    if (force) MessagePlugin.success(panelText('已刷新Java版本列表'));
   } catch (e: any) {
-    MessagePlugin.warning('获取在线Java版本失败: ' + e.message);
+    MessagePlugin.warning(panelText('获取在线Java版本失败: ') + e.message);
   }
 };
 
@@ -488,11 +489,11 @@ watch(
 // 表单和步骤校验
 const FORM_RULES = computed<FormRules>(() => {
   return {
-    name: [{ required: true, message: '实例名称不能为空', trigger: 'blur' }],
+    name: [{ required: true, message: panelText('实例名称不能为空'), trigger: 'blur' }],
     packageFileKey: [
       {
         validator: (val) => packageSourceType.value === 'localPath' || !!val,
-        message: '请上传整合包文件',
+        message: panelText('请上传整合包文件'),
         type: 'error',
         trigger: 'change',
       },
@@ -500,7 +501,7 @@ const FORM_RULES = computed<FormRules>(() => {
     packageLocalPath: [
       {
         validator: (val) => packageSourceType.value !== 'localPath' || !!val,
-        message: '请输入本机绝对路径',
+        message: panelText('请输入本机绝对路径'),
         type: 'error',
         trigger: 'blur',
       },
@@ -508,7 +509,7 @@ const FORM_RULES = computed<FormRules>(() => {
     packageUrl: [
       {
         validator: (val) => packageSourceType.value !== 'remoteUrl' || !!val,
-        message: '请输入远程下载链接',
+        message: panelText('请输入远程下载链接'),
         type: 'error',
         trigger: 'blur',
       },
@@ -518,13 +519,13 @@ const FORM_RULES = computed<FormRules>(() => {
         validator: (val) => {
           if (useScriptMode.value || selectedScript.value) return true;
           if (detectedJars.value.length > 0) {
-            if (!val) return { result: false, message: '请选择一个启动Jar', type: 'error' };
+            if (!val) return { result: false, message: panelText('请选择一个启动Jar'), type: 'error' };
           } else {
             if (downloadType.value === 'online' && !formData.value.coreUrl) {
-              return { result: false, message: '请选择服务端核心', type: 'error' };
+              return { result: false, message: panelText('请选择服务端核心'), type: 'error' };
             }
             if (downloadType.value === 'manual' && !formData.value.coreFileKey) {
-              return { result: false, message: '请上传核心文件', type: 'error' };
+              return { result: false, message: panelText('请上传核心文件'), type: 'error' };
             }
           }
           return true;
@@ -537,22 +538,22 @@ const FORM_RULES = computed<FormRules>(() => {
         validator: (val) => {
           if (useScriptMode.value || selectedScript.value) return true;
           if (detectedJars.value.length === 0 && downloadType.value === 'manual' && !val) {
-            return { result: false, message: '请上传核心文件', type: 'error' };
+            return { result: false, message: panelText('请上传核心文件'), type: 'error' };
           }
           return true;
         },
         trigger: 'change',
       },
     ],
-    java: [{ required: true, message: '请配置 Java 环境', trigger: 'change' }],
-    minM: [{ required: true, min: 1, message: '必须大于0', trigger: 'blur' }],
-    maxM: [{ required: true, min: 1, message: '必须大于0', trigger: 'blur' }],
+    java: [{ required: true, message: panelText('请配置 Java 环境'), trigger: 'change' }],
+    minM: [{ required: true, min: 1, message: panelText('必须大于0'), trigger: 'blur' }],
+    maxM: [{ required: true, min: 1, message: panelText('必须大于0'), trigger: 'blur' }],
     dockerPorts: [
       {
         validator: (val) => {
           if (javaType.value === 'docker' && val && val !== '0') {
             if (!/^(0|^([0-9]+:[0-9]+)(,[0-9]+:[0-9]+)*)$/.test(val)) {
-              return { result: false, message: "端口格式错误，例 '25565:25565' 或用逗号隔开", type: 'error' };
+              return { result: false, message: panelText('端口格式错误，例 \'25565:25565\' 或用逗号隔开'), type: 'error' };
             }
           }
           return true;
@@ -580,26 +581,26 @@ const nextStep = async () => {
   if (currentStep.value === 1) {
     if (packageSourceType.value === 'upload') {
       if (!formData.value.packageFileKey) {
-        MessagePlugin.warning('请先上传服务端整合包(Zip)');
+        MessagePlugin.warning(panelText('请先上传服务端整合包(Zip)'));
         return;
       }
       if (isUploading.value || isCheckingPackage.value) {
-        MessagePlugin.warning('请等待上传或分析完成');
+        MessagePlugin.warning(panelText('请等待上传或分析完成'));
         return;
       }
     } else if (packageSourceType.value === 'localPath') {
       if (!formData.value.packageLocalPath) {
-        MessagePlugin.warning('请输入整合包绝对路径');
+        MessagePlugin.warning(panelText('请输入整合包绝对路径'));
         return;
       }
       if (isCheckingPackage.value) {
-        MessagePlugin.warning('正在分析整合包，请稍后');
+        MessagePlugin.warning(panelText('正在分析整合包，请稍后'));
         return;
       }
       await analyzePackage('', formData.value.packageLocalPath);
     } else if (packageSourceType.value === 'remoteUrl') {
       if (!formData.value.packageUrl) {
-        MessagePlugin.warning('请输入远程下载链接');
+        MessagePlugin.warning(panelText('请输入远程下载链接'));
         return;
       }
     }
@@ -608,26 +609,26 @@ const nextStep = async () => {
   if (currentStep.value === 2) {
     if (useScriptMode.value) {
       if (!selectedScript.value) {
-        MessagePlugin.warning('请选择一个启动脚本');
+        MessagePlugin.warning(panelText('请选择一个启动脚本'));
         return;
       }
     } else if (detectedJars.value.length > 0) {
       if (!formData.value.core) {
-        MessagePlugin.warning('请从列表中选择一个启动核心');
+        MessagePlugin.warning(panelText('请从列表中选择一个启动核心'));
         return;
       }
     } else {
       if (downloadType.value === 'online' && (!formData.value.coreUrl || !formData.value.core)) {
-        MessagePlugin.warning('请选择一个服务端核心');
+        MessagePlugin.warning(panelText('请选择一个服务端核心'));
         return;
       }
       if (downloadType.value === 'manual') {
         if (isCoreUploading.value) {
-          MessagePlugin.warning('请等待核心文件上传完成');
+          MessagePlugin.warning(panelText('请等待核心文件上传完成'));
           return;
         }
         if (!formData.value.coreFileKey || !formData.value.core) {
-          MessagePlugin.warning('请上传核心文件');
+          MessagePlugin.warning(panelText('请上传核心文件'));
           return;
         }
       }
@@ -644,7 +645,7 @@ const nextStep = async () => {
   const hasError = Object.keys(validateResult).some((field) => fieldsToValidate.has(field));
 
   if (hasError) {
-    MessagePlugin.warning('请检查当前步骤的输入');
+    MessagePlugin.warning(panelText('请检查当前步骤的输入'));
   } else {
     if (currentStep.value < 5) currentStep.value += 1;
   }
@@ -676,7 +677,7 @@ const processSelectedPackageFile = async (file: File, fileHandle?: any, resumeRe
     const finalKey = await startUpload(file, { fileHandle, resumeRecord, kind: 'package' });
 
     formData.value.packageFileKey = finalKey;
-    MessagePlugin.success('上传成功，正在分析整合包内容...');
+    MessagePlugin.success(panelText('上传成功，正在分析整合包内容...'));
 
     // 立即调用分析接口
     await analyzePackage(finalKey);
@@ -697,7 +698,7 @@ const triggerFileSelect = async () => {
         multiple: false,
         types: [
           {
-            description: '整合包文件',
+            description: panelText('整合包文件'),
             accept: {
               'application/zip': ['.zip'],
               'application/octet-stream': ['.mrpack'],
@@ -750,7 +751,7 @@ const restorePackageUpload = async () => {
 
   if (pending.file && !pending.permissionRequired) {
     try {
-      MessagePlugin.info(`检测到未完成的上传任务，正在恢复 ${pending.record.fileName}...`);
+      MessagePlugin.info(panelText('检测到未完成的上传任务，正在恢复 {0}...', pending.record.fileName));
       await processSelectedPackageFile(pending.file, pending.fileHandle, pending.record);
     } catch (error) {
       console.warn('自动恢复上传任务失败:', error);
@@ -758,7 +759,7 @@ const restorePackageUpload = async () => {
     return;
   }
 
-  MessagePlugin.info(`检测到未完成的上传任务，请重新选择 ${pending.record.fileName} 继续上传`);
+  MessagePlugin.info(panelText('检测到未完成的上传任务，请重新选择 {0} 继续上传', pending.record.fileName));
 };
 
 // 处理导入信息
@@ -795,7 +796,7 @@ const applyMetadata = () => {
   }
 
   showMetadataDialog.value = false;
-  MessagePlugin.success('已自动应用实例部署配置');
+  MessagePlugin.success(panelText('已自动应用实例部署配置'));
 };
 
 // 从mrpack整合包获取核心来源
@@ -822,11 +823,11 @@ const autoSelectMrpackCore = async (metadata: Record<string, any> | undefined) =
   try {
     const versionInfo = await getServerCoreGameVersion(coreName);
     if (!versionInfo?.versions?.includes(minecraftVersion)) {
-      throw new Error(`${coreName} 不支持 Minecraft ${minecraftVersion}`);
+      throw new Error(panelText('{0} 不支持 Minecraft {1}', coreName, minecraftVersion));
     }
 
     const downloadInfo = await getServerCoreDownloadInfo(coreName, minecraftVersion, 'latest');
-    if (!downloadInfo?.url) throw new Error('MSL API 未返回核心下载地址');
+    if (!downloadInfo?.url) throw new Error(panelText('MSL API 未返回核心下载地址'));
 
     formData.value.core = `${coreName}-${minecraftVersion}.jar`;
     formData.value.coreUrl = downloadInfo.url;
@@ -834,7 +835,7 @@ const autoSelectMrpackCore = async (metadata: Record<string, any> | undefined) =
     formData.value.coreFileKey = '';
     onlineGameVersion.value = minecraftVersion;
     downloadType.value = 'online';
-    MessagePlugin.success(`已根据 mrpack 依赖自动选择 ${coreName} ${minecraftVersion} 服务端核心`);
+    MessagePlugin.success(panelText('已根据 mrpack 依赖自动选择 {0} {1} 服务端核心', coreName, minecraftVersion));
     return true;
   } catch (error: any) {
     console.warn('mrpack 核心自动选择失败，将保留手动选择:', error);
@@ -855,11 +856,11 @@ const autoSelectCoreFromQuery = async (gameVersion: string, loader: string) => {
   try {
     const versionInfo = await getServerCoreGameVersion(coreName);
     if (!versionInfo?.versions?.includes(gameVersion)) {
-      throw new Error(`${coreName} 不支持 Minecraft ${gameVersion}`);
+      throw new Error(panelText('{0} 不支持 Minecraft {1}', coreName, gameVersion));
     }
 
     const downloadInfo = await getServerCoreDownloadInfo(coreName, gameVersion, 'latest');
-    if (!downloadInfo?.url) throw new Error('MSL API 未返回核心下载地址');
+    if (!downloadInfo?.url) throw new Error(panelText('MSL API 未返回核心下载地址'));
 
     formData.value.core = `${coreName}-${gameVersion}.jar`;
     formData.value.coreUrl = downloadInfo.url;
@@ -867,7 +868,7 @@ const autoSelectCoreFromQuery = async (gameVersion: string, loader: string) => {
     formData.value.coreFileKey = '';
     onlineGameVersion.value = gameVersion;
     downloadType.value = 'online';
-    MessagePlugin.success(`已根据远程链接参数自动选择 ${coreName} ${gameVersion} 服务端核心`);
+    MessagePlugin.success(panelText('已根据远程链接参数自动选择 {0} {1} 服务端核心', coreName, gameVersion));
     return true;
   } catch (error: any) {
     console.warn('远程参数核心自动选择失败，将保留手动选择:', error);
@@ -902,16 +903,16 @@ const analyzePackage = async (key: string, localPath?: string) => {
 
     formData.value.core = defaultPackageCore.value;
     if (formData.value.core) {
-      MessagePlugin.success(`自动识别到服务端核心: ${formData.value.core}`);
+      MessagePlugin.success(panelText('自动识别到服务端核心: {0}', formData.value.core));
     } else if (detectedJars.value.length > 1) {
-      MessagePlugin.info(`检测到 ${detectedJars.value.length} 个服务端核心，请在下一步选择`);
+      MessagePlugin.info(panelText('检测到 {0} 个服务端核心，请在下一步选择', detectedJars.value.length));
     } else if (detectedScripts.value.length > 0) {
-      MessagePlugin.info(`未检测到服务端核心，但发现 ${detectedScripts.value.length} 个启动脚本，可在下一步选择`);
+      MessagePlugin.info(panelText('未检测到服务端核心，但发现 {0} 个启动脚本，可在下一步选择', detectedScripts.value.length));
     } else {
-      MessagePlugin.warning('未检测到服务端核心，请在下一步手动配置');
+      MessagePlugin.warning(panelText('未检测到服务端核心，请在下一步手动配置'));
     }
   } catch (error: any) {
-    MessagePlugin.error('整合包分析失败: ' + error.message);
+    MessagePlugin.error(panelText('整合包分析失败: ') + error.message);
   } finally {
     isCheckingPackage.value = false;
   }
@@ -962,7 +963,7 @@ const removeUploadedFile = async () => {
     useScriptMode.value = false;
     packageFormat.value = '';
     formData.value.core = '';
-    MessagePlugin.success('文件已移除');
+    MessagePlugin.success(panelText('文件已移除'));
   }
 };
 
@@ -972,7 +973,7 @@ const onCoreSelected = (data: { core: string; version: string; url: string; sha2
   formData.value.coreSha256 = data.sha256;
   formData.value.coreFileKey = '';
   onlineGameVersion.value = data.version;
-  MessagePlugin.success(`已选择: ${data.core} (${data.version})`);
+  MessagePlugin.success(panelText('已选择: {0} ({1})', data.core, data.version));
 };
 
 const handleDownloadTypeChange = (val: string | number) => {
@@ -1008,7 +1009,7 @@ const onCoreFileChange = async (event: Event) => {
   try {
     const finalKey = await startCoreUpload(file, { kind: 'core' });
     formData.value.coreFileKey = finalKey;
-    MessagePlugin.success('核心文件上传成功！');
+    MessagePlugin.success(panelText('核心文件上传成功！'));
     formRef.value?.validate({ fields: ['core', 'coreFileKey'] });
   } catch (error: any) {
     if (error.message !== '已取消') {
@@ -1026,7 +1027,7 @@ const removeUploadedCoreFile = async () => {
     await removeCoreUploadData();
     formData.value.coreFileKey = '';
     formData.value.core = '';
-    MessagePlugin.success('核心文件已移除');
+    MessagePlugin.success(panelText('核心文件已移除'));
   }
 };
 
@@ -1039,14 +1040,14 @@ const handleCancelCreation = async () => {
       isCanceling.value = true;
     }
   } catch (error: any) {
-    MessagePlugin.error('取消失败: ' + error.message);
+    MessagePlugin.error(panelText('取消失败: ') + error.message);
   }
 };
 
 const onSubmit = async () => {
   const validateResult = await formRef.value.validate();
   if (validateResult !== true) {
-    MessagePlugin.warning('请检查表单所有内容');
+    MessagePlugin.warning(panelText('请检查表单所有内容'));
     return;
   }
 
@@ -1094,7 +1095,7 @@ const onSubmit = async () => {
   try {
     const response = await postCreateInstanceQuickMode(apiData);
     const serverId = response.serverId;
-    if (!serverId) throw new Error('服务器未返回 ServerId');
+    if (!serverId) throw new Error(panelText('服务器未返回 ServerId'));
 
     createdServerId.value = serverId.toString();
     isCreating.value = true;
@@ -1132,7 +1133,7 @@ const startSignalRConnection = async (serverId: string) => {
     if (prog !== null && prog >= 0) progress.value = prog;
 
     if (prog === 100) {
-      MessagePlugin.success('服务器创建成功！');
+      MessagePlugin.success(panelText('服务器创建成功！'));
       removeCreateInstanceDraft('package');
       hubConnection.value?.stop();
       isCreating.value = false;
@@ -1215,7 +1216,7 @@ const goToHome = () => {
             @submit="onSubmit"
           >
             <div class="mb-5 pb-4 border-b border-zinc-200 dark:border-zinc-700 flex items-center justify-between">
-              <t-button v-if="currentStep > 0 && currentStep < 6" theme="default" @click="prevStep">上一步</t-button>
+              <t-button v-if="currentStep > 0 && currentStep < 6" theme="default" @click="prevStep">{{ panelText('上一步') }}</t-button>
               <div v-else></div>
               <div v-if="currentStep < 5" class="flex items-center gap-3">
                 <t-button
@@ -1224,38 +1225,38 @@ const goToHome = () => {
                   theme="danger"
                   variant="outline"
                   @click="cancelCurrentUpload"
-                  >取消上传</t-button
+                  >{{ panelText('取消上传') }}</t-button
                 >
                 <t-button
                   type="button"
                   theme="primary"
                   :loading="isUploading || isCheckingPackage"
                   @click="nextStep"
-                  >下一步</t-button
+                  >{{ panelText('下一步') }}</t-button
                 >
               </div>
               <t-button v-if="currentStep === 5" theme="primary" type="submit" :loading="isSubmitting"
-                >提交创建</t-button
+                >{{ panelText('提交创建') }}</t-button
               >
             </div>
 
             <div v-show="currentStep === 0" class="list-item-anim flex-1 pt-1">
-              <t-form-item label="实例名称" name="name">
-                <t-input v-model="formData.name" placeholder="为你的服务器起个名字" class="!w-full sm:!w-[28rem]" />
+              <t-form-item :label="panelText('实例名称')" name="name">
+                <t-input v-model="formData.name" :placeholder="panelText('为你的服务器起个名字')" class="!w-full sm:!w-[28rem]" />
               </t-form-item>
               <t-form-item
-                label="实例路径"
+                :label="panelText('实例路径')"
                 name="path"
                 :help="
                   userStore.userInfo.systemInfo.docker
-                    ? '您的MSLX正在运行于Docker环境内，为保数据安全，仅支持使用默认数据路径'
-                    : '选填，留空将使用默认路径'
+                    ? panelText('您的MSLX正在运行于Docker环境内，为保数据安全，仅支持使用默认数据路径')
+                    : panelText('选填，留空将使用默认路径')
                 "
               >
                 <t-input
                   v-model="formData.path"
                   :disabled="userStore.userInfo.systemInfo.docker"
-                  placeholder="例如: D:\MyServer"
+                  :placeholder="panelText('例如: D:\\MyServer')"
                   class="!w-full sm:!w-[28rem] !font-mono"
                 />
               </t-form-item>
@@ -1264,21 +1265,21 @@ const goToHome = () => {
             <div v-show="currentStep === 1" class="list-item-anim flex-1 pt-1">
               <t-alert theme="info" class="!mb-6 !rounded-xl">
                 <template #message
-                  >请上传包含服务端文件的 <b>.zip</b> 或 <b>.mrpack</b> 压缩包，或直接填写守护进程本机上的绝对路径。</template
+                  >{{ panelText('请上传包含服务端文件的') }} <b>.zip</b> {{ panelText('或') }} <b>.mrpack</b> {{ panelText('压缩包，或直接填写守护进程本机上的绝对路径。') }}</template
                 >
               </t-alert>
 
-              <t-form-item label="整合包来源" class="!mb-4">
+              <t-form-item :label="panelText('整合包来源')" class="!mb-4">
                 <t-radio-group v-model="packageSourceType" variant="default-filled">
-                  <t-radio-button value="upload">本地上传</t-radio-button>
-                  <t-radio-button value="localPath">守护进程本机路径</t-radio-button>
-                  <t-radio-button value="remoteUrl">远程下载</t-radio-button>
+                  <t-radio-button value="upload">{{ panelText('本地上传') }}</t-radio-button>
+                  <t-radio-button value="localPath">{{ panelText('守护进程本机路径') }}</t-radio-button>
+                  <t-radio-button value="remoteUrl">{{ panelText('远程下载') }}</t-radio-button>
                 </t-radio-group>
               </t-form-item>
 
               <t-form-item
                 v-if="packageSourceType === 'upload'"
-                label="上传服务端整合包 (Zip)"
+                :label="panelText('上传服务端整合包 (Zip)')"
                 name="packageFileKey"
                 class="!mb-0"
               >
@@ -1292,7 +1293,7 @@ const goToHome = () => {
                     @click="triggerFileSelect"
                   >
                     <template #icon><t-icon name="upload" class="opacity-70" /></template>
-                    点击选择 Zip 文件并上传
+                    {{ panelText('点击选择 Zip 文件并上传') }}
                   </t-button>
 
                   <div
@@ -1300,17 +1301,17 @@ const goToHome = () => {
                     class="w-full bg-transparent p-4 mt-4 rounded-lg border border-[var(--color-primary)]/40"
                   >
                     <div class="text-sm font-bold text-[var(--td-text-color-primary)] mb-2 truncate">
-                      正在上传: {{ uploadedFileName }} ({{ uploadedFileSize }})
+                      {{ panelText('正在上传:') }} {{ uploadedFileName }} ({{ uploadedFileSize }})
                     </div>
                     <t-progress theme="line" :percentage="uploadProgress" :label="`${Math.round(uploadProgress)}%`" />
-                    <div class="text-[11px] text-zinc-500 mt-2 text-center">别着急，喝杯咖啡☕️...</div>
+                    <div class="text-[11px] text-zinc-500 mt-2 text-center">{{ panelText('别着急，喝杯咖啡☕️...') }}</div>
                   </div>
 
                   <div
                     v-if="!isUploading && isCheckingPackage"
                     class="w-full bg-transparent p-4 mt-4 rounded-lg border border-[var(--color-primary)]/40 flex items-center justify-center"
                   >
-                    <t-loading text="正在分析压缩包结构..." size="small" />
+                    <t-loading :text="panelText('正在分析压缩包结构...')" size="small" />
                   </div>
 
                   <div
@@ -1326,10 +1327,10 @@ const goToHome = () => {
                       <div class="text-[11px] text-[var(--td-text-color-secondary)] truncate mt-0.5">
                         {{
                           detectedJars.length > 0
-                            ? `发现 ${detectedJars.length} 个服务端核心文件`
-                            : '未发现服务端核心文件'
+                            ? panelText('发现 {0} 个服务端核心文件', detectedJars.length)
+                            : panelText('未发现服务端核心文件')
                         }}
-                        {{ packageFormat === 'mrpack' ? '| Modrinth 服务端包' : detectedRoot ? `| 根目录: /${detectedRoot}` : '' }}
+                        {{ packageFormat === 'mrpack' ? panelText('| Modrinth 服务端包') : detectedRoot ? panelText('| 根目录: /{0}', detectedRoot) : '' }}
                       </div>
                     </div>
                     <div class="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1351,15 +1352,15 @@ const goToHome = () => {
 
               <t-form-item
                 v-if="packageSourceType === 'localPath'"
-                label="本机绝对路径"
+                :label="panelText('本机绝对路径')"
                 name="packageLocalPath"
                 class="!mb-0"
-                help="请确保守护进程有权限读取该路径下的文件"
+                :help="panelText('请确保守护进程有权限读取该路径下的文件')"
               >
                 <div class="flex items-center gap-2 w-full sm:w-[32rem]">
                   <t-input
                     v-model="formData.packageLocalPath"
-                    placeholder="例如: /data/mc/modpack.zip 或 modpack.mrpack"
+                    :placeholder="panelText('例如: /data/mc/modpack.zip 或 modpack.mrpack')"
                     class="!font-mono !flex-1"
                     @change="
                       (val) => {
@@ -1369,29 +1370,29 @@ const goToHome = () => {
                   />
                   <t-button variant="outline" @click="showHostFileSelector = true" class="shrink-0">
                     <template #icon><folder-open-icon /></template>
-                    浏览
+                    {{ panelText('浏览') }}
                   </t-button>
                 </div>
               </t-form-item>
 
               <t-form-item
                 v-if="packageSourceType === 'remoteUrl'"
-                label="远程下载链接"
+                :label="panelText('远程下载链接')"
                 name="packageUrl"
                 class="!mb-0"
-                help="将通过守护进程后台自动下载该整合包并完成构建"
+                :help="panelText('将通过守护进程后台自动下载该整合包并完成构建')"
               >
                 <div class="flex flex-col gap-2 w-full sm:w-[32rem]">
                   <t-input
                     v-model="formData.packageUrl"
-                    placeholder="请输入整合包 (.zip 或 .mrpack) 直链"
+                    :placeholder="panelText('请输入整合包 (.zip 或 .mrpack) 直链')"
                     class="!font-mono !w-full"
                     :readonly="!!route.query.packageUrl"
                   />
                   <div class="text-xs text-[var(--td-text-color-secondary)] flex gap-2 items-center">
-                    <span>包类型标记:</span>
+                    <span>{{ panelText('包类型标记:') }}</span>
                     <t-tag v-if="packageFormat" theme="primary" variant="light" size="small">{{ packageFormat }}</t-tag>
-                    <span v-else>未知</span>
+                    <span v-else>{{ panelText('未知') }}</span>
                   </div>
                 </div>
               </t-form-item>
@@ -1406,24 +1407,24 @@ const goToHome = () => {
                     class="!mb-6 !rounded-xl !bg-[var(--color-success)]/10 !border-[var(--color-success)]/20"
                   >
                     <template #message
-                      >我们在压缩包中发现了以下服务端核心文件，请选择哪一个作为<b>启动核心</b>。</template
+                      >{{ panelText('我们在压缩包中发现了以下服务端核心文件，请选择哪一个作为') }}<b>{{ panelText('启动核心') }}</b>。</template
                     >
                   </t-alert>
 
-                  <t-form-item label="选择启动核心" name="core">
+                  <t-form-item :label="panelText('选择启动核心')" name="core">
                     <div class="w-full flex flex-col gap-4">
                       <t-radio-group v-model="formData.core" class="flex flex-col gap-3 w-full items-start">
                         <div v-for="jar in detectedJars" :key="jar" class="flex w-full items-center justify-start">
                           <t-radio :value="jar" class="!font-mono !text-sm">{{ jar }}</t-radio>
                         </div>
                         <div class="flex w-full items-center justify-start mt-2">
-                           <t-radio value="custom_input" class="!font-mono !text-sm">自定义</t-radio>
+                           <t-radio value="custom_input" class="!font-mono !text-sm">{{ panelText('自定义') }}</t-radio>
                         </div>
                       </t-radio-group>
                       <t-input
                         v-if="formData.core === 'custom_input' || (!detectedJars.includes(formData.core) && formData.core !== '')"
                         v-model="formData.core"
-                        placeholder="输入自定义核心文件名，如 custom-server.jar"
+                        :placeholder="panelText('输入自定义核心文件名，如 custom-server.jar')"
                         class="!w-full sm:!w-[28rem] mt-2"
                       />
                     </div>
@@ -1432,19 +1433,19 @@ const goToHome = () => {
 
                 <div v-else>
                   <t-alert theme="warning" class="!mb-6 !rounded-xl !bg-amber-500/10 !border-amber-500/20">
-                    <template #message>在上传的包中未发现服务端核心文件。您可以选择在线下载或自行上传核心。</template>
+                    <template #message>{{ panelText('在上传的包中未发现服务端核心文件。您可以选择在线下载或自行上传核心。') }}</template>
                   </t-alert>
 
-                  <t-form-item label="补充服务端核心" class="!mb-5">
+                  <t-form-item :label="panelText('补充服务端核心')" class="!mb-5">
                     <t-radio-group v-model="downloadType" variant="default-filled" @change="handleDownloadTypeChange">
-                      <t-radio-button value="online">在线下载核心</t-radio-button>
-                      <t-radio-button value="manual">自行上传核心</t-radio-button>
+                      <t-radio-button value="online">{{ panelText('在线下载核心') }}</t-radio-button>
+                      <t-radio-button value="manual">{{ panelText('自行上传核心') }}</t-radio-button>
                     </t-radio-group>
                   </t-form-item>
 
                   <div class="w-full sm:w-[32rem]">
                     <div v-if="downloadType === 'online'">
-                      <t-form-item label="选择服务端核心" name="coreUrl" class="!mb-0">
+                      <t-form-item :label="panelText('选择服务端核心')" name="coreUrl" class="!mb-0">
                         <div class="w-full">
                           <t-button
                             variant="outline"
@@ -1452,7 +1453,7 @@ const goToHome = () => {
                             @click="showCoreSelector = true"
                           >
                             <template #icon><t-icon name="cloud-download" class="opacity-70" /></template>
-                            打开核心库
+                            {{ panelText('打开核心库') }}
                           </t-button>
 
                           <div
@@ -1469,7 +1470,7 @@ const goToHome = () => {
                                 {{ formData.core }}
                               </div>
                               <div class="text-[11px] text-[var(--td-text-color-secondary)] truncate mt-0.5">
-                                将在创建时自动下载
+                                {{ panelText('将在创建时自动下载') }}
                               </div>
                             </div>
                             <t-button
@@ -1490,7 +1491,7 @@ const goToHome = () => {
                     </div>
 
                     <div v-if="downloadType === 'manual'" class="mt-2">
-                      <t-form-item label="上传核心文件" name="coreFileKey" class="!mb-0">
+                      <t-form-item :label="panelText('上传核心文件')" name="coreFileKey" class="!mb-0">
                         <div class="w-full">
                           <input
                             ref="coreUploadInputRef"
@@ -1507,7 +1508,7 @@ const goToHome = () => {
                             @click="triggerCoreFileSelect"
                           >
                             <template #icon><t-icon name="upload" class="opacity-70" /></template>
-                            点击选择核心文件并上传 (.jar)
+                            {{ panelText('点击选择核心文件并上传 (.jar)') }}
                           </t-button>
 
                           <div
@@ -1515,14 +1516,14 @@ const goToHome = () => {
                             class="w-full bg-transparent p-4 mt-4 rounded-lg border border-[var(--color-primary)]/40"
                           >
                             <div class="text-sm font-bold text-[var(--td-text-color-primary)] mb-2 truncate">
-                              正在上传: {{ uploadedCoreFileName }} ({{ uploadedCoreFileSize }})
+                              {{ panelText('正在上传:') }} {{ uploadedCoreFileName }} ({{ uploadedCoreFileSize }})
                             </div>
                             <t-progress
                               theme="line"
                               :percentage="coreUploadProgress"
                               :label="`${Math.round(coreUploadProgress)}%`"
                             />
-                            <div class="text-[11px] text-zinc-500 mt-2 text-center">别着急，喝杯茶🍵...</div>
+                            <div class="text-[11px] text-zinc-500 mt-2 text-center">{{ panelText('别着急，喝杯茶🍵...') }}</div>
                           </div>
 
                           <div
@@ -1536,7 +1537,7 @@ const goToHome = () => {
                                 {{ uploadedCoreFileName || formData.core }}
                               </div>
                               <div class="text-[11px] text-[var(--td-text-color-secondary)] truncate mt-0.5">
-                                {{ uploadedCoreFileSize ? `${uploadedCoreFileSize} | 已上传准备就绪` : '已上传准备就绪' }}
+                                {{ uploadedCoreFileSize ? panelText('{0} | 已上传准备就绪', uploadedCoreFileSize) : panelText('已上传准备就绪') }}
                               </div>
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
@@ -1559,8 +1560,8 @@ const goToHome = () => {
               <div v-if="detectedScripts.length > 0" class="mt-6 pt-5 border-t border-dashed border-zinc-200 dark:border-zinc-800 w-full sm:w-[32rem]">
                 <div class="flex items-center justify-between gap-4 p-3.5 bg-zinc-50/60 dark:bg-zinc-800/40 rounded-xl border border-zinc-200/80 dark:border-zinc-700/60 text-left">
                   <div class="flex flex-col gap-0.5 text-left">
-                    <span class="text-sm font-bold text-[var(--td-text-color-primary)] text-left">使用整合包自带启动脚本</span>
-                    <span class="text-xs text-[var(--td-text-color-secondary)] text-left">开启后将以自定义模式启动指定的脚本</span>
+                    <span class="text-sm font-bold text-[var(--td-text-color-primary)] text-left">{{ panelText('使用整合包自带启动脚本') }}</span>
+                    <span class="text-xs text-[var(--td-text-color-secondary)] text-left">{{ panelText('开启后将以自定义模式启动指定的脚本') }}</span>
                   </div>
                   <t-switch v-model="useScriptMode" size="large" class="shrink-0" />
                 </div>
@@ -1570,17 +1571,17 @@ const goToHome = () => {
                   <t-alert theme="warning" class="!w-full !rounded-xl !bg-amber-500/10 !border-amber-500/20 text-left">
                     <template #message>
                       <div class="text-xs leading-relaxed text-left">
-                        <b>⚠️ 自定义模式说明：</b>使用启动脚本运行将跳过 Java 环境管理和内存参数自动配置，相关运行逻辑完全由脚本自身控制。
+                        <b>{{ panelText('⚠️ 自定义模式说明：') }}</b>{{ panelText('使用启动脚本运行将跳过 Java 环境管理和内存参数自动配置，相关运行逻辑完全由脚本自身控制。') }}
                       </div>
                     </template>
                   </t-alert>
 
-                  <div class="text-xs font-bold text-[var(--td-text-color-secondary)] mt-1 text-left">选择要运行的脚本文件:</div>
+                  <div class="text-xs font-bold text-[var(--td-text-color-secondary)] mt-1 text-left">{{ panelText('选择要运行的脚本文件:') }}</div>
                   <t-radio-group v-model="selectedScript" class="flex flex-col gap-2.5 items-start w-full text-left">
                     <t-radio v-for="s in detectedScripts" :key="s" :value="s" class="!text-sm text-left">
                       <span class="inline-flex items-center gap-2 whitespace-nowrap">
                         <span class="font-mono">{{ s }}</span>
-                        <t-tag theme="warning" variant="light" size="small">自定义模式</t-tag>
+                        <t-tag theme="warning" variant="light" size="small">{{ panelText('自定义模式') }}</t-tag>
                       </span>
                     </t-radio>
                   </t-radio-group>
@@ -1593,7 +1594,7 @@ const goToHome = () => {
               <div v-if="useScriptMode && selectedScript">
                 <t-alert theme="success" class="!mb-6 !rounded-xl">
                   <template #message>
-                    已选择启动脚本 <code class="font-mono font-bold">{{ selectedScript }}</code>，将以<b>自定义模式</b>运行，无需配置 Java 环境，直接进入下一步即可。
+                    {{ panelText('已选择启动脚本') }} <code class="font-mono font-bold">{{ selectedScript }}</code>{{ panelText('，将以') }}<b>{{ panelText('自定义模式') }}</b>{{ panelText('运行，无需配置 Java 环境，直接进入下一步即可。') }}
                   </template>
                 </t-alert>
               </div>
@@ -1601,23 +1602,23 @@ const goToHome = () => {
               <t-alert
                 v-if="recommendedJavaVersion"
                 theme="success"
-                :title="`推荐 Java 版本: Java ${recommendedJavaVersion}`"
+                :title="panelText('推荐 Java 版本: Java {0}', recommendedJavaVersion)"
                 class="!mb-6 !rounded-xl"
               >
                 <template #message>
-                  检测到您的游戏版本为
+                  {{ panelText('检测到您的游戏版本为') }}
                   <span class="font-bold text-[var(--color-success)]">{{ detectedGameVersion }}</span
-                  >，已为您自动选择推荐的 Java {{ recommendedJavaVersion }}。
+                  >{{ panelText('，已为您自动选择推荐的 Java') }} {{ recommendedJavaVersion }}。
                 </template>
               </t-alert>
 
-              <t-alert v-else theme="info" title="Java 版本选择指南" class="!mb-6 !rounded-xl">
+              <t-alert v-else theme="info" :title="panelText('Java 版本选择指南')" class="!mb-6 !rounded-xl">
                 <template #message>
                   <div class="flex flex-col gap-2.5 mt-2">
                     <div class="flex items-center gap-3">
                       <span
                         class="inline-flex items-center justify-center w-[140px] px-2 py-1 rounded bg-[var(--color-primary)] text-white font-bold text-xs tracking-wide shadow-sm"
-                        >MC 26.1 - 最新版本</span
+                        >{{ panelText('MC 26.1 - 最新版本') }}</span
                       >
                       <span
                         class="font-extrabold text-xs text-[var(--color-success)] bg-[var(--color-success)]/10 px-2.5 py-1 rounded-md border border-[var(--color-success)]/20"
@@ -1657,7 +1658,7 @@ const goToHome = () => {
                     <div class="flex items-center gap-3">
                       <span
                         class="inline-flex items-center justify-center w-[140px] px-2 py-1 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 font-bold text-xs tracking-wide shadow-sm"
-                        >MC 1.13 - 更低版本</span
+                        >{{ panelText('MC 1.13 - 更低版本') }}</span
                       >
                       <span
                         class="font-extrabold text-xs text-[var(--td-text-color-secondary)] bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 rounded-md border border-zinc-200 dark:border-zinc-700"
@@ -1667,20 +1668,20 @@ const goToHome = () => {
                     <div
                       class="text-[11px] text-[var(--td-text-color-secondary)] mt-1 flex items-center gap-1 font-medium"
                     >
-                      <t-icon name="info-circle" size="14px" /> 建议直接使用推荐版本，避免兼容性问题。
+                      <t-icon name="info-circle" size="14px" /> {{ panelText('建议直接使用推荐版本，避免兼容性问题。') }}
                     </div>
                   </div>
                 </template>
               </t-alert>
 
-              <t-form-item label="Java 来源" name="java" class="!mb-0">
+              <t-form-item :label="panelText('Java 来源')" name="java" class="!mb-0">
                 <div class="w-full">
                   <t-radio-group v-model="javaType" variant="default-filled" class="!mb-4">
-                    <t-radio-button value="online">在线下载</t-radio-button>
-                    <t-radio-button value="local">本机 Java</t-radio-button>
-                    <t-radio-button value="env">环境变量</t-radio-button>
-                    <t-radio-button value="custom">自定义路径</t-radio-button>
-                    <t-radio-button value="docker">Docker 容器环境 🐳</t-radio-button>
+                    <t-radio-button value="online">{{ panelText('在线下载') }}</t-radio-button>
+                    <t-radio-button value="local">{{ panelText('本机 Java') }}</t-radio-button>
+                    <t-radio-button value="env">{{ panelText('环境变量') }}</t-radio-button>
+                    <t-radio-button value="custom">{{ panelText('自定义路径') }}</t-radio-button>
+                    <t-radio-button value="docker">{{ panelText('Docker 容器环境 🐳') }}</t-radio-button>
                   </t-radio-group>
 
                   <div v-if="javaType === 'docker'" class="w-full sm:w-[32rem] min-h-[70px] mt-2">
@@ -1689,32 +1690,32 @@ const goToHome = () => {
                     >
                       <div class="mb-4">
                         <t-radio-group v-model="dockerImageType" size="small" variant="outline">
-                          <t-radio-button value="preset">MSLX 官方运行时镜像</t-radio-button>
-                          <t-radio-button value="custom">自定义公网镜像</t-radio-button>
+                          <t-radio-button value="preset">{{ panelText('MSLX 官方运行时镜像') }}</t-radio-button>
+                          <t-radio-button value="custom">{{ panelText('自定义公网镜像') }}</t-radio-button>
                         </t-radio-group>
                       </div>
 
                       <div v-if="dockerImageType === 'preset'">
                         <div class="flex items-center gap-3">
-                          <span class="text-xs font-bold text-zinc-500 shrink-0">运行环境:</span>
+                          <span class="text-xs font-bold text-zinc-500 shrink-0">{{ panelText('运行环境:') }}</span>
                           <t-select v-model="dockerImagePresetVersion" class="!w-48" :clearable="false">
                             <t-option
-                              :label="recommendedJavaVersion === '25' ? 'Java 25 (推荐)' : 'Java 25'"
+                              :label="recommendedJavaVersion === '25' ? panelText('Java 25 (推荐)') : 'Java 25'"
                               value="25"
                             />
                             <t-option
-                              :label="recommendedJavaVersion === '21' ? 'Java 21 (推荐)' : 'Java 21'"
+                              :label="recommendedJavaVersion === '21' ? panelText('Java 21 (推荐)') : 'Java 21'"
                               value="21"
                             />
                             <t-option
-                              :label="recommendedJavaVersion === '17' ? 'Java 17 (推荐)' : 'Java 17'"
+                              :label="recommendedJavaVersion === '17' ? panelText('Java 17 (推荐)') : 'Java 17'"
                               value="17"
                             />
                             <t-option
-                              :label="recommendedJavaVersion === '11' ? 'Java 11 (推荐)' : 'Java 11'"
+                              :label="recommendedJavaVersion === '11' ? panelText('Java 11 (推荐)') : 'Java 11'"
                               value="11"
                             />
-                            <t-option :label="recommendedJavaVersion === '8' ? 'Java 8 (推荐)' : 'Java 8'" value="8" />
+                            <t-option :label="recommendedJavaVersion === '8' ? panelText('Java 8 (推荐)') : 'Java 8'" value="8" />
                           </t-select>
                         </div>
                       </div>
@@ -1722,11 +1723,10 @@ const goToHome = () => {
                       <div v-if="dockerImageType === 'custom'">
                         <docker-image-selector
                           v-model="formData.dockerImage"
-                          placeholder="输入或选择本地镜像，例如: eclipse-temurin:21-jre-jammy"
+                          :placeholder="panelText('输入或选择本地镜像，例如: eclipse-temurin:21-jre-jammy')"
                         />
                         <div class="text-[11px] text-amber-500 mt-2">
-                          ⚠️ 提示：使用自定义公共镜像创建时，系统将通过终端执行标准 docker
-                          pull，请确保网络通畅（如有需要请添加镜像源前缀）。
+                          {{ panelText('⚠️ 提示：使用自定义公共镜像创建时，系统将通过终端执行标准 docker pull，请确保网络通畅（如有需要请添加镜像源前缀）。') }}
                         </div>
                       </div>
                     </div>
@@ -1737,7 +1737,7 @@ const goToHome = () => {
                       <t-select
                         v-model="selectedJavaVersion"
                         :options="javaVersionsWithOptions"
-                        placeholder="请选择 Java 版本"
+                        :placeholder="panelText('请选择 Java 版本')"
                         class="!w-full sm:!w-64"
                       />
                     </div>
@@ -1745,10 +1745,10 @@ const goToHome = () => {
                       <t-select
                         v-model="customJavaPath"
                         :options="localJavaVersionsWithOptions"
-                        placeholder="请选择 Java"
+                        :placeholder="panelText('请选择 Java')"
                         class="!flex-1"
                       />
-                      <t-button variant="base" theme="default" @click="fetchJavaVersions(true)">刷新</t-button>
+                      <t-button variant="base" theme="default" @click="fetchJavaVersions(true)">{{ panelText('刷新') }}</t-button>
                     </div>
                     <div v-if="javaType === 'env'">
                       <t-input
@@ -1769,7 +1769,7 @@ const goToHome = () => {
 
             <div v-show="currentStep === 4" class="list-item-anim flex-1 pt-1">
               <div v-if="!useScriptMode" class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-6 w-full sm:w-[40rem]">
-                <t-form-item label="最小内存" name="minM" class="!mb-0">
+                <t-form-item :label="panelText('最小内存')" name="minM" class="!mb-0">
                   <div class="flex items-center gap-2 w-full">
                     <div class="flex-1">
                       <t-input-number
@@ -1785,7 +1785,7 @@ const goToHome = () => {
                   </div>
                 </t-form-item>
 
-                <t-form-item label="最大内存" name="maxM" class="!mb-0">
+                <t-form-item :label="panelText('最大内存')" name="maxM" class="!mb-0">
                   <div class="flex items-center gap-2 w-full">
                     <div class="flex-1">
                       <t-input-number
@@ -1807,21 +1807,21 @@ const goToHome = () => {
                 class="col-span-1 sm:col-span-2 mt-4 pt-4 border-t border-dashed border-zinc-200 dark:border-zinc-800 w-full sm:w-[40rem] list-item-anim"
               >
                 <div class="mb-4">
-                  <span class="text-sm font-bold text-[var(--td-text-color-primary)] block mb-2">Docker 网络模式</span>
+                  <span class="text-sm font-bold text-[var(--td-text-color-primary)] block mb-2">{{ panelText('Docker 网络模式') }}</span>
                   <t-radio-group v-model="networkMode" variant="default-filled" class="w-full">
-                    <t-radio-button value="mapped">端口映射</t-radio-button>
-                    <t-radio-button value="host">Host 网络模式 (共用宿主机网络)</t-radio-button>
+                    <t-radio-button value="mapped">{{ panelText('端口映射') }}</t-radio-button>
+                    <t-radio-button value="host">{{ panelText('Host 网络模式 (共用宿主机网络)') }}</t-radio-button>
                   </t-radio-group>
                 </div>
 
                 <template v-if="networkMode === 'mapped'">
                   <div class="flex items-center justify-between mb-3 mt-4">
                     <div class="flex flex-col">
-                      <span class="text-sm font-bold text-[var(--td-text-color-primary)]">容器网络映射端口</span>
-                      <span class="text-[11px] text-zinc-400 mt-0.5">绑定宿主机端口与协议，供玩家外部连接</span>
+                      <span class="text-sm font-bold text-[var(--td-text-color-primary)]">{{ panelText('容器网络映射端口') }}</span>
+                      <span class="text-[11px] text-zinc-400 mt-0.5">{{ panelText('绑定宿主机端口与协议，供玩家外部连接') }}</span>
                     </div>
                     <t-button variant="outline" theme="primary" size="small" @click="addPortMapping">
-                      <template #icon><t-icon name="add" /></template>增加端口映射
+                      <template #icon><t-icon name="add" /></template>{{ panelText('增加端口映射') }}
                     </t-button>
                   </div>
 
@@ -1829,7 +1829,7 @@ const goToHome = () => {
                     v-if="localPortList.length === 0"
                     class="p-4 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-700 text-center text-xs text-zinc-400"
                   >
-                    未公开任何网络端口，请点击右上角增加端口映射
+                    {{ panelText('未公开任何网络端口，请点击右上角增加端口映射') }}
                   </div>
 
                   <div class="flex flex-col gap-3">
@@ -1844,7 +1844,7 @@ const goToHome = () => {
                           v-model="port.host"
                           :min="1"
                           :max="65535"
-                          placeholder="宿主机"
+                          :placeholder="panelText('宿主机')"
                           theme="column"
                           class="flex-1 min-w-0"
                         />
@@ -1854,7 +1854,7 @@ const goToHome = () => {
                           v-model="port.container"
                           :min="1"
                           :max="65535"
-                          placeholder="容器内"
+                          :placeholder="panelText('容器内')"
                           theme="column"
                           class="flex-1 min-w-0"
                         />
@@ -1885,7 +1885,7 @@ const goToHome = () => {
                   v-else
                   class="p-4 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-700 text-center text-xs text-zinc-400 mt-4"
                 >
-                  当前处于 Host 网络模式下，容器将共享宿主机的端口，无需额外配置端口映射
+                  {{ panelText('当前处于 Host 网络模式下，容器将共享宿主机的端口，无需额外配置端口映射') }}
                 </div>
 
                 <!-- 隐藏的表单验证字段绑定 -->
@@ -1894,10 +1894,10 @@ const goToHome = () => {
                 </t-form-item>
               </div>
 
-              <t-form-item :label="useScriptMode ? '启动指令' : 'JVM 参数'" name="args" :class="useScriptMode ? 'w-full sm:w-[40rem]' : '!mt-8 w-full sm:w-[40rem]'">
+              <t-form-item :label="useScriptMode ? panelText('启动指令') : panelText('JVM 参数')" name="args" :class="useScriptMode ? 'w-full sm:w-[40rem]' : '!mt-8 w-full sm:w-[40rem]'">
                 <t-textarea
                   v-model="formData.args"
-                  :placeholder="useScriptMode ? '例如: ./start.sh' : '-XX:+UseG1GC'"
+                  :placeholder="useScriptMode ? panelText('例如: ./start.sh') : '-XX:+UseG1GC'"
                   :autosize="{ minRows: 3, maxRows: 6 }"
                   class="!font-mono !bg-transparent"
                 />
@@ -1911,7 +1911,7 @@ const goToHome = () => {
                 </div>
                 <div class="text-sm text-[var(--td-text-color-secondary)] mt-2 flex items-center gap-1.5 truncate">
                   <t-icon name="folder-open" class="opacity-70" />
-                  {{ formData.path || '默认数据路径 (/DaemonData/Servers)' }}
+                  {{ formData.path || panelText('默认数据路径 (/DaemonData/Servers)') }}
                 </div>
               </div>
 
@@ -1920,7 +1920,7 @@ const goToHome = () => {
                   class="flex flex-col sm:flex-row sm:items-center justify-between py-4 border-b border-dashed border-zinc-200 dark:border-zinc-800/80"
                 >
                   <span class="text-sm text-[var(--td-text-color-secondary)] font-bold mb-1.5 sm:mb-0 shrink-0"
-                    >服务端整合包</span
+                    >{{ panelText('服务端整合包') }}</span
                   >
                   <div class="flex flex-col sm:items-end text-left sm:text-right">
                     <div class="flex items-center gap-2">
@@ -1931,11 +1931,11 @@ const goToHome = () => {
                         {{ packageSourceType === 'upload' ? uploadedFileName : formData.packageLocalPath }}
                       </span>
                       <t-tag theme="primary" variant="light" size="small" class="!rounded">
-                        {{ packageSourceType === 'upload' ? (packageFormat === 'mrpack' ? 'MRPACK' : 'ZIP') : '本机路径' }}
+                        {{ packageSourceType === 'upload' ? (packageFormat === 'mrpack' ? 'MRPACK' : 'ZIP') : panelText('本机路径') }}
                       </t-tag>
                     </div>
                     <div v-if="packageSourceType === 'upload'" class="text-[11px] text-zinc-500 mt-1">
-                      大小: {{ uploadedFileSize || '未知' }}
+                      {{ panelText('大小:') }} {{ uploadedFileSize || panelText('未知') }}
                     </div>
                   </div>
                 </div>
@@ -1944,7 +1944,7 @@ const goToHome = () => {
                   class="flex flex-col sm:flex-row sm:items-center justify-between py-4 border-b border-dashed border-zinc-200 dark:border-zinc-800/80"
                 >
                   <span class="text-sm text-[var(--td-text-color-secondary)] font-bold mb-1.5 sm:mb-0 shrink-0"
-                    >{{ useScriptMode ? '启动脚本' : '启动核心 (Jar)' }}</span
+                    >{{ useScriptMode ? panelText('启动脚本') : panelText('启动核心 (Jar)') }}</span
                   >
                   <div class="flex flex-col sm:items-end text-left sm:text-right">
                     <div class="flex items-center gap-2">
@@ -1954,7 +1954,7 @@ const goToHome = () => {
                           :title="selectedScript"
                           >{{ selectedScript }}</span
                         >
-                        <t-tag theme="warning" variant="light" size="small" class="!rounded">自定义脚本</t-tag>
+                        <t-tag theme="warning" variant="light" size="small" class="!rounded">{{ panelText('自定义脚本') }}</t-tag>
                       </template>
                       <template v-else>
                         <span
@@ -1968,7 +1968,7 @@ const goToHome = () => {
                           variant="light"
                           size="small"
                           class="!rounded"
-                          >整合包内核心</t-tag
+                          >{{ panelText('整合包内核心') }}</t-tag
                         >
                         <t-tag
                           v-else-if="downloadType === 'online'"
@@ -1976,7 +1976,7 @@ const goToHome = () => {
                           variant="light"
                           size="small"
                           class="!rounded"
-                          >在线下载</t-tag
+                          >{{ panelText('在线下载') }}</t-tag
                         >
                         <t-tag
                           v-else-if="downloadType === 'manual'"
@@ -1984,19 +1984,19 @@ const goToHome = () => {
                           variant="light"
                           size="small"
                           class="!rounded"
-                          >自行上传</t-tag
+                          >{{ panelText('自行上传') }}</t-tag
                         >
-                        <t-tag v-else theme="warning" variant="light" size="small" class="!rounded">手动配置</t-tag>
+                        <t-tag v-else theme="warning" variant="light" size="small" class="!rounded">{{ panelText('手动配置') }}</t-tag>
                       </template>
                     </div>
                     <div class="text-[11px] text-zinc-500 mt-1 truncate">
-                      <span v-if="useScriptMode">使用整合包内置脚本启动</span>
-                      <span v-else-if="detectedJars.length > 0">已从压缩包中选定启动文件</span>
+                      <span v-if="useScriptMode">{{ panelText('使用整合包内置脚本启动') }}</span>
+                      <span v-else-if="detectedJars.length > 0">{{ panelText('已从压缩包中选定启动文件') }}</span>
                       <span v-else-if="downloadType === 'online'"
-                        >来源: MSL 镜像源 ({{ formData.coreUrl ? '已匹配' : '未匹配' }})</span
+                        >{{ panelText('来源: MSL 镜像源 (') }}{{ formData.coreUrl ? panelText('已匹配') : panelText('未匹配') }})</span
                       >
                       <span v-else-if="downloadType === 'manual'">
-                        来源: 本地上传 ({{ uploadedCoreFileSize || '已就绪' }})
+                        {{ panelText('来源: 本地上传 (') }}{{ uploadedCoreFileSize || panelText('已就绪') }})
                       </span>
                     </div>
                   </div>
@@ -2006,13 +2006,13 @@ const goToHome = () => {
                   class="flex flex-col sm:flex-row sm:items-center justify-between py-4 border-b border-dashed border-zinc-200 dark:border-zinc-800/80"
                 >
                   <span class="text-sm text-[var(--td-text-color-secondary)] font-bold mb-1.5 sm:mb-0 shrink-0"
-                    >运行时生态</span
+                    >{{ panelText('运行时生态') }}</span
                   >
                   <div class="flex flex-col sm:items-end text-left sm:text-right">
                     <div class="flex items-center gap-2">
                       <template v-if="useScriptMode">
-                        <span class="text-sm font-bold text-[var(--td-text-color-primary)]">系统环境 (免 Java)</span>
-                        <t-tag theme="default" variant="light" size="small" class="!rounded">自定义模式</t-tag>
+                        <span class="text-sm font-bold text-[var(--td-text-color-primary)]">{{ panelText('系统环境 (免 Java)') }}</span>
+                        <t-tag theme="default" variant="light" size="small" class="!rounded">{{ panelText('自定义模式') }}</t-tag>
                       </template>
                       <template v-else>
                         <span v-if="javaType === 'online'" class="text-sm font-bold text-[var(--td-text-color-primary)]"
@@ -2021,12 +2021,12 @@ const goToHome = () => {
                         <span
                           v-else-if="javaType === 'docker' && dockerImageType === 'preset'"
                           class="text-sm font-bold text-[var(--td-text-color-primary)]"
-                          >MSLX 容器运行时</span
+                          >{{ panelText('MSLX 容器运行时') }}</span
                         >
                         <span
                           v-else-if="javaType === 'docker' && dockerImageType === 'custom'"
                           class="text-sm font-bold text-[var(--td-text-color-primary)]"
-                          >自建隔离镜像生态</span
+                          >{{ panelText('自建隔离镜像生态') }}</span
                         >
                         <span
                           v-else
@@ -2036,7 +2036,7 @@ const goToHome = () => {
                         >
 
                         <t-tag v-if="javaType === 'online'" theme="success" variant="light" size="small" class="!rounded"
-                          >自动安装</t-tag
+                          >{{ panelText('自动安装') }}</t-tag
                         >
                         <t-tag
                           v-else-if="javaType === 'docker'"
@@ -2044,7 +2044,7 @@ const goToHome = () => {
                           variant="light"
                           size="small"
                           class="!rounded"
-                          >沙盒隔离</t-tag
+                          >{{ panelText('沙盒隔离') }}</t-tag
                         >
                         <t-tag
                           v-else-if="javaType === 'local'"
@@ -2052,19 +2052,19 @@ const goToHome = () => {
                           variant="light"
                           size="small"
                           class="!rounded"
-                          >本机环境</t-tag
+                          >{{ panelText('本机环境') }}</t-tag
                         >
-                        <t-tag v-else theme="default" variant="light" size="small" class="!rounded">自定义</t-tag>
+                        <t-tag v-else theme="default" variant="light" size="small" class="!rounded">{{ panelText('自定义') }}</t-tag>
                       </template>
                     </div>
                     <div class="text-[11px] text-zinc-500 mt-1 truncate max-w-[250px] sm:max-w-[350px]">
-                      <span v-if="useScriptMode">由启动脚本直接运行，跳过 Java 环境管理</span>
-                      <span v-else-if="javaType === 'online'">将自动从镜像源下载并解压 JDK</span>
+                      <span v-if="useScriptMode">{{ panelText('由启动脚本直接运行，跳过 Java 环境管理') }}</span>
+                      <span v-else-if="javaType === 'online'">{{ panelText('将自动从镜像源下载并解压 JDK') }}</span>
                       <span v-else-if="javaType === 'docker'"
-                        >目标环境: {{ formData.dockerImage }} | 端口透传:
-                        {{ formData.dockerPorts === '0' ? 'Host网络' : formData.dockerPorts }}</span
+                        >{{ panelText('目标环境:') }} {{ formData.dockerImage }} {{ panelText('| 端口透传:') }}
+                        {{ formData.dockerPorts === '0' ? panelText('Host网络') : formData.dockerPorts }}</span
                       >
-                      <span v-else>目标环境: {{ formData.java }}</span>
+                      <span v-else>{{ panelText('目标环境:') }} {{ formData.java }}</span>
                     </div>
                   </div>
                 </div>
@@ -2074,15 +2074,15 @@ const goToHome = () => {
                   class="flex flex-col sm:flex-row sm:items-center justify-between py-4 border-b border-dashed border-zinc-200 dark:border-zinc-800/80"
                 >
                   <span class="text-sm text-[var(--td-text-color-secondary)] font-bold mb-1.5 sm:mb-0 shrink-0"
-                    >内存分配 (JVM)</span
+                    >{{ panelText('内存分配 (JVM)') }}</span
                   >
                   <div class="flex items-center gap-3">
                     <span class="text-sm font-bold text-[var(--color-primary)]"
-                      >初始 (Xms): {{ minMComputed }} {{ minUnit }}</span
+                      >{{ panelText('初始 (Xms):') }} {{ minMComputed }} {{ minUnit }}</span
                     >
                     <t-icon name="arrow-right" class="text-zinc-300 dark:text-zinc-600" />
                     <span class="text-sm font-bold text-red-500 dark:text-red-400"
-                      >最大 (Xmx): {{ maxMComputed }} {{ maxUnit }}</span
+                      >{{ panelText('最大 (Xmx):') }} {{ maxMComputed }} {{ maxUnit }}</span
                     >
                   </div>
                 </div>
@@ -2092,7 +2092,7 @@ const goToHome = () => {
                   class="flex flex-col sm:flex-row sm:items-start justify-between py-4 border-b border-dashed border-zinc-200 dark:border-zinc-800/80"
                 >
                   <span class="text-sm text-[var(--td-text-color-secondary)] font-bold mb-1.5 sm:mb-0 shrink-0 mt-0.5"
-                    >Docker 运行环境</span
+                    >{{ panelText('Docker 运行环境') }}</span
                   >
                   <div class="flex flex-col sm:items-end text-left sm:text-right w-full sm:max-w-md">
                     <div class="flex flex-wrap items-center sm:justify-end gap-2">
@@ -2101,12 +2101,12 @@ const goToHome = () => {
                       >
                         {{ formData.dockerImage }}
                       </span>
-                      <t-tag theme="warning" variant="light" size="small" class="!rounded">沙盒隔离</t-tag>
+                      <t-tag theme="warning" variant="light" size="small" class="!rounded">{{ panelText('沙盒隔离') }}</t-tag>
                     </div>
                     <div class="text-[11px] text-zinc-500 mt-2 font-mono">
-                      端口放行透传:
+                      {{ panelText('端口放行透传:') }}
                       <span class="text-[var(--color-primary)] font-bold">{{
-                        formData.dockerPorts === '0' ? 'Host网络透传' : formData.dockerPorts
+                        formData.dockerPorts === '0' ? panelText('Host网络透传') : formData.dockerPorts
                       }}</span>
                     </div>
                   </div>
@@ -2114,7 +2114,7 @@ const goToHome = () => {
 
                 <div v-if="formData.args" class="flex flex-col sm:flex-row sm:items-start justify-between py-4">
                   <span class="text-sm text-[var(--td-text-color-secondary)] font-bold mb-2 sm:mb-0 shrink-0 mt-1"
-                    >{{ useScriptMode ? '启动指令' : '启动参数' }}</span
+                    >{{ useScriptMode ? panelText('启动指令') : panelText('启动参数') }}</span
                   >
                   <div
                     class="text-xs font-mono text-[var(--td-text-color-secondary)] break-all leading-relaxed bg-zinc-50/50 dark:bg-zinc-800/30 p-2.5 rounded-lg border border-zinc-100 dark:border-zinc-800 text-left sm:text-right max-w-full sm:max-w-md"
@@ -2129,8 +2129,8 @@ const goToHome = () => {
                 class="!mt-8 !rounded-xl !bg-[var(--color-primary)]/5 !border-[var(--color-primary)]/20"
               >
                 <template #message
-                  >确认无误后点击上方
-                  <strong class="text-[var(--color-primary)] mx-1">提交创建</strong>，系统自动部署服务端。</template
+                  >{{ panelText('确认无误后点击上方') }}
+                  <strong class="text-[var(--color-primary)] mx-1">{{ panelText('提交创建') }}</strong>{{ panelText('，系统自动部署服务端。') }}</template
                 >
               </t-alert>
             </div>
@@ -2139,10 +2139,10 @@ const goToHome = () => {
 
         <div v-if="isCreating || isFailed" class="h-full flex flex-col items-center justify-center py-8 list-item-anim">
           <div class="text-lg font-bold text-[var(--td-text-color-primary)] mb-2 tracking-tight">
-            {{ isFailed ? `整合包实例部署已中止 / 失败 (${createdServerId})` : `正在创建整合包实例 (${createdServerId})` }}
+            {{ isFailed ? panelText('整合包实例部署已中止 / 失败 ({0})', createdServerId) : panelText('正在创建整合包实例 ({0})', createdServerId) }}
           </div>
           <p class="text-sm text-[var(--td-text-color-secondary)] mb-6">
-            {{ isFailed ? '任务已结束，您可以查看下方日志详情或点击按钮重新配置' : '正在解压文件并配置环境，请耐心等待...' }}
+            {{ isFailed ? panelText('任务已结束，您可以查看下方日志详情或点击按钮重新配置') : panelText('正在解压文件并配置环境，请耐心等待...') }}
           </p>
 
           <div class="w-full max-w-lg !my-6">
@@ -2166,11 +2166,11 @@ const goToHome = () => {
           </div>
           <div class="mt-6 flex justify-center w-full gap-3">
             <t-button theme="danger" variant="outline" v-if="isCreating" @click="handleCancelCreation" :loading="isCanceling"
-              >取消部署</t-button
+              >{{ panelText('取消部署') }}</t-button
             >
             <template v-if="isFailed">
-              <t-button theme="primary" @click="goToHome">重试 / 重新配置</t-button>
-              <t-button theme="default" @click="changeUrl('/instance/list')">返回服务端列表</t-button>
+              <t-button theme="primary" @click="goToHome">{{ panelText('重试 / 重新配置') }}</t-button>
+              <t-button theme="default" @click="changeUrl('/instance/list')">{{ panelText('返回服务端列表') }}</t-button>
             </template>
           </div>
         </div>
@@ -2182,11 +2182,11 @@ const goToHome = () => {
           <t-icon name="check-circle" size="64px" class="text-[var(--color-success)]" />
 
           <div class="text-xl text-[var(--td-text-color-primary)] text-center font-medium leading-[22px] !mt-4">
-            整合包服务器已部署成功
+            {{ panelText('整合包服务器已部署成功') }}
           </div>
 
           <div class="text-sm text-[var(--td-text-color-secondary)] leading-[22px] !my-2 !mb-8">
-            文件已解压，环境已配置就绪
+            {{ panelText('文件已解压，环境已配置就绪') }}
           </div>
 
           <div class="flex gap-4">
@@ -2197,7 +2197,7 @@ const goToHome = () => {
                   changeUrl('/instance/list');
                 }
               "
-              >返回服务端列表</t-button
+              >{{ panelText('返回服务端列表') }}</t-button
             >
             <t-button
               theme="default"
@@ -2207,7 +2207,7 @@ const goToHome = () => {
                   changeUrl(`/instance/console/${createdServerId}`);
                 }
               "
-              >前往控制台</t-button
+              >{{ panelText('前往控制台') }}</t-button
             >
           </div>
         </div>
@@ -2221,26 +2221,26 @@ const goToHome = () => {
           readonly
           class="creation-steps !bg-transparent"
         >
-          <t-step-item title="基本信息" content="填写实例名称" />
-          <t-step-item title="上传整合包" content="上传服务端 Zip 包" />
-          <t-step-item title="核心配置" content="确认启动的服务端核心" />
-          <t-step-item title="Java 环境" content="配置 Java 运行时" />
-          <t-step-item title="资源配置" content="设置内存参数" />
-          <t-step-item title="确认信息" content="核对并提交" />
-          <t-step-item title="创建实例" content="提交并等待解压" />
-          <t-step-item title="完成" content="查看结果" />
+          <t-step-item :title="panelText('基本信息')" :content="panelText('填写实例名称')" />
+          <t-step-item :title="panelText('上传整合包')" :content="panelText('上传服务端 Zip 包')" />
+          <t-step-item :title="panelText('核心配置')" :content="panelText('确认启动的服务端核心')" />
+          <t-step-item :title="panelText('Java 环境')" :content="panelText('配置 Java 运行时')" />
+          <t-step-item :title="panelText('资源配置')" :content="panelText('设置内存参数')" />
+          <t-step-item :title="panelText('确认信息')" :content="panelText('核对并提交')" />
+          <t-step-item :title="panelText('创建实例')" :content="panelText('提交并等待解压')" />
+          <t-step-item :title="panelText('完成')" :content="panelText('查看结果')" />
         </t-steps>
       </div>
     </div>
 
     <t-dialog
       v-model:visible="showMetadataDialog"
-      header="检测到实例配置元数据"
+      :header="panelText('检测到实例配置元数据')"
       width="400px"
       @confirm="applyMetadata"
       @cancel="showMetadataDialog = false"
     >
-      <p class="text-sm text-[var(--td-text-color-secondary)]">该整合包包含原本的服务端配置参数 (例如内存、Java版本和启动参数)。是否要自动应用这些配置？</p>
+      <p class="text-sm text-[var(--td-text-color-secondary)]">{{ panelText('该整合包包含原本的服务端配置参数 (例如内存、Java版本和启动参数)。是否要自动应用这些配置？') }}</p>
     </t-dialog>
 
     <host-file-selector v-model:visible="showHostFileSelector" search-pattern="*.zip;*.mrpack" @select="onHostFileSelected" />

@@ -144,17 +144,17 @@ internal sealed class MCTierWindowHost : HwndHost
             Fit(frameChanged: true, show: true);
             paintStarted = Stopwatch.GetTimestamp();
         }
-        Fit();
+        if (!frameReady || detachedSurface is not null || (workspaceActive && IsVisible)) Fit();
         if (!frameReady && rendererReady && Stopwatch.GetElapsedTime(paintStarted) >= InitialPaintTime)
             FinishFirstFrame();
         if (frameReady)
         {
             // Reuse the host's 200 ms maintenance tick. No file writes or frame capture.
             if ((detachedSurface is not null || (workspaceActive && IsVisible)) && LiquidGlassTheme.IsEnabled &&
-                LiquidGlassTheme.EffectiveTransparency > 0 && ModMain.frmMain?.VideoBack is { Source: not null } video)
+                LiquidGlassTheme.EffectiveTransparency > 0 && ModMain.frmMain?.VideoBack is { Source: not null })
             {
                 var timestamp = ModVideoBack.IsPlaying ? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() : 0;
-                Native.PostMessage(window, WallpaperClock, (nint)video.Position.TotalMilliseconds, (nint)timestamp);
+                Native.PostMessage(window, WallpaperClock, (nint)ModVideoBack.Position.TotalMilliseconds, (nint)timestamp);
             }
             var request = Native.RemoveProp(window, "BCCL_WORKSPACE_DETACH_REQUEST");
             if (request != 0) DetachRequested?.Invoke(request == 1);

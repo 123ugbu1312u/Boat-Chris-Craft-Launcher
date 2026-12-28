@@ -22,6 +22,7 @@ public partial class PageSetupUI
     public PageSetupUI()
     {
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
         SliderGlassTransparency.LostMouseCapture += (_, _) => GlassTransparencyChanged(SliderGlassTransparency, true);
         Loaded += PageSetupUI_Loaded;
         Loaded += (_, _) => HiddenRefresh();
@@ -297,8 +298,33 @@ public partial class PageSetupUI
         BackgroundRefresh(true, true);
     }
 
+    private int backgroundCount;
+
+    private static void RefreshLanguage(PageSetupUI page)
+    {
+        ModAnimation.AniControlEnabled++;
+        try
+        {
+            foreach (var combo in new[] { page.ComboLightColor, page.ComboDarkColor, page.ComboButtonBorderColor })
+            {
+                var index = combo.SelectedIndex;
+                combo.GetBindingExpression(ItemsControl.ItemsSourceProperty)?.UpdateTarget();
+                combo.SelectedIndex = index;
+            }
+        }
+        finally
+        {
+            ModAnimation.AniControlEnabled--;
+        }
+        page.RefreshGlassSettings();
+        page.BackgroundRefreshUI(page.backgroundCount > 0, page.backgroundCount);
+        page.CardSwitch.Title = Lang.Text(HiddenForceShow ? "Setup.Ui.FeatureHide.TitleTemporarilyDisabled" : "Setup.Ui.FeatureHide.Title");
+        page.MusicRefreshUI();
+    }
+
     public void BackgroundRefreshUI(bool show, int count)
     {
+        backgroundCount = show ? count : 0;
         if (PanBackgroundOpacity is null)
             return;
         if (show)
@@ -355,10 +381,10 @@ public partial class PageSetupUI
 
             // 视频加载异常处理
 
-            EventHandler<ExceptionRoutedEventArgs> videoHandler = (sender, e) =>
+            EventHandler<ExceptionRoutedEventArgs> videoHandler = static (sender, e) =>
             {
                 var videoEx = e.ErrorException;
-                var videoAddress = ModMain.frmMain.VideoBack.Source.ToString();
+                var videoAddress = ModMain.frmMain.VideoBack.Source?.ToString();
                 if (ModMain.frmMain.VideoBack.Source is not null)
                 {
                     ModVideoBack.VideoStop();
@@ -399,6 +425,8 @@ public partial class PageSetupUI
                     }
                     else
                     {
+                        ModVideoBack.VideoStop();
+                        ModMain.frmMain.ImgBack.Background = null;
                         ModMain.frmMain.ImgBack.Visibility = Visibility.Collapsed;
                         if (isHint)
                             HintService.Hint(Lang.Text("Setup.Ui.Background.Cleared"), HintType.Success);

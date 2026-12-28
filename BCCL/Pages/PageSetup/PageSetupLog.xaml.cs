@@ -17,6 +17,7 @@ public partial class PageSetupLog
     public PageSetupLog()
     {
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
         Loaded += PageOtherLog_Loaded;
     }
 
@@ -39,6 +40,11 @@ public partial class PageSetupLog
         // 非重复加载部分
         if (IsLoaded)
             return;
+    }
+
+    private static void RefreshLanguage(PageSetupLog page)
+    {
+        if (page.IsLoaded) page.LoadList();
     }
 
     public void LoadList()

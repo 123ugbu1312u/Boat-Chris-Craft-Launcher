@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 2,
+  "packageSha256": "BCFA9FF6FA5C92F4770D5B5093BD3F56007B0AFD6F4D741687B658C1E941945C",
+  "entryPoint": "MCTier.exe",
+  "files": [
+    {
+      "path": "concrt140.dll",
+      "length": 324208,
+      "sha256": "2405355F0A58067B258F8DF33C327E3A3D716EAAC5A3A5AEBB757842D85BD376"
+    },
+    {
+      "path": "embedded-build.json",
+      "length": 329,
+      "sha256": "DEADC7CFCBF1D83BEAAD79468446D78E3771BF19CAE127C7CC43AFCC5BE117ED"
+    },
+    {
+      "path": "licenses/image-optimizer.txt",
+      "length": 40092,
+      "sha256": "076BAA215FBC685864948DF50D4E6839268FCD6E4A95A678D46E2C7D45CB6A8C"
+    },
+    {
+      "path": "licenses/LICENSE",
+      "length": 14107,
+      "sha256": "24ACF790EB0DEAA07ABCCE7B24AE9A2B16DB7839E90320062B3B9E7E42579973"
+    },
+    {
+      "path": "licenses/LICENSE-Apache-2.0.txt",
+      "length": 10353,
+      "sha256": "9BF4E882BDD75E8D10FC788C53D0A787EF0F59CEAD1FE1F0878C240896FC8610"
+    },
+    {
+      "path": "licenses/LICENSE-BSD-3-Clause.txt",
+      "length": 1471,
+      "sha256": "DD7B9B02281CD35B83271D126E47316BCF6E1E4E8BB93C868F863F3592EAE9FA"
+    },
+    {
+      "path": "licenses/LICENSE-GPL-2.0.txt",
+      "length": 17454,
+      "sha256": "C61D71705FB0603807A75A9F0F0558D4F7F6DDE1E778983B03073CA2D8643D81"
+    },
+    {
+      "path": "licenses/LICENSE-GPL-3.0.txt",
+      "length": 35821,
+      "sha256": "0B383D5A63DA644F628D99C33976EA6487ED89AAA59F0B3257992DEAC1171E6B"
+    },
+    {
+      "path": "licenses/LICENSE-LGPL-3.0.txt",
+      "length": 7804,
+      "sha256": "319917F5CCD09878DB6F67C9A77DEE846055644CA49EB535628B9E020A87261E"
+    },
+    {
+      "path": "licenses/LICENSE-MIT.txt",
+      "length": 1096,
+      "sha256": "32303AB887B8C90B6E6FE49E2F031CA01B23B5190E236447D94E1944684DC769"
+    },
+    {
+      "path": "licenses/LICENSE-Wintun.txt",
+      "length": 5594,
+      "sha256": "2C7AC06FB48164DD05DE261045DD5CDBFD347F46BB2623EEA09633D9853E30B8"
+    },
+    {
+      "path": "licenses/patches/easytier-2.6.0-mctier-android.patch",
+      "length": 37211,
+      "sha256": "A9563F1798C86EF7DC123F6037568C37771CD3B464F4100CDA8EE94D9F2E951A"
+    },
+    {
+      "path": "licenses/patches/pnet_datalink-0.35.0-no-npcap.patch",
+      "length": 14172,
+      "sha256": "603BB2BF1D98A2B5F271093BC3893EF5B820C9AC7C2D5FCEF53F862BEE255826"
+    },
+    {
+      "path": "licenses/THIRD_PARTY_NOTICES.txt",
+      "length": 26256,
+      "sha256": "189C3F227D76DFB3C99535D1A1341C8FE831F5A0DDC26750D0D95ADDB9D79A44"
+    },
+    {
+      "path": "MCTier.exe",
+      "length": 98853888,
+      "sha256": "6ED58D0BC78F0243C8F24578285F504EF7B4EE0ECA6D9F8123A8151281FEAD82",
+      "brotli": true
+    },
+    {
+      "path": "msvcp140_1.dll",
+      "length": 35952,
+      "sha256": "BFAD5AEF4C63A669E3C140655CDFDF395B6C979B400A447BD5DCB65ED8826C3D"
+    },
+    {
+      "path": "msvcp140_2.dll",
+      "length": 280200,
+      "sha256": "3EA06F0EE098B4823CB79599DF3780E7F23CCE52C19AAC31D2A0D47EFE33A5E9"
+    },
+    {
+      "path": "msvcp140_atomic_wait.dll",
+      "length": 50304,
+      "sha256": "640B2AEFCED484D0368EEA5BDD06ADDD0658A3A70A49256E560D6923B404A479"
+    },
+    {
+      "path": "msvcp140_codecvt_ids.dll",
+      "length": 31872,
+      "sha256": "F2069A52880EC885EE7F0511186100EB7FADA0411A2B4948FAFEA7735B878A18"
+    },
+    {
+      "path": "msvcp140.dll",
+      "length": 557728,
+      "sha256": "0F885B509A685D2BBFA652FED26B5FB31D88FBDAB0A978C641D1C7B8AA460AA9"
+    },
+    {
+      "path": "prerequisites/Microsoft-runtime-notices.txt",
+      "length": 775,
+      "sha256": "C45902FDFD28A83E5F8BB8430671AEFD96A5F0CB591FD33BCE8E190DDEA93913"
+    },
+    {
+      "path": "prerequisites/MicrosoftEdgeWebview2Setup.exe",
+      "length": 1997576,
+      "sha256": "63E5BF691A7EF836950A28AB98DCA63A0572BDADABE15A69588E61CF7F1812A1"
+    },
+    {
+      "path": "runtime/easytier-cli.exe",
+      "length": 4195328,
+      "sha256": "7D9A9FE3899816B2356D6C0219CE504732C3125B03449911B9F0438048B93376",
+      "entryPointOffset": 46203688
+    },
+    {
+      "path": "runtime/easytier-core.exe",
+      "length": 15838208,
+      "sha256": "B6418DE6BDA2D63A408F6A8802809BFACB460ED35F86A374F02083A7825B89D2",
+      "entryPointOffset": 50399016
+    },
+    {
+      "path": "runtime/WinDivert64.sys",
+      "length": 94144,
+      "sha256": "8DA085332782708D8767BCACE5327A6EC7283C17CFB85E40B03CD2323A90DDC2",
+      "entryPointOffset": 66237224
+    },
+    {
+      "path": "runtime/wintun.dll",
+      "length": 427552,
+      "sha256": "E5DA8447DC2C320EDC0FC52FA01885C103DE8C118481F683643CACC3220DAFCE",
+      "entryPointOffset": 45776136
+    },
+    {
+      "path": "vccorlib140.dll",
+      "length": 352384,
+      "sha256": "19839407C3FDBC824E5BCE189BF68DDF8097F12EC28B757797FFA0415C144DDD"
+    },
+    {
+      "path": "vcruntime140_1.dll",
+      "length": 49792,
+      "sha256": "1F2D41C4AA5DB0BC33EBF7B66D72943A817D7CE6CBE880502A9403823633093F"
+    },
+    {
+      "path": "vcruntime140_threads.dll",
+      "length": 38528,
+      "sha256": "219915CF20822F34D5E7C1FDD4E21AE7F3396881096C51036225FB8F84B47AFA"
+    },
+    {
+      "path": "vcruntime140.dll",
+      "length": 124544,
+      "sha256": "D5E4D9A3E835FA679450145D6A7D94E36573A509317111904D9B3712C30D9066"
+    }
+  ],
+  "downloadSha256": "9A99C0B522B83AA798D042E20A2C062A74A404D1DEA38D9BD2FA036777043AA8",
+  "downloadBytes": 49160606,
+  "archiveBytes": 49153083
+}

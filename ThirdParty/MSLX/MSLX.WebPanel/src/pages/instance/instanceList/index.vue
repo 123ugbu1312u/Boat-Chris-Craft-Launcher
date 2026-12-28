@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { panelText } from '@/locales/server';
 import { confirmNodeAction } from '@/utils/nodeDialog';
 import { getTagTheme } from '@/utils/tagTheme';
 import { onMounted, reactive, ref, watch, computed, defineAsyncComponent } from 'vue';
@@ -103,9 +104,9 @@ const tagKey = (tag: string) => `tag:${tag}`;
 const allTags = computed(() => [...new Set(store.instanceList.flatMap((item) => item.tags ?? []))]);
 const hasUntagged = computed(() => store.instanceList.some((item) => !item.tags?.length));
 const tagFilters = computed(() => [
-  { key: 'all', label: '全部' },
+  { key: 'all', label: panelText('全部') },
   ...allTags.value.map((tag) => ({ key: tagKey(tag), label: tag })),
-  ...(hasUntagged.value ? [{ key: 'untagged', label: '未分类' }] : []),
+  ...(hasUntagged.value ? [{ key: 'untagged', label: panelText('未分类') }] : []),
 ]);
 watch(tagFilters, (filters) => {
   if (!filters.some((filter) => filter.key === activeTagFilter.value)) activeTagFilter.value = 'all';
@@ -132,16 +133,16 @@ const visibleGroups = computed(() => {
 const getStatusConfig = (status: number) => {
   switch (status) {
     case 1: // 启动中
-      return { label: '启动中', theme: 'primary', icon: LoadingIcon, loading: true };
+      return { label: panelText('启动中'), theme: 'primary', icon: LoadingIcon, loading: true };
     case 2: // 运行中
-      return { label: '运行中', theme: 'success', icon: CheckCircleFilledIcon, loading: false };
+      return { label: panelText('运行中'), theme: 'success', icon: CheckCircleFilledIcon, loading: false };
     case 3: // 停止中
-      return { label: '停止中', theme: 'warning', icon: MinusCircleFilledIcon, loading: false };
+      return { label: panelText('停止中'), theme: 'warning', icon: MinusCircleFilledIcon, loading: false };
     case 4: // 重启中
-      return { label: '重启中', theme: 'primary', icon: RefreshIcon, loading: true };
+      return { label: panelText('重启中'), theme: 'primary', icon: RefreshIcon, loading: true };
     case 0: // 未启动
     default:
-      return { label: '未启动', theme: 'default', icon: CloseCircleFilledIcon, loading: false };
+      return { label: panelText('未启动'), theme: 'default', icon: CloseCircleFilledIcon, loading: false };
   }
 };
 
@@ -178,7 +179,7 @@ const handleBatchAction = (
 ) => {
   const targetIds = [...new Set(ids)];
   if (!targetIds.length || batchLoading.value) {
-    MessagePlugin.warning('请先选择要操作的实例');
+    MessagePlugin.warning(panelText('请先选择要操作的实例'));
     return;
   }
 
@@ -196,7 +197,7 @@ const handleBatchAction = (
     : '已选中的';
 
   const confirmDialog = confirmNodeAction({
-    header: `确认批量${actionName}`,
+    header: panelText('确认批量{0}', actionName),
     body: `您确定要对${scope} ${targetIds.length} 个实例执行${actionName}操作吗？${
       isDelete ? '（注意：删除操作不可逆，批量删除默认不清理磁盘上的服务端数据文件）' : ''
     }`,
@@ -204,7 +205,7 @@ const handleBatchAction = (
     onConfirm: async () => {
       confirmDialog.hide();
       batchLoading.value = true;
-      const msg = MessagePlugin.loading(`正在批量${actionName}中，请稍候...`);
+      const msg = MessagePlugin.loading(panelText('正在批量{0}中，请稍候...', actionName));
 
       try {
         const promises = targetIds.map((id) => {
@@ -220,11 +221,11 @@ const handleBatchAction = (
         const rejected = results.filter((p) => p.status === 'rejected');
         if (rejected.length > 0) {
           MessagePlugin.warning({
-            content: `操作完成，但有 ${rejected.length} 个实例执行${actionName}失败`,
+            content: panelText('操作完成，但有 {0} 个实例执行{1}失败', rejected.length, actionName),
             duration: 5000,
           });
         } else {
-          MessagePlugin.success(`批量${actionName}操作成功`);
+          MessagePlugin.success(panelText('批量{0}操作成功', actionName));
         }
 
         // 刷新列表并清中状态
@@ -234,7 +235,7 @@ const handleBatchAction = (
           await store.refreshInstanceList();
         }
       } catch (e: any) {
-        MessagePlugin.error(`批量操作出现异常: ${e.message}`);
+        MessagePlugin.error(panelText('批量操作出现异常: {0}', e.message));
       } finally {
         MessagePlugin.close(msg);
         batchLoading.value = false;
@@ -275,7 +276,7 @@ const getImageUrl = (name: string, id: number) => {
 
 const formatCore = (core: string) => {
   if (core === 'none') {
-    return '自定义模式';
+    return panelText('自定义模式');
   }
   if (core.startsWith('@')) {
     if (core.includes('neoforge')) {
@@ -309,11 +310,11 @@ const handleConfirmDelete = async () => {
   deleteState.loading = true;
   try {
     await postDeleteInstance(deleteState.item.id, deleteState.deleteFile);
-    MessagePlugin.success('删除成功');
+    MessagePlugin.success(panelText('删除成功'));
     deleteState.visible = false;
     await store.refreshInstanceList();
   } catch (e: any) {
-    MessagePlugin.error('删除失败: ' + e.message);
+    MessagePlugin.error(panelText('删除失败: ') + e.message);
   } finally {
     deleteState.loading = false;
   }
@@ -323,18 +324,18 @@ const handleConfirmDelete = async () => {
 <template>
   <section v-if="embedded && !store.instanceList.length" class="design-card bccl-empty">
     <header>
-      <strong>服务端列表</strong>
+      <strong>{{ panelText('服务端列表') }}</strong>
       <node-switcher @change="handleNodeChange" />
-      <t-button variant="text" shape="square" title="刷新列表" aria-label="刷新列表" @click="store.refreshInstanceList">
+      <t-button variant="text" shape="square" :title="panelText('刷新列表')" :aria-label="panelText('刷新列表')" @click="store.refreshInstanceList">
         <refresh-icon />
       </t-button>
     </header>
     <div class="bccl-welcome">
       <div class="bccl-server-icon"><t-icon name="server" size="32px" /></div>
-      <h2>还没有服务端</h2>
-      <p>添加 Minecraft 服务端后，就能在这里启动、管理和备份它。</p>
+      <h2>{{ panelText('还没有服务端') }}</h2>
+      <p>{{ panelText('添加 Minecraft 服务端后，就能在这里启动、管理和备份它。') }}</p>
       <t-button v-if="userStore.isAdmin" theme="primary" @click="changeUrl('/instance/create')">
-        <template #icon><add-icon /></template>添加服务端
+        <template #icon><add-icon /></template>{{ panelText('添加服务端') }}
       </t-button>
     </div>
   </section>
@@ -344,9 +345,9 @@ const handleConfirmDelete = async () => {
     >
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <div class="flex flex-col gap-1 items-start shrink-0 min-w-0">
-        <h2 class="text-lg font-bold tracking-tight text-[var(--td-text-color-primary)] m-0">服务端列表</h2>
+        <h2 class="text-lg font-bold tracking-tight text-[var(--td-text-color-primary)] m-0">{{ panelText('服务端列表') }}</h2>
         <p v-if="!embedded" class="text-sm text-[var(--td-text-color-secondary)] m-0">
-          管理您的 Minecraft 服务器实例，监控运行状态与核心版本
+          {{ panelText('管理您的 Minecraft 服务器实例，监控运行状态与核心版本') }}
         </p>
       </div>
 
@@ -355,7 +356,7 @@ const handleConfirmDelete = async () => {
           <node-switcher @change="handleNodeChange" />
           <t-input
             v-model="searchKeyword"
-            placeholder="搜索名称 / ID / 核心..."
+            :placeholder="panelText('搜索名称 / ID / 核心...')"
             clearable
              :class="embedded ? 'flex-1 min-w-32' : '!w-48 sm:!w-56 shrink-0'"
           >
@@ -364,11 +365,11 @@ const handleConfirmDelete = async () => {
             </template>
           </t-input>
 
-          <t-tooltip :content="viewMode === 'flat' ? '切换为分类视图' : '切换为平铺视图'">
+          <t-tooltip :content="viewMode === 'flat' ? panelText('切换为分类视图') : panelText('切换为平铺视图')">
             <t-button
               shape="square"
               variant="dashed"
-              :aria-label="viewMode === 'flat' ? '切换为分类视图' : '切换为平铺视图'"
+              :aria-label="viewMode === 'flat' ? panelText('切换为分类视图') : panelText('切换为平铺视图')"
               @click="toggleViewMode"
             >
               <template #icon>
@@ -380,22 +381,22 @@ const handleConfirmDelete = async () => {
 
           <t-button variant="outline" :disabled="!store.instanceList?.length" @click="toggleBatchMode">
             <template #icon><filter-icon /></template>
-            批量操作
+            {{ panelText('批量操作') }}
           </t-button>
           <t-button variant="dashed" @click="store.refreshInstanceList">
             <template #icon><refresh-icon /></template>
-            刷新列表
+            {{ panelText('刷新列表') }}
           </t-button>
           <t-button v-if="userStore.isAdmin" theme="primary" @click="changeUrl('/instance/create')" @auxclick.middle.prevent="changeUrl('/instance/create', true)">
             <template #icon><add-icon /></template>
-            添加服务端
+            {{ panelText('添加服务端') }}
           </t-button>
         </template>
 
         <template v-else>
           <div class="flex items-center bg-zinc-100 dark:bg-zinc-800/80 rounded-lg p-1">
             <span class="px-3 text-sm font-medium text-[var(--td-text-color-secondary)]">
-              已选 <span class="text-[var(--color-primary)] font-bold">{{ selectedIds.length }}</span> 项
+              {{ panelText('已选') }} <span class="text-[var(--color-primary)] font-bold">{{ selectedIds.length }}</span> {{ panelText('项') }}
             </span>
             <div class="flex items-center border-l border-[var(--td-component-border)] pl-1 ml-1 gap-1">
               <t-button
@@ -404,7 +405,7 @@ const handleConfirmDelete = async () => {
                 variant="text"
                 :disabled="!selectedIds.length || batchLoading"
                 @click="handleBatchAction('start')"
-                >启动</t-button
+                >{{ panelText('启动') }}</t-button
               >
               <t-button
                 size="small"
@@ -412,7 +413,7 @@ const handleConfirmDelete = async () => {
                 variant="text"
                 :disabled="!selectedIds.length || batchLoading"
                 @click="handleBatchAction('restart')"
-                >重启</t-button
+                >{{ panelText('重启') }}</t-button
               >
               <t-button
                 size="small"
@@ -420,7 +421,7 @@ const handleConfirmDelete = async () => {
                 variant="text"
                 :disabled="!selectedIds.length || batchLoading"
                 @click="handleBatchAction('stop')"
-                >停止</t-button
+                >{{ panelText('停止') }}</t-button
               >
               <t-button
                 v-if="userStore.isAdmin"
@@ -429,11 +430,11 @@ const handleConfirmDelete = async () => {
                 variant="text"
                 :disabled="!selectedIds.length || batchLoading"
                 @click="handleBatchAction('delete')"
-                >删除</t-button
+                >{{ panelText('删除') }}</t-button
               >
             </div>
           </div>
-          <t-button variant="outline" :disabled="batchLoading" @click="toggleBatchMode">取消批量</t-button>
+          <t-button variant="outline" :disabled="batchLoading" @click="toggleBatchMode">{{ panelText('取消批量') }}</t-button>
         </template>
       </div>
       </div>
@@ -441,12 +442,12 @@ const handleConfirmDelete = async () => {
       <div
         v-if="viewMode === 'category' && tagFilters.length > 1"
         role="search"
-        aria-label="按标签筛选服务端"
+        :aria-label="panelText('按标签筛选服务端')"
         class="flex flex-wrap items-center gap-2 pt-3 border-t border-dashed border-[var(--td-component-border)]"
       >
         <span class="flex shrink-0 items-center gap-1.5 text-xs font-bold tracking-wider text-[var(--td-text-color-secondary)]">
           <tag-icon size="14" class="text-[var(--color-primary)]" />
-          分类：
+          {{ panelText('分类：') }}
         </span>
         <t-button
           v-for="filter in tagFilters"
@@ -478,7 +479,7 @@ const handleConfirmDelete = async () => {
                 </h3>
               </div>
               <span class="rounded-full px-2.5 py-0.5 text-xs font-medium bg-[var(--td-bg-color-secondarycontainer)] text-[var(--td-text-color-secondary)]">
-                {{ group.items.filter((item) => item.status === 2).length }}/{{ group.items.length }} 运行中
+                {{ group.items.filter((item) => item.status === 2).length }}/{{ group.items.length }} {{ panelText('运行中') }}
               </span>
             </div>
             <div v-if="!isBatchMode" class="ml-auto flex shrink-0 flex-row-reverse items-center gap-1.5">
@@ -486,7 +487,7 @@ const handleConfirmDelete = async () => {
                 size="small"
                 shape="square"
                 variant="text"
-                :aria-label="`${group.label}分组操作`"
+                :aria-label="panelText('{0}分组操作', group.label)"
                 :aria-expanded="expandedGroupKey === group.key"
                 :aria-controls="`instance-group-actions-${encodeURIComponent(group.key)}`"
                 @click="expandedGroupKey = expandedGroupKey === group.key ? '' : group.key"
@@ -510,7 +511,7 @@ const handleConfirmDelete = async () => {
                     @click="batchGroup('start', group)"
                   >
                     <template #icon><play-circle-icon size="14" aria-hidden="true" /></template>
-                    全部启动
+                    {{ panelText('全部启动') }}
                   </t-button>
                   <t-button
                     size="small" variant="outline" theme="danger" shape="round"
@@ -518,7 +519,7 @@ const handleConfirmDelete = async () => {
                     @click="batchGroup('stop', group)"
                   >
                     <template #icon><stop-circle-icon size="14" aria-hidden="true" /></template>
-                    全部停止
+                    {{ panelText('全部停止') }}
                   </t-button>
                 </div>
               </transition>
@@ -629,7 +630,7 @@ const handleConfirmDelete = async () => {
                     <t-icon name="time" size="14px" class="mr-1 opacity-80 shrink-0" />
                   </template>
                   <span class="truncate font-mono text-[11px]">
-                    {{ Date.parse(item.expireTime.replace(' ', 'T') + 'Z') <= Date.now() ? '已到期' : '到期' }}:
+                    {{ Date.parse(item.expireTime.replace(' ', 'T') + 'Z') <= Date.now() ? panelText('已到期') : panelText('到期') }}:
                     {{ item.expireTime }}
                   </span>
                 </t-tag>
@@ -641,7 +642,7 @@ const handleConfirmDelete = async () => {
                 <span
                   class="shrink-0 whitespace-nowrap text-xs text-[var(--td-text-color-secondary)] group-hover:text-[var(--color-primary)] transition-colors font-semibold"
                 >
-                  {{ isBatchMode ? (selectedIds.includes(item.id) ? '点击取消选择' : '点击选择实例') : '控制台 →' }}
+                  {{ isBatchMode ? (selectedIds.includes(item.id) ? panelText('点击取消选择') : panelText('点击选择实例')) : panelText('控制台 →') }}
                 </span>
 
                 <div class="flex min-w-0 items-center gap-2">
@@ -649,7 +650,7 @@ const handleConfirmDelete = async () => {
                     <button
                       type="button"
                       class="flex min-w-0 items-center gap-1 rounded-md text-left focus-visible:outline-2 focus-visible:outline-primary"
-                      :aria-label="`查看 ${item.name} 的标签`"
+                      :aria-label="panelText('查看 {0} 的标签', item.name)"
                       :tabindex="isBatchMode ? -1 : 0"
                       @click="!isBatchMode && $event.stopPropagation()"
                       @auxclick.middle="!isBatchMode && $event.stopPropagation()"
@@ -680,8 +681,8 @@ const handleConfirmDelete = async () => {
                       size="small"
                       shape="circle"
                       variant="text"
-                      :aria-label="`编辑 ${item.name} 的实例设置`"
-                      title="实例设置"
+                      :aria-label="panelText('编辑 {0} 的实例设置', item.name)"
+                      :title="panelText('实例设置')"
                       @click.stop="settingsInstanceId = item.id"
                       @auxclick.middle.stop.prevent
                     >
@@ -710,7 +711,7 @@ const handleConfirmDelete = async () => {
         v-else
         class="flex flex-col items-center justify-center py-24 bg-white/40 dark:bg-zinc-800/40 rounded-2xl border-2 border-dashed border-[var(--td-component-border)]"
       >
-        <t-empty class="!bg-transparent" :description="store.instanceList.length ? '没有符合条件的服务端实例' : '暂无服务端实例'" />
+        <t-empty class="!bg-transparent" :description="store.instanceList.length ? panelText('没有符合条件的服务端实例') : panelText('暂无服务端实例')" />
       </div>
     </div>
 
@@ -725,22 +726,22 @@ const handleConfirmDelete = async () => {
 
     <t-dialog
       v-model:visible="deleteState.visible"
-      :confirm-btn="{ content: '确认删除', theme: 'danger', loading: deleteState.loading }"
-      cancel-btn="取消"
-      header="确认删除服务端"
+      :confirm-btn="{ content: panelText('确认删除'), theme: 'danger', loading: deleteState.loading }"
+      :cancel-btn="panelText('取消')"
+      :header="panelText('确认删除服务端')"
       @confirm="handleConfirmDelete"
     >
       <div class="delete-dialog-body">
         <div class="alert-zinc bg-red-500/5 border border-red-500/20 p-4 rounded-xl mb-4">
           <p class="text-[var(--td-text-color-primary)] font-bold mb-1">
-            您确定要删除 <span class="text-red-500">{{ deleteState.item?.name }}</span> 吗？
+            {{ panelText('您确定要删除') }} <span class="text-red-500">{{ deleteState.item?.name }}</span> {{ panelText('吗？') }}
           </p>
-          <p class="text-xs text-red-500/80 italic">此操作不可撤销，服务端配置与运行记录将被抹除。</p>
+          <p class="text-xs text-red-500/80 italic">{{ panelText('此操作不可撤销，服务端配置与运行记录将被抹除。') }}</p>
         </div>
 
         <div class="px-1">
           <t-checkbox v-model="deleteState.deleteFile">
-            <span class="text-[var(--td-text-color-secondary)] text-sm">同时清理磁盘上的服务端数据文件</span>
+            <span class="text-[var(--td-text-color-secondary)] text-sm">{{ panelText('同时清理磁盘上的服务端数据文件') }}</span>
           </t-checkbox>
         </div>
       </div>

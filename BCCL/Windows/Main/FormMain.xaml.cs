@@ -178,11 +178,15 @@ public partial class FormMain
         ModSetup.ApplyAll();
         GlassBackdrop.Attach(this);
         // Hand back what loading needed once the window has settled, and again each time it is left alone.
-        static void Compact()
+        long lastCollection = 0;
+        void Compact()
         {
-            GC.Collect(2, GCCollectionMode.Aggressive, true, true);
-            GC.WaitForPendingFinalizers(); // Releases decoded images and native handles.
-            GC.Collect(2, GCCollectionMode.Aggressive, true, true);
+            // Avoid repeated blocking full collections when switching between windows.
+            var allocated = GC.GetTotalAllocatedBytes();
+            var previous = System.Threading.Interlocked.Read(ref lastCollection);
+            if (previous != 0 && allocated - previous < 32 * 1024 * 1024) return;
+            if (System.Threading.Interlocked.CompareExchange(ref lastCollection, allocated, previous) != previous) return;
+            GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
         }
         _ = Task.Delay(TimeSpan.FromSeconds(20)).ContinueWith(_ => Compact(), TaskScheduler.Default);
         var leftAlone = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(10) };
@@ -193,19 +197,9 @@ public partial class FormMain
         };
         Deactivated += (_, _) => leftAlone.Start();
         Activated += (_, _) => leftAlone.Stop();
-        // Nobody is watching a background window; "pause video backgrounds" covers that too.
-        Deactivated += (_, _) =>
-        {
-            if (!Config.Preference.Background.AutoPauseVideo) return;
-            ModVideoBack.inBackground = true;
-            ModVideoBack.VideoPause();
-        };
-        Activated += (_, _) =>
-        {
-            if (!ModVideoBack.inBackground) return;
-            ModVideoBack.inBackground = false;
-            ModVideoBack.VideoPlay();
-        };
+        VideoBack.MediaOpened += (_, _) => ModVideoBack.SyncPlayback();
+        Deactivated += WindowStateChanged;
+        Activated += WindowStateChanged;
         Lifecycle.CurrentApplication.Resources["BlurSamplingRate"] = Config.Preference.Blur.SamplingRate * 0.01d;
         Lifecycle.CurrentApplication.Resources["BlurType"] = Config.Preference.Blur.KernelType;
         if (Config.Preference.Blur.IsEnabled)
@@ -1098,6 +1092,26 @@ public partial class FormMain
             {
                 try
                 {
+                    if (Path.GetFileName(filePath).StartsWith("BCCL-Multiplayer-", StringComparison.OrdinalIgnoreCase)
+                        || new FileInfo(filePath).Length != MCTierEmojiPack.PackLength)
+                    {
+                        try
+                        {
+                            MCTierPayload.Import(MCTierEmbeddedSession.CachePath, filePath);
+                            HintService.Hint(Lang.Text("Multiplayer.Installed"), HintType.Success);
+                            ModBase.RunInUi(() =>
+                            {
+                                if (pageCurrent.page == PageType.Multiplayer && !MCTierEmbeddedSession.Current.Running)
+                                    multiplayerPage?.PrepareAsync(force: true);
+                            });
+                        }
+                        catch (Exception ex)
+                        {
+                            ModBase.Log(ex, "[Multiplayer] Import", ModBase.LogLevel.Debug);
+                            HintService.Hint(Lang.Text("Multiplayer.InvalidPackage"), HintType.Error);
+                        }
+                        return;
+                    }
                     MCTierEmojiPack.Install(filePath, MCTierEmbeddedSession.ProfilePath);
                     HintService.Hint(Lang.Text("Main.FileDrag.EmojiInstalled"), HintType.Success);
                 }
@@ -1413,28 +1427,29 @@ public partial class FormMain
     private void VideoEnded(object sender, RoutedEventArgs e)
     {
         VideoBack.Position = TimeSpan.Zero;
-        VideoBack.Play();
+        ModVideoBack.SyncPlayback();
         if (PanMainRight.Child is PageMultiplayerOriginal) GlassBackdrop.Invalidate();
     }
 
-    // 最小化时暂停背景视频
-    private void WindowStateChanged(object sender, EventArgs e)
+    internal void WindowStateChanged(object? sender, EventArgs e)
     {
-        switch (WindowState)
+        // Wait for activation to transfer before deciding whether the shared video clock should stop.
+        Dispatcher.InvokeAsync(() =>
         {
-            case WindowState.Minimized:
+            if (!IsLoaded || closeRequested) return;
+            var detachedActive = Application.Current.Windows.OfType<MCTierDetachedWindow>()
+                .Any(window => window.HasWallpaperFocus);
+            var wasPlaying = ModVideoBack.IsPlaying;
+            ModVideoBack.isMinimized = WindowState == WindowState.Minimized && !detachedActive;
+            ModVideoBack.inBackground = Config.Preference.Background.AutoPauseVideo && !IsActive && !detachedActive;
+            if (wasPlaying == ModVideoBack.IsPlaying)
             {
-                ModVideoBack.isMinimized = true;
-                ModVideoBack.VideoPause();
-                break;
+                if (wasPlaying && (sender == this || detachedActive)) ModVideoBack.SyncPlayback();
+                return;
             }
-            case WindowState.Normal:
-            {
-                ModVideoBack.isMinimized = false;
-                ModVideoBack.VideoPlay();
-                break;
-            }
-        }
+            if (ModVideoBack.IsPlaying) ModVideoBack.VideoPlay();
+            else ModVideoBack.VideoPause();
+        }, DispatcherPriority.Background);
     }
 
     #endregion
@@ -1902,7 +1917,7 @@ public partial class FormMain
                         "Workbench.Title", "Main.Tab.Download", "Main.Tab.Settings", "Main.Tab.Tools"
                     }[(int)stack.page]);
                 else if (stack.page == PageType.Multiplayer)
-                    LabPageTitle.Text = "联机";
+                    LabPageTitle.SetResourceReference(TextBlock.TextProperty, "Tools.Left.Multiplayer");
                 else if (stack.page == PageType.News)
                     LabPageTitle.SetResourceReference(TextBlock.TextProperty, "Main.Tab.News");
                 // 即将切换到一个顶级页面

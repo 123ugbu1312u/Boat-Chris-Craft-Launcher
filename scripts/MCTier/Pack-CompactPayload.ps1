@@ -74,5 +74,18 @@ try {
 $packageHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash
 $manifest = [ordered]@{ schemaVersion = 2; packageSha256 = $packageHash; entryPoint = 'MCTier.exe'; files = $files }
 if ($prior) { $manifest.compatiblePackageSha256 = $prior.packageSha256 }
+$id = $packageHash.Substring(0,16).ToLowerInvariant()
+$component = Join-Path (Split-Path $archivePath) "BCCL-Multiplayer-$id.gz"
+$source = [IO.File]::OpenRead($archivePath)
+try {
+    $target = [IO.File]::Create($component)
+    try {
+        $gzip = [IO.Compression.GZipStream]::new($target, [IO.Compression.CompressionLevel]::NoCompression)
+        try { $source.CopyTo($gzip) } finally { $gzip.Dispose() }
+    } finally { $target.Dispose() }
+} finally { $source.Dispose() }
+$manifest.downloadSha256 = (Get-FileHash $component).Hash
+$manifest.downloadBytes = (Get-Item $component).Length
+$manifest.archiveBytes = (Get-Item $archivePath).Length
 $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding utf8NoBOM
-[pscustomobject]@{ Archive = $archivePath; Manifest = $manifestPath; Sha256 = $packageHash; FileCount = $files.Count }
+[pscustomobject]@{ Component = $component; Archive = $archivePath; Manifest = $manifestPath; Sha256 = $packageHash; FileCount = $files.Count }

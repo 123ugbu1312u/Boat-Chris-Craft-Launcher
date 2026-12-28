@@ -583,7 +583,7 @@ public class AppInfoController : ControllerBase
 
                 if (entry == null) throw new Exception("更新包为空或格式错误");
 
-                await entry.ExtractToFileAsync(destinationPath, overwrite: true);
+                entry.ExtractToFile(destinationPath, overwrite: true);
             }
         }
         else

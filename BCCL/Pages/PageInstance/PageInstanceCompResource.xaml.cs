@@ -29,6 +29,7 @@ public partial class PageInstanceCompResource : IRefreshable
     public PageInstanceCompResource()
     {
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
         Unloaded += Page_Unloaded;
         Loaded += (_, _) => PageOther_Loaded();
         Initialized += (_, _) => LoaderInit();
@@ -107,6 +108,7 @@ public partial class PageInstanceCompResource : IRefreshable
 
         // 此调用是设计器所必需的。
         InitializeComponent();
+        WeakLanguageChanged.Add(this, RefreshLanguage);
 
         // 在 InitializeComponent() 调用之后添加任何初始化。
 
@@ -518,20 +520,20 @@ public partial class PageInstanceCompResource : IRefreshable
                     if (!string.IsNullOrEmpty(CurrentFolderPath))
                     {
                         // 子文件夹为空的提示
-                        TxtEmptyTitle.Text = Lang.Text("Instance.Resource.EmptyFolder.Title");
-                        TxtEmptyDescription.Text = Lang.Text("Instance.Resource.EmptyFolder.Description");
+                        TxtEmptyTitle.SetResourceReference(TextBlock.TextProperty, "Instance.Resource.EmptyFolder.Title");
+                        TxtEmptyDescription.SetResourceReference(TextBlock.TextProperty, "Instance.Resource.EmptyFolder.Description");
                     }
                     else
                     {
                         // 根目录为空的提示
-                        TxtEmptyTitle.Text = Lang.Text("Instance.Resource.Empty.Title");
-                        TxtEmptyDescription.Text = Lang.Text("Instance.Resource.Empty.Description");
+                        TxtEmptyTitle.SetResourceReference(TextBlock.TextProperty, "Instance.Resource.Empty.Title");
+                        TxtEmptyDescription.SetResourceReference(TextBlock.TextProperty, "Instance.Resource.Empty.Description");
                     }
                 }
                 else
                 {
-                    TxtEmptyTitle.Text = Lang.Text("Instance.Resource.Empty.Title");
-                    TxtEmptyDescription.Text = Lang.Text("Instance.Resource.Empty.DescriptionWithDownload");
+                    TxtEmptyTitle.SetResourceReference(TextBlock.TextProperty, "Instance.Resource.Empty.Title");
+                    TxtEmptyDescription.SetResourceReference(TextBlock.TextProperty, "Instance.Resource.Empty.DescriptionWithDownload");
                 }
 
                 // 如果当前在子文件夹中，显示返回上一级按钮
@@ -705,6 +707,14 @@ public partial class PageInstanceCompResource : IRefreshable
     /// <summary>
     ///     刷新整个 UI。
     /// </summary>
+    private static void RefreshLanguage(PageInstanceCompResource page)
+    {
+        if (!page.IsLoaded) return;
+        page.BtnSort.Text = Lang.Text("Instance.Resource.Sort.Text", page.GetSortName(page.currentSortMethod));
+        page.RefreshBars();
+        foreach (var item in page.modItems.Values) item.Refresh();
+    }
+
     public void RefreshUI()
     {
         if (PanList is null || resettingList)

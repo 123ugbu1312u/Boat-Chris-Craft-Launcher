@@ -225,7 +225,7 @@ export const DanmakuOverlay: React.FC = () => {
     // 语言同步：主窗口切换语言时本窗口随之刷新
     let unLang: (() => void) | undefined;
     listen<string>('mctier-lang-changed', (e) => {
-      const lang = e.payload === 'en' ? 'en' : 'zh';
+      const lang = e.payload;
       void import('../../i18n').then(({ applyLanguageLocal }) => { applyLanguageLocal(lang); });
       setLangTick((t) => t + 1);
     }).then((fn) => { unLang = fn; });
